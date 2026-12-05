@@ -79,7 +79,8 @@
 #vStokDcf .sd-x{margin-left:5px;opacity:.55;font-size:12px;line-height:1}#vStokDcf .sd-x:hover{opacity:1;color:#ffd2d6}
 #vStokDcf textarea.sd-ta{width:100%;min-height:80px;font:12px/1.35 ui-monospace,Consolas,monospace;border:1px solid var(--bd);border-radius:8px;padding:6px 8px;resize:vertical}
 #vStokDcf .sd-ok{color:#15803d}#vStokDcf .sd-er{color:#b00020}
-#vStokDcf .sd-split{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+#vStokDcf .sd-split{display:flex;gap:12px;align-items:flex-start;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+#vStokDcf .sd-split>div{flex:none}
 #vStokDcf .sd-tb th.rk-t{background:#1e1b6b;text-align:left;padding-left:9px}
 #vStokDcf .dl{position:relative;display:inline-block;margin-left:2px}
 #vStokDcf .dl .b{display:inline-flex;align-items:center;gap:5px}
@@ -268,12 +269,21 @@
   const iwrap = (title, sub, inner, note) => '<div style="' + IFF + 'display:inline-block;background-color:#ffffff;padding:8px"><div style="font-weight:bold;font-size:17px;color:#3730a3">' + title + '</div>'
     + '<div style="font-size:12px;color:#475569;padding-bottom:4px">' + sub + '</div>' + inner + (note ? '<div style="font-size:10px;color:#64748b;padding-top:3px">' + note + '</div>' : '') + '</div>';
   async function htmlToJpg(h, fname) {
-    const hold = document.createElement('div'); hold.style.cssText = 'position:fixed;left:-99999px;top:0'; hold.innerHTML = h; document.body.appendChild(hold);
-    const el = hold.firstElementChild, w = Math.ceil(el.offsetWidth) + 2, ht = Math.ceil(el.offsetHeight) + 2; hold.remove();
+    // diukur di shadow DOM tanpa CSS halaman (halaman punya aturan global table{min-width:820px}) supaya ukurannya sama dengan hasil gambar
+    const hold = document.createElement('div'); hold.style.cssText = 'all:initial;position:fixed;left:-99999px;top:0';
+    const sh = hold.attachShadow({ mode: 'open' }); sh.innerHTML = h; document.body.appendChild(hold);
+    const el = sh.firstElementChild, w = Math.ceil(el.offsetWidth) + 2, ht = Math.ceil(el.offsetHeight) + 2; hold.remove();
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + ht + '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">' + h.replace(/&nbsp;/g, '&#160;') + '</div></foreignObject></svg>';
     const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('gagal merender gambar')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
-    const sc = Math.max(1, Math.min(3, Math.floor(14000 / Math.max(w, ht)))), c = document.createElement('canvas'); c.width = w * sc; c.height = ht * sc;
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.scale(sc, sc); g.drawImage(img, 0, 0);
+    // cari batas isi (bukan putih) pada ukuran 1x, lalu potong supaya tidak ada ruang kosong
+    const c1 = document.createElement('canvas'); c1.width = w; c1.height = ht; const g1 = c1.getContext('2d', { willReadFrequently: true });
+    g1.fillStyle = '#fff'; g1.fillRect(0, 0, w, ht); g1.drawImage(img, 0, 0);
+    const d = g1.getImageData(0, 0, w, ht).data; let x0 = w, y0 = ht, x1 = 0, y1 = 0;
+    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    const PAD = 10; if (x1 < x0) { x0 = 0; y0 = 0; x1 = w - 1; y1 = ht - 1; }
+    x0 = Math.max(0, x0 - PAD); y0 = Math.max(0, y0 - PAD); x1 = Math.min(w, x1 + PAD); y1 = Math.min(ht, y1 + PAD);
+    const cw = x1 - x0, ch = y1 - y0, sc = Math.max(1, Math.min(3, Math.floor(14000 / Math.max(cw, ch)))), c = document.createElement('canvas'); c.width = cw * sc; c.height = ch * sc;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.scale(sc, sc); g.drawImage(img, -x0, -y0);
     const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .93)); if (!blob) throw new Error('gagal membuat JPG');
     saveF(blob, fname);
   }
@@ -294,9 +304,11 @@
       const a = [...ms].sort(), e = a[a.length - 1].split('-').map(Number); let [y, m] = a[0].split('-').map(Number);
       while ((y < e[0] || (y === e[0] && m <= e[1])) && months.length < 24) { months.push(y + '-' + String(m).padStart(2, '0')); if (++m > 12) { m = 1; y++; } }
     }
+    // bulan tanpa stok sama sekali (semua item AKTIF) tidak ditampilkan
+    const mm = months.filter(k => act.some(i => acc.get(i).m[k])); months.length = 0; mm.forEach(k => months.push(k));
     const rows = act.map(i => { const o = acc.get(i); return { i, qty: o.qty, v: months.map(k => o.m[k] || 0) }; });
     const tot = { qty: rows.reduce((t, r) => t + r.qty, 0), v: months.map((k, n) => rows.reduce((t, r) => t + r.v[n], 0)) };
-    const sm = X.snap ? X.snap.slice(0, 7) : null, multi = months.length > 12;   // tahun hanya ditulis bila rentang lebih dari 12 bulan (nama bulan bisa kembar)
+    const sm = X.snap ? X.snap.slice(0, 7) : null, multi = new Set(months.map(k => k.slice(5))).size < months.length;   // tahun hanya ditulis bila ada nama bulan kembar (mis. Des 26 dan Des 27)
     return { months, rows, tot, other, past: months.map(k => !!sm && k < sm), labs: months.map(k => 'EXP ' + MON[Number(k.slice(5)) - 1].toUpperCase() + (multi ? ' ' + k.slice(2, 4) : '')) };
   }
   function rekapHtml(R) {
@@ -339,8 +351,7 @@
         st: r.v.reduce((o, v, k) => { if (R.past[k] && v) o[3 + k] = 'background-color:#fde4e6;color:#9c0006;font-weight:bold;'; return o; }, {}) })),
       { c: ['Grand Total', n0(R.tot.qty)].concat(R.tot.v.map(dash)), cs: 2 });
     const inner = '<table cellspacing="0" cellpadding="0"><tr><td valign="top">' + dat + '</td><td style="width:16px"></td><td valign="top">' + rk + '</td></tr></table>';
-    await htmlToJpg(iwrap('DATA EXP DATE STOK DCF JATIM', 'Per ' + E(X.snap ? fdl(X.snap) : '-') + ' · ' + nm + ' baris · satuan CTN', inner,
-      'Kuning = sisa hari simpan di bawah 40 hari · merah = di bawah 30 hari · rekap di kanan = semua item AKTIF per bulan exp'), 'Data Exp Date ' + tag + '.jpg');
+    await htmlToJpg(iwrap('DATA EXP DATE STOK DCF JATIM', 'Per ' + E(X.snap ? fdl(X.snap) : '-') + ' · ' + nm + ' baris · satuan CTN', inner, ''), 'Data Exp Date ' + tag + '.jpg');
   }
   // ---- unduh halaman Stock (Excel = semua kolom tabel; JPG = kolom NO s/d DSI) ----
   async function dlStokXlsx() {
@@ -374,7 +385,7 @@
     const tb = itbl([[{ t: 'PLU' }, { t: 'DESKRIPSI' }].concat(cols.map(d => ({ t: dm(d) })), [{ t: 'TOTAL', bg: '#2f9f61' }])], ['l', 'l'].concat(cols.map(() => 'r'), ['r']),
       act.map((i, n) => ({ c: [i.plu_dc, i.deskripsi].concat(cols.map(d => dash(poQ(d, i.plu_dc))), [dash(rt(i))]), bg: i.core ? '#e3f5e8' : (i.discontinue ? '#ffeef0' : (n % 2 ? '#fafcfb' : '#ffffff')), st: { [cols.length + 2]: 'font-weight:bold;' } })),
       { c: ['Grand Total'].concat(ct.map(dash), [dash(gt)]), cs: 2 });
-    await htmlToJpg(iwrap('PO TAKAKI JATIM', 'PO on going ' + E(dm(cols[0])) + ' s/d ' + E(dm(cols[cols.length - 1])) + ' · satuan CTN', tb, 'Baris hijau = item core · baris merah tipis = item discontinue'), 'Rekap PO ' + (cols[0] || tag) + '.jpg');
+    await htmlToJpg(iwrap('PO TAKAKI JATIM', 'PO on going ' + E(dm(cols[0])) + ' s/d ' + E(dm(cols[cols.length - 1])) + ' · satuan CTN', tb, ''), 'Rekap PO ' + (cols[0] || tag) + '.jpg');
   }
 
   // ===== Sub halaman: Stock =====
@@ -415,7 +426,7 @@
       });
       const TB = '#d9f0e2', ts = 'text-align:right;font-weight:bold;';
       h += '<tr>' + td('Grand Total', TB, 'font-weight:bold').replace('<td ', '<td colspan="3" ') + td(n0(tq), TB, ts) + td(q1(tc), TB, ts) + td(tc > 0 ? n0(tq / tc) : '-', TB, ts) + '</tr></tbody></table>'
-        + '<div style="font-size:10px;color:#64748b;padding-top:3px">QPD (Ctn) = sales per hari ÷ FRC · DSI = STOCK ÷ QPD (Ctn) · baris hijau = item core · baris merah tipis = item discontinue</div></div>';
+        + '</div>';
       await htmlToJpg(h, 'Stock DCF ' + (X.snap || '') + '.jpg');
     } catch (e) { msg('Gagal membuat JPG: ' + e.message, true); }
   }
