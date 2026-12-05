@@ -79,8 +79,17 @@
 #vStokDcf .sd-x{margin-left:5px;opacity:.55;font-size:12px;line-height:1}#vStokDcf .sd-x:hover{opacity:1;color:#ffd2d6}
 #vStokDcf textarea.sd-ta{width:100%;min-height:80px;font:12px/1.35 ui-monospace,Consolas,monospace;border:1px solid var(--bd);border-radius:8px;padding:6px 8px;resize:vertical}
 #vStokDcf .sd-ok{color:#15803d}#vStokDcf .sd-er{color:#b00020}
-#vStokDcf .sd-split{display:flex;gap:12px;align-items:flex-start;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
-#vStokDcf .sd-split>div{flex:none}
+#vStokDcf .sd-split{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+#vStokDcf .sd-split>div{min-width:0;max-width:100%}
+#vStokDcf .sd-split table.sd-tb{width:auto;min-width:0}
+#vStokDcf #sdRk .sd-wrap{overflow-x:auto;max-width:100%}
+#vStokDcf #sdRk .sd-tb{font-size:11px}
+#vStokDcf #sdRk .sd-tb th,#vStokDcf #sdRk .sd-tb td{padding-left:4px;padding-right:4px}
+#vStokDcf #sdRk .sd-tb th{font-size:10px;letter-spacing:0}
+#vStokDcf #sdRk .sd-tb td:nth-child(2){max-width:140px;overflow:hidden;text-overflow:ellipsis}
+#vStokDcf #sdRk .sd-tb td:nth-child(n+3){min-width:38px}
+@media (max-width:1320px){#vStokDcf #sdRk{order:-1}}   /* layar sempit: rekap tampil di atas tabel data, bukan tersembunyi di bawahnya */
+#vStokDcf #sdRk .note{max-width:100%}
 #vStokDcf .sd-tb th.rk-t{background:#1e1b6b;text-align:left;padding-left:9px}
 #vStokDcf .dl{position:relative;display:inline-block;margin-left:2px}
 #vStokDcf .dl .b{display:inline-flex;align-items:center;gap:5px}
@@ -319,7 +328,7 @@
       + R.rows.map(r => '<tr class="' + (r.i.core ? 'core' : (r.i.discontinue ? 'disc' : '')) + '"><td class="l">' + E(r.i.plu_dc) + '</td><td class="l">' + E(r.i.deskripsi) + '</td><td>' + n0(r.qty) + '</td>'
         + r.v.map((v, k) => '<td class="' + (R.past[k] && v ? 'z' : '') + '">' + dash(v) + '</td>').join('') + '</tr>').join('')
       + '<tr class="tot"><td class="l" colspan="2">Grand Total</td><td>' + n0(R.tot.qty) + '</td>' + R.tot.v.map(v => '<td>' + dash(v) + '</td>').join('') + '</tr></tbody></table></div>'
-      + '<div class="note" style="padding:4px 2px 0;max-width:520px">Rekap semua item AKTIF per bulan exp (tidak ikut filter di kiri).' + (R.past.some(Boolean) ? ' Merah = bulan exp sudah lewat.' : '') + (R.other ? ' Stok item tidak AKTIF (' + n0(R.other) + ' ctn) tidak ikut.' : '') + '</div>';
+      + '<div class="note" style="padding:4px 2px 0">Rekap semua item AKTIF per bulan exp (tidak ikut filter di kiri).' + (R.past.some(Boolean) ? ' Merah = bulan exp sudah lewat.' : '') + (R.other ? ' Stok item tidak AKTIF (' + n0(R.other) + ' ctn) tidak ikut.' : '') + '</div>';
   }
   // ---- unduh halaman Data Exp Date: Excel (sheet Data + Rekap) / JPG (tabel data + rekap berdampingan) ----
   function edFiltered() {
