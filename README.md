@@ -1,5 +1,14 @@
 # Dashboard — pindah ke TiDB Cloud + login NIK (Cloudflare Pages)
 
+## Stock DCF — Rekap Exp Date + tombol Download gabungan
+**Tidak ada migrasi SQL.** Cukup deploy `pb-stokdcf.js`.
+
+- **Data Exp Date**: di kanan tabel ada tabel **Rekap** (PLU DC, DESKRIPSI, QTY STK, lalu satu kolom per bulan exp, Grand Total). Isinya item AKTIF dengan urutan sama seperti halaman Stock; baris hijau = core, merah tipis = discontinue; kolom bulan yang sudah lewat berwarna merah. Rekap tidak ikut filter, dan stok item non-AKTIF tidak dihitung (jumlahnya ditulis di bawah tabel).
+- **Data Exp Date, Stock, Rekap PO**: satu tombol **Download** berisi pilihan **Excel** dan **JPG** (menggantikan tombol Download JPG di Stock).
+  - Data Exp Date: Excel = sheet *Data Exp Date* (mengikuti filter) + sheet *Rekap Exp*; JPG = tabel data dan rekap berdampingan.
+  - Stock: Excel = semua kolom tabel; JPG = kolom NO sampai DSI (seperti sebelumnya).
+  - Rekap PO: Excel dan JPG = tabel PO dengan total.
+
 ## Tahap 1o — sub halaman Bake Plan (Perform Toko)
 **Tidak ada migrasi SQL dan tidak ada query baru.** Cukup deploy `index.html`. Bake Plan memakai data bulanan yang sama dengan **Per Item** (penjualan, QPD, BA, stock dough).
 

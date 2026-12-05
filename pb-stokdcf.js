@@ -79,6 +79,9 @@
 #vStokDcf .sd-x{margin-left:5px;opacity:.55;font-size:12px;line-height:1}#vStokDcf .sd-x:hover{opacity:1;color:#ffd2d6}
 #vStokDcf textarea.sd-ta{width:100%;min-height:80px;font:12px/1.35 ui-monospace,Consolas,monospace;border:1px solid var(--bd);border-radius:8px;padding:6px 8px;resize:vertical}
 #vStokDcf .sd-ok{color:#15803d}#vStokDcf .sd-er{color:#b00020}
+#vStokDcf .sd-split{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+#vStokDcf .sd-tb th.rk-t{background:#1e1b6b;text-align:left;padding-left:9px}
+#vStokDcf .sd-head .dl{margin-left:2px}
 `;
     document.head.appendChild(s);
   }
@@ -201,6 +204,173 @@
     ({ ed: paintED, po: paintPO }[X.tab] || paintStok)();
   }
 
+  // ---------------- Download gabungan: satu tombol "Download" berisi pilihan Excel dan JPG ----------------
+  const dlBtn = id => '<span class="dl" id="' + id + '" style="display:inline-block"><button type="button" class="b g" title="Unduh halaman ini sebagai Excel atau JPG">' + ic('download') + ' Download<svg class="ic ch" aria-hidden="true"><use href="#i-chev"/></svg></button>'
+    + '<div class="dl-menu"><a data-f="xlsx">Excel</a><a data-f="jpg">JPG</a></div></span>';
+  function bindDl(id, fn) {
+    const d = Q('#' + id); if (!d) return;
+    const b = Q('button', d), mn = Q('.dl-menu', d);
+    b.onclick = e => { e.stopPropagation(); if (b.disabled) return; const o = mn.classList.contains('on'); document.querySelectorAll('.dl-menu.on').forEach(m => m.classList.remove('on')); if (!o) mn.classList.add('on'); };
+    mn.onclick = async e => {
+      const a = e.target.closest('a'); if (!a) return; e.stopPropagation(); mn.classList.remove('on'); b.disabled = true;
+      try { await fn(a.dataset.f); } catch (er) { msg('Gagal membuat ' + (a.dataset.f === 'jpg' ? 'JPG' : 'Excel') + ': ' + er.message, true); }
+      b.disabled = false;
+    };
+  }
+  function saveF(blob, name) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  // Excel: sheets = [{name, title, sub, head:[..], rows:[{v:[..], bg:'E3F5E8', red:[kolom]}], foot:{v:[..], bg}, dash}]
+  async function xlsxSave(sheets, fname) {
+    const EJ = await loadEJ(), wb = new EJ.Workbook(), thin = { style: 'thin', color: { argb: 'FFCDD3E6' } }, bd = { top: thin, left: thin, bottom: thin, right: thin };
+    const fill = h => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + h } });
+    sheets.forEach(S => {
+      const ws = wb.addWorksheet(String(S.name).slice(0, 31)); let r = 1;
+      if (S.title) { const x = ws.getCell(r++, 1); x.value = S.title; x.font = { bold: true, size: 14, color: { argb: 'FF3730A3' } }; }
+      if (S.sub) { const x = ws.getCell(r++, 1); x.value = S.sub; x.font = { size: 10, color: { argb: 'FF475569' } }; }
+      if (S.title || S.sub) r++;
+      const hr = r, wd = S.head.map(t => String(t).length);
+      S.head.forEach((t, c) => { const x = ws.getCell(r, c + 1); x.value = t; x.font = { bold: true, color: { argb: 'FFFFFFFF' } }; x.fill = fill('3730A3'); x.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; x.border = bd; }); r++;
+      const put = (o, bold) => {
+        o.v.forEach((v, c) => {
+          const x = ws.getCell(r, c + 1); x.value = v === '' ? null : v; x.border = bd; if (o.bg) x.fill = fill(o.bg);
+          const isRed = o.red && o.red.indexOf(c) >= 0; x.font = { bold: !!bold || isRed, color: isRed ? { argb: 'FF9C0006' } : undefined };
+          if (isRed) x.fill = fill('FDE4E6');
+          if (typeof v === 'number') { x.numFmt = Number.isInteger(v) ? (S.dash ? '#,##0;-#,##0;"-"' : '#,##0') : '#,##0.0'; x.alignment = { horizontal: 'right' }; wd[c] = Math.max(wd[c] || 0, n0(v).length + 1); }
+          else if (v instanceof Date) { x.numFmt = 'dd mmm yyyy'; x.alignment = { horizontal: 'center' }; wd[c] = Math.max(wd[c] || 0, 11); }
+          else if (v != null) wd[c] = Math.max(wd[c] || 0, String(v).length);
+        }); r++;
+      };
+      S.rows.forEach(o => put(o)); if (S.foot) put(S.foot, true);
+      wd.forEach((w, c) => { ws.getColumn(c + 1).width = Math.min(42, Math.max(8, w + 2)); });
+      ws.views = [{ state: 'frozen', ySplit: hr }];
+    });
+    saveF(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fname);
+  }
+  // JPG: tabel dibuat ulang dengan gaya inline lalu digambar ke canvas
+  const IFF = 'font-family:Calibri,Arial,sans-serif;', IB = 'border:1px solid #cdd3e6;', IP = 'padding:3px 8px;', IAL = { l: 'text-align:left;', c: 'text-align:center;', r: 'text-align:right;' };
+  const ith = (t, bg, ex) => '<th style="' + IFF + IB + IP + 'background-color:' + (bg || '#3730a3') + ';color:#ffffff;font-size:12px;font-weight:bold;white-space:nowrap;text-align:center" ' + (ex || '') + '>' + t + '</th>';
+  const itd = (t, bg, st, ex) => '<td style="' + IFF + IB + IP + 'background-color:' + bg + ';font-size:12px;white-space:nowrap;' + (st || '') + '" ' + (ex || '') + '>' + t + '</td>';
+  // heads = baris judul (tiap sel: teks atau {t, cs, bg}); al = perataan per kolom (l/c/r); rows = [{c:[..], bg, st:{kolom:'css'}}]; foot = {c:[..], cs, bg}
+  function itbl(heads, al, rows, foot) {
+    let h = '<table cellspacing="0" cellpadding="0" style="border-collapse:collapse"><thead>' + heads.map(hr => '<tr>' + hr.map(x => { x = typeof x === 'object' ? x : { t: x }; return ith(E(x.t), x.bg, x.cs ? 'colspan="' + x.cs + '"' : ''); }).join('') + '</tr>').join('') + '</thead><tbody>';
+    rows.forEach((r, n) => { const bg = r.bg || (n % 2 ? '#fafcfb' : '#ffffff'); h += '<tr>' + r.c.map((v, k) => itd(E(v), bg, IAL[al[k]] + ((r.st && r.st[k]) || ''))).join('') + '</tr>'; });
+    if (foot) { const cs = foot.cs || 1, bg = foot.bg || '#d9f0e2'; h += '<tr>' + foot.c.map((v, k) => itd(E(v), bg, (k ? IAL[al[k + cs - 1]] : 'text-align:left;') + 'font-weight:bold;', k === 0 && cs > 1 ? 'colspan="' + cs + '"' : '')).join('') + '</tr>'; }
+    return h + '</tbody></table>';
+  }
+  const iwrap = (title, sub, inner, note) => '<div style="' + IFF + 'display:inline-block;background-color:#ffffff;padding:8px"><div style="font-weight:bold;font-size:17px;color:#3730a3">' + title + '</div>'
+    + '<div style="font-size:12px;color:#475569;padding-bottom:4px">' + sub + '</div>' + inner + (note ? '<div style="font-size:10px;color:#64748b;padding-top:3px">' + note + '</div>' : '') + '</div>';
+  async function htmlToJpg(h, fname) {
+    const hold = document.createElement('div'); hold.style.cssText = 'position:fixed;left:-99999px;top:0'; hold.innerHTML = h; document.body.appendChild(hold);
+    const el = hold.firstElementChild, w = Math.ceil(el.offsetWidth) + 2, ht = Math.ceil(el.offsetHeight) + 2; hold.remove();
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + ht + '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">' + h.replace(/&nbsp;/g, '&#160;') + '</div></foreignObject></svg>';
+    const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('gagal merender gambar')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const sc = Math.max(1, Math.min(3, Math.floor(14000 / Math.max(w, ht)))), c = document.createElement('canvas'); c.width = w * sc; c.height = ht * sc;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.scale(sc, sc); g.drawImage(img, 0, 0);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .93)); if (!blob) throw new Error('gagal membuat JPG');
+    saveF(blob, fname);
+  }
+
+  // ===== Rekap Exp Date per item per bulan exp (di sebelah kanan tabel Data Exp Date) =====
+  // Baris = item AKTIF (urutan sama dengan halaman Stock), QTY STK = total stok item, kolom EXP = stok yang exp di bulan tsb.
+  function calcRekap() {
+    const act = ordered(), byPc = new Map(act.map(i => [String(i.plu_cust).trim(), i])), acc = new Map(act.map(i => [i, { qty: 0, m: {} }])), ms = new Set();
+    let other = 0;
+    X.ed.forEach(b => {
+      const s = Number(b.stok) || 0, i = byPc.get(String(b.plu_cust).trim());
+      if (!i) { other += s; return; }
+      const o = acc.get(i); o.qty += s;
+      if (b.tgl_exp) { const k = String(b.tgl_exp).slice(0, 7); o.m[k] = (o.m[k] || 0) + s; ms.add(k); }
+    });
+    const months = [];
+    if (ms.size) {
+      const a = [...ms].sort(), e = a[a.length - 1].split('-').map(Number); let [y, m] = a[0].split('-').map(Number);
+      while ((y < e[0] || (y === e[0] && m <= e[1])) && months.length < 24) { months.push(y + '-' + String(m).padStart(2, '0')); if (++m > 12) { m = 1; y++; } }
+    }
+    const rows = act.map(i => { const o = acc.get(i); return { i, qty: o.qty, v: months.map(k => o.m[k] || 0) }; });
+    const tot = { qty: rows.reduce((t, r) => t + r.qty, 0), v: months.map((k, n) => rows.reduce((t, r) => t + r.v[n], 0)) };
+    const sm = X.snap ? X.snap.slice(0, 7) : null, multi = months.length > 12;   // tahun hanya ditulis bila rentang lebih dari 12 bulan (nama bulan bisa kembar)
+    return { months, rows, tot, other, past: months.map(k => !!sm && k < sm), labs: months.map(k => 'EXP ' + MON[Number(k.slice(5)) - 1].toUpperCase() + (multi ? ' ' + k.slice(2, 4) : '')) };
+  }
+  function rekapHtml(R) {
+    if (!R.rows.length) return '';
+    const dash = v => v ? n0(v) : '-', n = R.months.length;
+    return '<div class="sd-wrap"><table class="sd-tb"><thead><tr><th colspan="3" class="rk-t">STOK DCF ' + E(X.snap ? fd(X.snap) : '-') + '</th>' + (n ? '<th colspan="' + n + '" class="g">REKAP EXP DATE</th>' : '') + '</tr>'
+      + '<tr><th>PLU DC</th><th>DESKRIPSI</th><th>QTY STK</th>' + R.labs.map(t => '<th class="g">' + E(t) + '</th>').join('') + '</tr></thead><tbody>'
+      + R.rows.map(r => '<tr class="' + (r.i.core ? 'core' : (r.i.discontinue ? 'disc' : '')) + '"><td class="l">' + E(r.i.plu_dc) + '</td><td class="l">' + E(r.i.deskripsi) + '</td><td>' + n0(r.qty) + '</td>'
+        + r.v.map((v, k) => '<td class="' + (R.past[k] && v ? 'z' : '') + '">' + dash(v) + '</td>').join('') + '</tr>').join('')
+      + '<tr class="tot"><td class="l" colspan="2">Grand Total</td><td>' + n0(R.tot.qty) + '</td>' + R.tot.v.map(v => '<td>' + dash(v) + '</td>').join('') + '</tr></tbody></table></div>'
+      + '<div class="note" style="padding:4px 2px 0;max-width:520px">Rekap semua item AKTIF per bulan exp (tidak ikut filter di kiri).' + (R.past.some(Boolean) ? ' Merah = bulan exp sudah lewat.' : '') + (R.other ? ' Stok item tidak AKTIF (' + n0(R.other) + ' ctn) tidak ikut.' : '') + '</div>';
+  }
+  // ---- unduh halaman Data Exp Date: Excel (sheet Data + Rekap) / JPG (tabel data + rekap berdampingan) ----
+  function edFiltered() {
+    const F = X.edF || {};
+    return (X.edAll || []).filter(r => (!F.d || String(r.b.deskripsi || '').trim() === F.d) && (!F.i || r.b.tgl_inbound === F.i) && (!F.e || r.b.tgl_exp === F.e));
+  }
+  async function dlED(f) {
+    const A = adm(), rows = edFiltered(), R = calcRekap(), tag = X.snap || '';
+    if (f === 'xlsx') {
+      const sub = 'Per ' + (X.snap ? fdl(X.snap) : '-') + ' · satuan CTN';
+      await xlsxSave([
+        { name: 'Data Exp Date', title: 'DATA EXP DATE', sub, head: ['PLU_CUST', 'DESKRIPSI', 'STOK', 'INBOUND', 'EXP DATE', 'MASA SIMPAN (Hari)', 'SISA HARI SIMPAN (Hari)'].concat(A ? ['AKTIF'] : []),
+          rows: rows.map(r => ({ v: [r.pc, r.b.deskripsi || '', Number(r.b.stok) || 0, r.b.tgl_inbound ? pd(r.b.tgl_inbound) : '', r.b.tgl_exp ? pd(r.b.tgl_exp) : '', r.ms == null ? '' : r.ms, r.sh == null ? '' : r.sh].concat(A ? [r.aktif ? 'AKTIF' : ''] : []),
+            bg: r.sh != null && r.sh < 30 ? 'FDE4E6' : (r.sh != null && r.sh < 40 ? 'FFF8CC' : null), red: r.sh != null && r.sh < 30 ? [6] : [] })),
+          foot: { v: ['Total', '', rows.reduce((t, r) => t + (Number(r.b.stok) || 0), 0), '', '', '', ''].concat(A ? [''] : []) } },
+        { name: 'Rekap Exp', title: 'REKAP STOK DCF PER BULAN EXP', sub: 'STOK DCF ' + (X.snap ? fdl(X.snap) : '-') + ' · satuan CTN', dash: true, head: ['PLU DC', 'DESKRIPSI', 'QTY STK'].concat(R.labs),
+          rows: R.rows.map(r => ({ v: [r.i.plu_dc, r.i.deskripsi, r.qty].concat(r.v), bg: r.i.core ? 'E3F5E8' : (r.i.discontinue ? 'FFEEF0' : null), red: r.v.map((v, k) => R.past[k] && v ? 3 + k : -1).filter(k => k >= 0) })),
+          foot: { v: ['Grand Total', '', R.tot.qty].concat(R.tot.v), bg: 'D9F0E2' } }
+      ], 'Data Exp Date ' + tag + '.xlsx');
+      return;
+    }
+    const nm = n0(rows.length), dash = v => v ? n0(v) : '-';
+    const dat = itbl([['PLU_CUST', 'DESKRIPSI', 'STOK', 'INBOUND', 'EXP DATE', 'MASA SIMPAN', 'SISA HARI SIMPAN'].concat(A ? ['AKTIF'] : [])], ['l', 'l', 'r', 'c', 'c', 'r', 'r', 'c'],
+      rows.map((r, n) => { const red = r.sh != null && r.sh < 30; return { c: [r.pc, r.b.deskripsi || '', n0(r.b.stok), fd(r.b.tgl_inbound), fd(r.b.tgl_exp), r.ms == null ? '' : r.ms + ' Hari', r.sh == null ? '' : r.sh + ' Hari'].concat(A ? [r.aktif ? 'AKTIF' : ''] : []),
+        bg: red ? '#fde4e6' : (r.sh != null && r.sh < 40 ? '#fff8cc' : (n % 2 ? '#fafcfb' : '#ffffff')), st: red ? { 6: 'color:#9c0006;font-weight:bold;' } : null }; }));
+    const rk = itbl([[{ t: 'STOK DCF ' + (X.snap ? fd(X.snap) : '-'), cs: 3, bg: '#1e1b6b' }].concat(R.months.length ? [{ t: 'REKAP EXP DATE', cs: R.months.length, bg: '#2f9f61' }] : []), ['PLU DC', 'DESKRIPSI', 'QTY STK'].concat(R.labs.map(t => ({ t, bg: '#2f9f61' })))],
+      ['l', 'l', 'r'].concat(R.months.map(() => 'r')),
+      R.rows.map((r, n) => ({ c: [r.i.plu_dc, r.i.deskripsi, n0(r.qty)].concat(r.v.map(dash)), bg: r.i.core ? '#e3f5e8' : (r.i.discontinue ? '#ffeef0' : (n % 2 ? '#fafcfb' : '#ffffff')),
+        st: r.v.reduce((o, v, k) => { if (R.past[k] && v) o[3 + k] = 'background-color:#fde4e6;color:#9c0006;font-weight:bold;'; return o; }, {}) })),
+      { c: ['Grand Total', n0(R.tot.qty)].concat(R.tot.v.map(dash)), cs: 2 });
+    const inner = '<table cellspacing="0" cellpadding="0"><tr><td valign="top">' + dat + '</td><td style="width:16px"></td><td valign="top">' + rk + '</td></tr></table>';
+    await htmlToJpg(iwrap('DATA EXP DATE STOK DCF JATIM', 'Per ' + E(X.snap ? fdl(X.snap) : '-') + ' · ' + nm + ' baris · satuan CTN', inner,
+      'Kuning = sisa hari simpan di bawah 40 hari · merah = di bawah 30 hari · rekap di kanan = semua item AKTIF per bulan exp'), 'Data Exp Date ' + tag + '.jpg');
+  }
+  // ---- unduh halaman Stock (Excel = semua kolom tabel; JPG = kolom NO s/d DSI) ----
+  async function dlStokXlsx() {
+    const C = calcStok(), { to, to2, pcols, p2cols, rows, wks } = C;
+    const e1 = to ? dmm(to) : '-', e2 = to ? dmm(addD(to, 1)) : '-', e3 = to2 ? dmm(addD(to2, 1)) : '-';
+    const po2lab = to ? (p2cols.length ? lab(p2cols[0], p2cols[p2cols.length - 1]) : lab(addD(C.cut1, 1), C.cut2)) : '-';
+    const head = ['NO', 'PLU', 'DESKRIPSI', 'STOCK', 'QPD (Ctn)', 'DSI', 'PB ' + X.pbLabel, 'Est. STOCK ' + e1].concat(pcols.map(d => 'PO ' + dm(d)), ['Est. STOCK ' + e2, 'PB ' + X.pbLabel2, 'PO ' + po2lab, 'Est. STOCK ' + e3]);
+    wks.forEach(w => { head.push('Est. PB ' + lab(w.from, w.to), 'Est. STOCK ' + dmm(w.estDate)); });
+    const rd = x => Math.round(x * 100) / 100;
+    const xr = rows.map((r, n) => {
+      const v = [n + 1, r.i.plu_dc, r.i.deskripsi, r.qty, rd(r.qc), r.dsi == null ? '' : Math.round(r.dsi), r.pb, r.sisa].concat(r.pov, [r.est2, r.pb2, r.po2, r.est3]); const red = [];
+      if (r.sisa === 0) red.push(7); if (r.sisa2 === 0 && r.po2 === 0) red.push(8 + pcols.length + 3);
+      r.ex.forEach((x, k) => { v.push(x.pb, x.est); if (x.est === 0) red.push(8 + pcols.length + 4 + 2 * k + 1); });
+      return { v, red, bg: r.i.core ? 'E3F5E8' : (r.i.discontinue ? 'FFEEF0' : null) };
+    });
+    const T = rows.reduce((t, r) => { t.qty += r.qty; t.qc += r.qc; t.pb += r.pb; t.sisa += r.sisa; t.est2 += r.est2; t.pb2 += r.pb2; t.po2 += r.po2; t.est3 += r.est3; r.pov.forEach((v, k) => { t.pov[k] += v; }); r.ex.forEach((x, k) => { t.ex[k].pb += x.pb; t.ex[k].est += x.est; }); return t; },
+      { qty: 0, qc: 0, pb: 0, sisa: 0, est2: 0, pb2: 0, po2: 0, est3: 0, pov: pcols.map(() => 0), ex: wks.map(() => ({ pb: 0, est: 0 })) });
+    const fv = ['Grand Total', '', '', T.qty, rd(T.qc), T.qc > 0 ? Math.round(T.qty / T.qc) : '', T.pb, T.sisa].concat(T.pov, [T.est2, T.pb2, T.po2, T.est3]); T.ex.forEach(x => fv.push(x.pb, x.est));
+    await xlsxSave([{ name: 'Stock DCF', title: 'MONITORING STOK DCF JATIM', sub: 'Stok DCF ' + (X.snap ? fdl(X.snap) : '-') + ' · PB kirim ' + X.pbLabel + ' · satuan CTN', dash: true, head, rows: xr, foot: { v: fv, bg: 'D9F0E2' } }], 'Stock DCF ' + (X.snap || '') + '.xlsx');
+  }
+  // ---- unduh halaman Rekap PO ----
+  async function dlPO(f) {
+    const cols = poCols(), act = ordered(), tag = X.snap || '', rt = i => cols.reduce((a, d) => a + poQ(d, i.plu_dc), 0);
+    const ct = cols.map(d => act.reduce((a, i) => a + poQ(d, i.plu_dc), 0)), gt = ct.reduce((a, v) => a + v, 0), dash = v => v ? n0(v) : '-';
+    if (f === 'xlsx') {
+      await xlsxSave([{ name: 'Rekap PO', title: 'PO TAKAKI JATIM', sub: 'PO on going per tanggal · satuan CTN', dash: true, head: ['PLU', 'DESKRIPSI'].concat(cols.map(dm), ['TOTAL']),
+        rows: act.map(i => ({ v: [i.plu_dc, i.deskripsi].concat(cols.map(d => poQ(d, i.plu_dc)), [rt(i)]), bg: i.core ? 'E3F5E8' : (i.discontinue ? 'FFEEF0' : null) })),
+        foot: { v: ['Grand Total', ''].concat(ct, [gt]), bg: 'D9F0E2' } }], 'Rekap PO ' + (cols[0] || '') + '.xlsx');
+      return;
+    }
+    const tb = itbl([[{ t: 'PLU' }, { t: 'DESKRIPSI' }].concat(cols.map(d => ({ t: dm(d) })), [{ t: 'TOTAL', bg: '#2f9f61' }])], ['l', 'l'].concat(cols.map(() => 'r'), ['r']),
+      act.map((i, n) => ({ c: [i.plu_dc, i.deskripsi].concat(cols.map(d => dash(poQ(d, i.plu_dc))), [dash(rt(i))]), bg: i.core ? '#e3f5e8' : (i.discontinue ? '#ffeef0' : (n % 2 ? '#fafcfb' : '#ffffff')), st: { [cols.length + 2]: 'font-weight:bold;' } })),
+      { c: ['Grand Total'].concat(ct.map(dash), [dash(gt)]), cs: 2 });
+    await htmlToJpg(iwrap('PO TAKAKI JATIM', 'PO on going ' + E(dm(cols[0])) + ' s/d ' + E(dm(cols[cols.length - 1])) + ' · satuan CTN', tb, 'Baris hijau = item core · baris merah tipis = item discontinue'), 'Rekap PO ' + (cols[0] || tag) + '.jpg');
+  }
+
   // ===== Sub halaman: Stock =====
   // Est. STOCK (Sabtu) = STOCK - PB (min. 0). PO on going dipakai: tanggal <= Sabtu - 3 hari (stock 14 Nov -> PO tgl 7-11 Nov).
   // Est. STOCK (h-1 jadwal kirim minggu depan, mis. 15 Nov) = Est. STOCK Sabtu + total PO on going tersebut.
@@ -224,7 +394,6 @@
   }
   // Download JPG: kolom NO s/d DSI (tabel dibuat ulang dengan gaya inline lalu digambar ke canvas)
   async function downloadJpg() {
-    const b = Q('#sdJpg'); if (b) b.disabled = true;
     try {
       const C = calcStok(), FF = 'font-family:Calibri,Arial,sans-serif;', bd = 'border:1px solid #cdd3e6;', pd = 'padding:3px 8px;';
       const th = t => '<th style="' + FF + bd + pd + 'background-color:#3730a3;color:#ffffff;font-size:12px;font-weight:bold;white-space:nowrap;text-align:center">' + t + '</th>';
@@ -241,17 +410,8 @@
       const TB = '#d9f0e2', ts = 'text-align:right;font-weight:bold;';
       h += '<tr>' + td('Grand Total', TB, 'font-weight:bold').replace('<td ', '<td colspan="3" ') + td(n0(tq), TB, ts) + td(q1(tc), TB, ts) + td(tc > 0 ? n0(tq / tc) : '-', TB, ts) + '</tr></tbody></table>'
         + '<div style="font-size:10px;color:#64748b;padding-top:3px">QPD (Ctn) = sales per hari ÷ FRC · DSI = STOCK ÷ QPD (Ctn) · baris hijau = item core · baris merah tipis = item discontinue</div></div>';
-      const hold = document.createElement('div'); hold.style.cssText = 'position:fixed;left:-99999px;top:0'; hold.innerHTML = h; document.body.appendChild(hold);
-      const el = hold.firstElementChild, w = Math.ceil(el.offsetWidth) + 2, ht = Math.ceil(el.offsetHeight) + 2; hold.remove();
-      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + ht + '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">' + h.replace(/&nbsp;/g, '&#160;') + '</div></foreignObject></svg>';
-      const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('gagal merender gambar')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
-      const sc = Math.max(1, Math.min(3, Math.floor(14000 / Math.max(w, ht)))), c = document.createElement('canvas'); c.width = w * sc; c.height = ht * sc;
-      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.scale(sc, sc); g.drawImage(img, 0, 0);
-      const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .93)); if (!blob) throw new Error('gagal membuat JPG');
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Stock DCF ' + (X.snap || '') + '.jpg'; document.body.appendChild(a); a.click();
-      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      await htmlToJpg(h, 'Stock DCF ' + (X.snap || '') + '.jpg');
     } catch (e) { msg('Gagal membuat JPG: ' + e.message, true); }
-    if (b) b.disabled = false;
   }
   function paintStok() {
     const A = adm(), load = X.pbState === 'load', C = calcStok(), { to, to2, pcols, p2cols, rows, wks } = C;
@@ -261,7 +421,7 @@
     const L = v => load ? '…' : n0(v), dash = v => v ? n0(v) : '-';
     const q1 = v => v ? (v >= 10 ? n0(v) : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 1 })) : '-';
     const po2lab = to ? (p2cols.length ? lab(p2cols[0], p2cols[p2cols.length - 1]) : lab(addD(C.cut1, 1), C.cut2)) : '-';
-    let h = head('package', 'MONITORING STOK DCF JATIM', 'Stok DCF ' + (X.snap ? E(fdl(X.snap)) : '-'), badge('PB kirim ' + E(X.pbLabel), 'cal') + (A && to2 ? ' <button class="b s" id="sdXAdd" title="Tambah 1 minggu Est. PB (rata-rata PB per minggu) dan Est. STOCK berikutnya"' + (X.extra >= MAXX ? ' disabled' : '') + '>' + ic('plus') + ' Est. PB 1 minggu</button>' + (X.extra ? ' <button class="b s" id="sdXDel" title="Hapus minggu Est. PB terakhir">Hapus minggu</button>' : '') : '') + ' <button class="b s" id="sdJpg" title="Unduh kolom NO sampai DSI sebagai gambar">' + ic('image') + ' Download JPG</button>')
+    let h = head('package', 'MONITORING STOK DCF JATIM', 'Stok DCF ' + (X.snap ? E(fdl(X.snap)) : '-'), badge('PB kirim ' + E(X.pbLabel), 'cal') + (A && to2 ? ' <button class="b s" id="sdXAdd" title="Tambah 1 minggu Est. PB (rata-rata PB per minggu) dan Est. STOCK berikutnya"' + (X.extra >= MAXX ? ' disabled' : '') + '>' + ic('plus') + ' Est. PB 1 minggu</button>' + (X.extra ? ' <button class="b s" id="sdXDel" title="Hapus minggu Est. PB terakhir">Hapus minggu</button>' : '') : '') + ' ' + dlBtn('sdDl'))
       + '<div class="sd-wrap"><table class="sd-tb"><thead><tr><th rowspan="2">NO</th><th rowspan="2">PLU</th><th rowspan="2">DESKRIPSI</th><th rowspan="2">STOCK</th>'
       + '<th rowspan="2" title="Sales per hari dibagi FRC">QPD<br>(Ctn)</th><th rowspan="2" title="Stock dibagi QPD (Ctn)">DSI</th><th rowspan="2" class="sp"></th>'
       + '<th>PB</th><th rowspan="2">Est. STOCK<br>' + E(e1) + '</th>'
@@ -294,7 +454,7 @@
       + (X.qpdErr ? '<span class="sd-er">QPD tidak terbaca (' + E(X.qpdErr) + ') — jalankan fungsi <b>stokdcf_qpd</b> di Supabase.</span>' : '')
       + (X.salesErr ? '<span class="sd-er">Sales tidak terbaca (' + E(X.salesErr) + ') — urutan sementara sesuai master.</span>' : '') + '</div>';
     Q('#sdBody').innerHTML = h;
-    Q('#sdJpg').onclick = downloadJpg;
+    bindDl('sdDl', f => f === 'jpg' ? downloadJpg() : dlStokXlsx());
     if (A) {
       const ad = Q('#sdXAdd'), dl = Q('#sdXDel');
       if (ad) ad.onclick = () => setExtra(X.extra + 1);
@@ -404,7 +564,7 @@
   // tabel Data ED menurut filter deskripsi / inbound / exp date (hanya isi tabel yang digambar ulang)
   function paintEdTable(A) {
     const F = X.edF || {}, th = t => '<th>' + t + '</th>';
-    const rows = (X.edAll || []).filter(r => (!F.d || String(r.b.deskripsi || '').trim() === F.d) && (!F.i || r.b.tgl_inbound === F.i) && (!F.e || r.b.tgl_exp === F.e));
+    const rows = edFiltered();
     const tot = rows.reduce((t, r) => t + (Number(r.b.stok) || 0), 0), c = Q('#sdFc');
     if (c) c.textContent = n0(rows.length) + ' dari ' + n0((X.edAll || []).length) + ' baris · total stok ' + n0(tot) + ' ctn';
     Q('#sdEdT').innerHTML = '<div class="sd-wrap"><table class="sd-tb"><thead><tr>' + ['PLU_CUST', 'DESKRIPSI', 'STOK', 'INBOUND', 'EXP DATE', 'MASA SIMPAN', 'SISA HARI SIMPAN'].concat(A ? ['AKTIF'] : []).map(th).join('') + '</tr></thead><tbody>'
@@ -421,7 +581,7 @@
     const known = new Set(X.items.filter(i => i.aktif).map(i => String(i.plu_cust).trim()));
     const th = t => '<th>' + t + '</th>';
     const A = adm();
-    let h = head('cal', 'DATA EXP DATE', X.snap ? 'Per ' + E(fdl(X.snap)) + ' · ' + n0(X.ed.length) + ' baris' : 'Belum ada data', X.snap ? badge('Tanggal data ' + E(fd(X.snap)), 'cal') : '')
+    let h = head('cal', 'DATA EXP DATE', X.snap ? 'Per ' + E(fdl(X.snap)) + ' · ' + n0(X.ed.length) + ' baris' : 'Belum ada data', (X.snap ? badge('Tanggal data ' + E(fd(X.snap)), 'cal') : '') + (X.ed.length ? ' ' + dlBtn('sdDl') : ''))
       + (!A ? '' : '<div class="sd-card"><div class="sd-row"><div><label class="k">File Monitoring Stock Takaki (.xlsx)</label><br><input type="file" id="sdF" accept=".xlsx"></div>'
       + '<div><label class="k">Tanggal data</label><br><input type="date" class="in" id="sdTgl" value="' + (X.snap || '') + '" style="width:140px"></div>'
       + '<button class="b p" id="sdSave" disabled>Simpan</button>'
@@ -440,12 +600,12 @@
       if (F.d && !dOpt.includes(F.d)) F.d = ''; if (F.i && !iOpt.includes(F.i)) F.i = ''; if (F.e && !eOpt.includes(F.e)) F.e = '';
       const sel = (id, lbl, opts, cur, fmt) => '<div><label class="k">' + lbl + '</label><br><select class="in" id="' + id + '" style="max-width:240px"><option value="">Semua</option>' + opts.map(v => '<option value="' + E(v) + '"' + (v === cur ? ' selected' : '') + '>' + E(fmt ? fmt(v) : v) + '</option>').join('') + '</select></div>';
       h += '<div class="sd-card" style="margin-top:8px"><div class="sd-row">' + sel('sdFd', 'Deskripsi', dOpt, F.d) + sel('sdFi', 'Inbound', iOpt, F.i, fd) + sel('sdFe', 'Exp date', eOpt, F.e, fd)
-        + '<button class="b s" id="sdFx">Reset filter</button><span id="sdFc" class="note" style="padding:0 0 4px"></span></div></div><div id="sdEdT"></div>'
+        + '<button class="b s" id="sdFx">Reset filter</button><span id="sdFc" class="note" style="padding:0 0 4px"></span></div></div><div class="sd-split"><div id="sdEdT" style="min-width:0"></div><div id="sdRk"></div></div>'
         + '<div class="sd-leg"><span><i class="sd-sw y"></i>Sisa hari simpan di bawah 40 hari</span><span><i class="sd-sw r"></i>Di bawah 30 hari</span>' + (A ? '<span>Baris tanpa keterangan AKTIF ada di paling bawah</span>' : '') + '</div>';
     }
     Q('#sdBody').innerHTML = h;
     if (X.ed.length) {
-      Q('#sdEdT').innerHTML = '';
+      Q('#sdEdT').innerHTML = ''; Q('#sdRk').innerHTML = rekapHtml(calcRekap()); bindDl('sdDl', dlED);
       const F = X.edF, upd = () => paintEdTable(A);
       [['sdFd', 'd'], ['sdFi', 'i'], ['sdFe', 'e']].forEach(([id, k]) => { Q('#' + id).onchange = e => { F[k] = e.target.value; upd(); }; });
       Q('#sdFx').onclick = () => { F.d = F.i = F.e = ''; ['sdFd', 'sdFi', 'sdFe'].forEach(id => { Q('#' + id).value = ''; }); upd(); };
@@ -569,7 +729,7 @@
     const A = adm(), cols = poCols(), act = ordered();
     const hasD = cols.length > 0;
     let h = head('truck', 'PO TAKAKI JATIM', 'PO on going per tanggal · satuan CTN · urutan item sama dengan halaman Stock',
-      hasD ? badge(dm(cols[0]) + ' s/d ' + dm(cols[cols.length - 1]), 'cal') : '')
+      hasD ? badge(dm(cols[0]) + ' s/d ' + dm(cols[cols.length - 1]), 'cal') + ' ' + dlBtn('sdDl') : '')
       + (!A ? '' : '<div class="sd-card"><div class="sd-row"><button class="b p" id="sdOpenImp">' + ic('clip') + ' Tempel / unggah data</button>'
       + '<div><label class="k">Tambah kolom tanggal</label><br><input type="date" class="in" id="sdAddD" style="width:140px"></div><button class="b s" id="sdAddB">+ Tanggal</button>'
       + '<span class="note" style="padding:0 0 4px">Klik angka untuk mengubah · klik tanggal di judul untuk mengganti tanggalnya · × untuk menghapus kolom</span></div></div>')
@@ -589,7 +749,7 @@
         + '<tr class="tot"><td class="l" colspan="2">Grand Total</td>' + cols.map(d => '<td class="sd-ct" data-d="' + d + '"></td>').join('') + '<td id="sdGT"></td></tr>'
         + '</tbody></table></div><div class="sd-leg"><span><i class="sd-sw g"></i>Item core</span><span><i class="sd-sw d"></i>Item discontinue</span></div>';
     }
-    Q('#sdBody').innerHTML = h; if (hasD) fillTotals();
+    Q('#sdBody').innerHTML = h; if (hasD) { fillTotals(); bindDl('sdDl', dlPO); }
     if (!A) return;
     const body = Q('#sdBody'), imp = Q('#sdImp');
     Q('#sdOpenImp').onclick = () => { X.impOpen = !X.impOpen; imp.style.display = X.impOpen ? 'block' : 'none'; if (X.impOpen) Q('#sdTa').focus(); };
@@ -672,6 +832,7 @@
     b2.onclick = e => { e.stopPropagation(); if (!adm()) return; window.showView('potakaki'); if (window.PBPOTAKAKI) window.PBPOTAKAKI.open(); };   // hanya administrator
     setInterval(() => { const d = gD(), ok = !!(d && d.user && gTok()); b.style.display = ok ? '' : 'none'; const isA = ok && adm(); b2.style.display = isA ? '' : 'none'; if (!isA && v2.style.display !== 'none') window.showView('lap'); if (!ok && X.ready) X.ready = false; }, 1200);
   }
+  document.addEventListener('click', () => document.querySelectorAll('#vStokDcf .dl-menu.on').forEach(m => m.classList.remove('on')));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
   // Est. STOCK h-1 jadwal kirim minggu depan (mis. 15 Nov) per PLU DC -> dipakai tabel Stock-DC vs PB di Rekap Cabang
   let estP = null;   // beberapa halaman (Rekap Cabang, Simulasi) minta bersamaan -> satu permintaan saja
