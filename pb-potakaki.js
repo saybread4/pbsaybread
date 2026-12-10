@@ -321,7 +321,7 @@
       + '<button class="b p" id="ptApply"' + (R.veh.length ? '' : ' disabled') + '>' + ic('spark') + ' Terapkan rekomendasi</button>'
       + '<button class="b s" id="ptAdd"' + (P.pos.length >= MAXPO ? ' disabled' : '') + '>' + ic('plus') + ' Tambah PO (mobil)</button>'
       + '<div><label class="k">CTN per pallet</label><br><input class="in" id="ptCp" inputmode="decimal" style="width:60px;text-align:right;color:#1f4fd8;font-weight:700" value="' + E(String(P.cfg.cp).replace('.', ',')) + '" title="Berlaku untuk semua PO"></div>'
-      + (P.all.some(r => P.hid.has(r.plu)) ? '<div><label class="k">Item dihapus</label><br><select class="in" id="ptAddItem"><option value="">+ Tambah item…</option>' + P.all.filter(r => P.hid.has(r.plu)).map(r => '<option value="' + E(r.plu) + '">' + E(r.plu + ' · ' + r.desk) + '</option>').join('') + '</select></div>' : '') + '</div>'
+      + (P.hid.size ? '<div class="note" style="align-self:center;padding:0">' + P.all.filter(r => P.hid.has(r.plu)).length + ' item disembunyikan · atur di Stock DCF &gt; Pengaturan Item</div>' : '') + '</div>'
       + '<div class="pt-reco" style="margin-top:7px">';
     if (!P.rows.some(r => r.qc > 0)) h += '<span class="pt-er">QPD belum terbaca - rekomendasi belum bisa dihitung.</span>';
     else if (!R.veh.length) h += '<span class="pt-chip">Rekomendasi: 0 PO</span> Est. STOCK ' + E(dml(P.estDate)) + ' semua item sudah memenuhi target (core ' + E(String(T).replace('.', ',')) + ' hari, lainnya ' + E(String(Math.max(0, T - GAP)).replace('.', ',')) + ' hari).';
@@ -352,7 +352,7 @@
       + '<th class="tp">CTN</th>'
       + '<th class="tn">per hari</th><th class="y">(toko)</th><th class="pc">PER WEEK</th></tr></thead><tbody>';
     P.rows.forEach((r, n) => {
-      h += '<tr data-p="' + E(r.plu) + '"' + (r.disc ? ' class="disc"' : '') + '><td class="c">' + (n + 1) + '</td><td class="l' + (r.core ? ' core' : '') + '">' + E(r.plu) + '</td><td class="l' + (r.core ? ' core' : '') + '">' + E(r.desk) + '</td><td class="c">' + (r.frc ? n0(r.frc) : '-') + '</td><td class="rmc"><span class="pt-rm" data-rm="' + E(r.plu) + '" title="Hapus item ini dari tabel">×</span></td>'
+      h += '<tr data-p="' + E(r.plu) + '"' + (r.disc ? ' class="disc"' : '') + '><td class="c">' + (n + 1) + '</td><td class="l' + (r.core ? ' core' : '') + '">' + E(r.plu) + '</td><td class="l' + (r.core ? ' core' : '') + '">' + E(r.desk) + '</td><td class="c">' + (r.frc ? n0(r.frc) : '-') + '</td><td class="rmc"></td>'
         + (np ? pos.map(po => '<td class="pl"><input class="pt-p" inputmode="decimal" placeholder="-"' + (r.disc ? ' disabled title="Item discontinue - tidak bisa diisi"' : '') + ' data-po="' + po.id + '" data-p="' + E(r.plu) + '" value="' + fmtP(palOf(po.id, r.plu)) + '"></td><td data-k="c|' + po.id + '|' + E(r.plu) + '"></td>').join('') : '<td class="pl"></td><td></td>')
         + '<td class="tot" data-k="t|' + E(r.plu) + '"></td><td data-k="s1|' + E(r.plu) + '"></td><td data-k="s2|' + E(r.plu) + '"></td><td class="bf" data-k="b2|' + E(r.plu) + '"></td>'
         + '<td data-k="d1|' + E(r.plu) + '"></td><td data-k="d2|' + E(r.plu) + '"></td><td>' + q1(r.qc) + '</td><td class="pt-jt">' + ((P.info[r.plu] || {}).toko ? n0(P.info[r.plu].toko) : '-') + '</td><td>' + ((P.info[r.plu] || {}).avg ? n0(P.info[r.plu].avg) : '-') + '</td></tr>';
@@ -827,5 +827,6 @@
       setDates(C);   // jumlah minggu Est. PB tambahan bisa berubah: tanggal judul kolom ikut
       P.all = mapRows(C.rows); P.rows = P.all.filter(r => !P.hid.has(r.plu)); } catch (e) { /* pakai data sebelumnya */ } paint(); }
   }
-  window.PBPOTAKAKI = { open, downloadJpg, downloadXlsx, reload: () => load(true), _t: { tgtOf, recommend, pickVehicles, needCtn, unitsCap, toCtn, numIn } };
+  window.PBPOTAKAKI = { open, invalidate: () => { P.at = 0; },   // dipanggil dari Stock DCF > Pengaturan Item
+    downloadJpg, downloadXlsx, reload: () => load(true), _t: { tgtOf, recommend, pickVehicles, needCtn, unitsCap, toCtn, numIn } };
 })();

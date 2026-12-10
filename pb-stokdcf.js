@@ -30,7 +30,7 @@
 
   const X = { tab: 'stok', ready: false, items: [], ed: [], sales: {}, salesErr: null, poM: new Map(), pb: {}, pb2: {}, pbLabel: '-', pbLabel2: '-', pbTo: null, pbTo2: null, qpd: {}, qpdErr: null, pbState: 'load', pbErr: '', snap: null, file: null, imp: null, impOpen: false, run: 0,
     extra: 0, avgPb: {}, avgN: 0, avgErr: null };   // extra = jumlah minggu "Est. PB" tambahan (hanya administrator, tersimpan); avgPb = rata-rata PB per minggu per PLU
-  const MAXX = 8, XKEY = 'stok_extra_pb', XLS = 'pb_stok_extra';
+  const MAXX = 8, XKEY = 'stok_extra_pb', XLS = 'pb_stok_extra', DELKEY = 'stokdcf_item_hapus';   // DELKEY = PLU DC yang dihapus di Pengaturan Item (tidak ditambahkan lagi otomatis)
 
   // ---------------- gaya (mengikuti tema web: indigo + hijau, kartu putih) ----------------
   function css() {
@@ -110,9 +110,10 @@
   async function syncItemBaru() {
     if (!adm()) { X.items.forEach(i => { i.deskripsi = rapi(i.deskripsi); }); return; }
     try {
-      const s = sbc(), r = await s.from('item').select('plu,deskripsi,aktif');
+      const s = sbc(), [r, hp] = await Promise.all([s.from('item').select('plu,deskripsi,aktif'), s.from('potakaki_cfg').select('value').eq('key', DELKEY)]);
       if (r.error || !r.data) return;
-      const ada = new Set(X.items.map(i => String(i.plu_dc).trim()));
+      X.delSet = new Set((!hp.error && hp.data && hp.data[0] && Array.isArray(hp.data[0].value) ? hp.data[0].value : []).map(v => String(v).trim()));
+      const ada = new Set(X.items.map(i => String(i.plu_dc).trim()).concat([...X.delSet]));
       let urut = X.items.reduce((m, i) => Math.max(m, Number(i.urut) || 0), 0);
       const baru = r.data.filter(o => o.aktif !== false && o.plu && !ada.has(String(o.plu).trim()) && !ada.has(String(Number(o.plu))))
         .map(o => ({ plu_dc: String(o.plu).trim(), plu_cust: String(o.plu).trim(), deskripsi: rapi(o.deskripsi), core: false, discontinue: false, urut: ++urut }));
@@ -194,7 +195,9 @@
       X.pbState = 'ok'; X.pbAt = Date.now();
     } catch (e) { if (run !== X.run) return; X.pbState = 'err'; X.pbErr = e.message; }
   }
-  const stokOf = pc => X.ed.reduce((t, b) => String(b.plu_cust).trim() === pc ? t + Number(b.stok || 0) : t, 0);
+  // PLU Cust (kode Takaki di Data ED) boleh lebih dari satu per item, dipisah koma (mis. "SIN-050549, SIN-050550")
+  const pcsOf = i => String(i && i.plu_cust != null ? i.plu_cust : '').split(/[,;]/).map(x => x.trim()).filter(Boolean);
+  const stokOf = pc => { const set = new Set(Array.isArray(pc) ? pc : [pc]); return X.ed.reduce((t, b) => set.has(String(b.plu_cust).trim()) ? t + Number(b.stok || 0) : t, 0); };
   // urutan item (dipakai Stock dan Rekap PO): core dulu, lalu sales tertinggi
   const ordered = () => X.items.filter(i => i.aktif).sort((a, b) =>
     (Number(!!b.core) - Number(!!a.core)) || ((X.sales[String(b.plu_dc).trim()] || 0) - (X.sales[String(a.plu_dc).trim()] || 0)) || (a.urut - b.urut));
@@ -206,7 +209,8 @@
 
   function shell() {
     css();
-    const tabs = [['ed', 'Data Exp Date'], ['stok', 'Stock'], ['po', 'Rekap PO']];
+    const tabs = [['ed', 'Data Exp Date'], ['stok', 'Stock'], ['po', 'Rekap PO']].concat(adm() ? [['set', 'Pengaturan Item']] : []);
+    if (X.tab === 'set' && !adm()) X.tab = 'stok';
     root().innerHTML = '<div class="card" style="padding:8px 12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;color:var(--br);font-size:15px">Stock DCF</h3><span id="sdSub" class="note" style="padding:0"></span><span style="flex:1"></span>'
       + '<span id="sdSeg" style="display:inline-flex;gap:4px">' + tabs.map(t => '<button class="b ' + (X.tab === t[0] ? 'p' : 's') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</span>'
       + '<button class="b s" id="sdRl">Muat ulang</button></div></div><div id="sdBody"></div>';
@@ -217,7 +221,7 @@
     if (!X.ready) return;
     const b = Q('#sdBody'); if (!b) return; b.onchange = b.onclick = b.onpaste = null;
     Q('#sdSub').textContent = X.snap ? 'Data ED per ' + fdl(X.snap) + ' · satuan CTN' : 'Belum ada data ED — unggah di sub halaman Data ED';
-    ({ ed: paintED, po: paintPO }[X.tab] || paintStok)();
+    ({ ed: paintED, po: paintPO, set: paintSet }[X.tab] || paintStok)();
   }
 
   // ---------------- Download gabungan: satu tombol "Download" berisi pilihan Excel dan JPG ----------------
@@ -300,7 +304,7 @@
   // ===== Rekap Exp Date per item per bulan exp (di sebelah kanan tabel Data Exp Date) =====
   // Baris = item AKTIF (urutan sama dengan halaman Stock), QTY STK = total stok item, kolom EXP = stok yang exp di bulan tsb.
   function calcRekap() {
-    const act = ordered(), byPc = new Map(act.map(i => [String(i.plu_cust).trim(), i])), acc = new Map(act.map(i => [i, { qty: 0, m: {} }])), ms = new Set();
+    const act = ordered(), byPc = new Map(act.flatMap(i => pcsOf(i).map(pc => [pc, i]))), acc = new Map(act.map(i => [i, { qty: 0, m: {} }])), ms = new Set();
     let other = 0;
     X.ed.forEach(b => {
       const s = Number(b.stok) || 0, i = byPc.get(String(b.plu_cust).trim());
@@ -408,7 +412,7 @@
     const nx = to2 ? Math.min(MAXX, X.extra || 0) : 0, wks = [];
     for (let k = 1; k <= nx; k++) { const t = addD(to2, 7 * k); wks.push({ from: addD(to2, 2 + 7 * (k - 1)), to: t, estDate: addD(t, 1) }); }
     const rows = ordered().map(i => {
-      const k = String(i.plu_dc).trim(), qty = stokOf(String(i.plu_cust).trim()), pb = X.pb[k] || 0, pb2 = X.pb2[k] || 0, sisa = Math.max(0, qty - pb);
+      const k = String(i.plu_dc).trim(), qty = stokOf(pcsOf(i)), pb = X.pb[k] || 0, pb2 = X.pb2[k] || 0, sisa = Math.max(0, qty - pb);
       const pov = pcols.map(d => poQ(d, i.plu_dc)), po = pov.reduce((t, v) => t + v, 0), est2 = sisa + po;
       const sisa2 = Math.max(0, est2 - pb2), po2 = p2cols.reduce((t, d) => t + poQ(d, i.plu_dc), 0);
       const q = X.qpd[k] || { qpd: 0, frc: 0 }, qc = q.frc > 0 ? q.qpd / q.frc : 0;
@@ -455,7 +459,7 @@
       + '<th rowspan="2">Est. STOCK<br>' + E(e2) + '</th>'
       + '<th>PB</th><th class="g">PO ON GOING</th><th rowspan="2">Est. STOCK<br>' + E(e3) + '</th>'
       + wks.map((w, k) => '<th class="x" title="Est. PB = rata-rata PB per minggu">Est. PB' + (A && k === wks.length - 1 ? '<b class="sd-x" data-xdel="1" title="Hapus minggu ini">×</b>' : '') + '</th><th rowspan="2" class="x">Est. STOCK<br>' + E(dmm(w.estDate)) + '</th>').join('')
-      + (A ? '<th rowspan="2" title="Centang untuk menjadikan item core">CORE</th><th rowspan="2" title="Centang untuk menandai Item Discontinue (baris merah tipis)">DISC</th>' : '') + '</tr>'
+      + '</tr>'
       + '<tr><th>' + E(X.pbLabel) + '</th>' + pcols.map(d => '<th class="g">' + E(dm(d)) + '</th>').join('') + '<th>' + E(X.pbLabel2) + '</th><th class="g">' + E(po2lab) + '</th>' + wks.map(w => '<th class="x">' + E(lab(w.from, w.to)) + '</th>').join('') + '</tr></thead><tbody>'
       + rows.map((r, n) => '<tr class="' + (r.i.core ? 'core' : (r.i.discontinue ? 'disc' : '')) + '"><td class="c">' + (n + 1) + '</td><td class="l">' + E(r.i.plu_dc) + '</td><td class="l">' + E(r.i.deskripsi) + '</td>'
         + '<td>' + n0(r.qty) + '</td><td>' + q1(r.qc) + '</td><td>' + (r.dsi == null ? '-' : n0(r.dsi)) + '</td><td class="sp"></td>'
@@ -465,15 +469,13 @@
         + '<td style="font-weight:700">' + L(r.est2) + '</td>'
         + '<td>' + L(r.pb2) + '</td><td>' + dash(r.po2) + '</td>'
         + '<td class="' + (!load && r.sisa2 === 0 && r.po2 === 0 ? 'z' : '') + '" style="font-weight:700">' + L(r.est3) + '</td>'
-        + r.ex.map(x => '<td class="xv">' + L(x.pb) + '</td><td class="' + (!load && x.est === 0 ? 'z' : '') + '" style="font-weight:700">' + L(x.est) + '</td>').join('')
-        + (A ? '<td class="c"><input type="checkbox" class="sd-ck" data-core="' + E(r.i.plu_dc) + '"' + (r.i.core ? ' checked' : '') + '></td>'
-          + '<td class="c"><input type="checkbox" class="sd-ck" data-disc="' + E(r.i.plu_dc) + '"' + (r.i.discontinue ? ' checked' : '') + '></td>' : '') + '</tr>').join('')
+        + r.ex.map(x => '<td class="xv">' + L(x.pb) + '</td><td class="' + (!load && x.est === 0 ? 'z' : '') + '" style="font-weight:700">' + L(x.est) + '</td>').join('') + '</tr>').join('')
       + '<tr class="tot"><td class="l" colspan="3">Grand Total</td><td>' + n0(T.qty) + '</td><td>' + q1(T.qc) + '</td><td>' + (T.qc > 0 ? n0(T.qty / T.qc) : '-') + '</td><td class="sp"></td>'
       + '<td>' + L(T.pb) + '</td><td>' + L(T.sisa) + '</td>'
       + T.pov.map(v => '<td>' + dash(v) + '</td>').join('') + '<td>' + L(T.est2) + '</td>'
-      + '<td>' + L(T.pb2) + '</td><td>' + dash(T.po2) + '</td><td>' + L(T.est3) + '</td>' + T.ex.map(x => '<td class="xv">' + L(x.pb) + '</td><td>' + L(x.est) + '</td>').join('') + (A ? '<td></td><td></td>' : '') + '</tr>'
+      + '<td>' + L(T.pb2) + '</td><td>' + dash(T.po2) + '</td><td>' + L(T.est3) + '</td>' + T.ex.map(x => '<td class="xv">' + L(x.pb) + '</td><td>' + L(x.est) + '</td>').join('') + '</tr>'
       + '</tbody></table></div>'
-      + '<div class="sd-leg"><span><i class="sd-sw g"></i>Item core</span><span><i class="sd-sw d"></i>Item discontinue</span>'
+      + '<div class="sd-leg"><span><i class="sd-sw g"></i>Item core</span><span><i class="sd-sw d"></i>Item discontinue</span>' + (A ? '<span>Core / discontinue / aktif diatur di <a href="#" id="sdGoSet" style="color:var(--br);font-weight:700">Pengaturan Item</a></span>' : '')
       + (wks.length ? '<span><i class="sd-sw" style="background:#7c4dcc"></i>Est. PB tambahan = rata-rata PB per minggu' + (X.avgN ? ' (' + X.avgN + ' minggu terakhir)' : '') + '; Est. STOCK = Est. STOCK sebelumnya - Est. PB (min. 0). Dipakai sebagai stock di Hitung PO.</span>' : '')
       + (A && X.avgErr ? '<span class="sd-er">Rata-rata PB per minggu tidak terbaca (' + E(X.avgErr) + ').</span>' : '')
       + (X.pbState === 'err' ? '<span class="sd-er">PB belum bisa dimuat (' + E(X.pbErr) + ') — klik Muat ulang.</span>' : '')
@@ -487,24 +489,132 @@
       if (dl) dl.onclick = () => setExtra(X.extra - 1);
       Q('#sdBody').onclick = e => { if (e.target.closest('[data-xdel]')) setExtra(X.extra - 1); };
     }
-    if (A) Q('#sdBody').onchange = async e => {
-      const t = e.target, isCore = t.hasAttribute('data-core'), isDisc = t.hasAttribute('data-disc'); if (!isCore && !isDisc) return;
-      const p = isCore ? t.dataset.core : t.dataset.disc, v = t.checked;
-      const it = X.items.find(i => String(i.plu_dc) === p);
-      // core dan discontinue saling meniadakan: item discontinue tidak bisa sekaligus core
-      const upd = isCore ? { core: v } : { discontinue: v };
-      if (v && isCore && it && it.discontinue) upd.discontinue = false;
-      if (v && isDisc && it && it.core) upd.core = false;
-      const r = await sbc().from('stokdcf_item').update(upd).eq('plu_dc', p);
-      if (r.error) {
-        msg(/discontinue/i.test(r.error.message) ? 'Kolom discontinue belum ada di database. Jalankan migrasi-item-discontinue.sql di Supabase (SQL Editor), lalu coba lagi.' : 'Gagal menyimpan: ' + r.error.message, true);
-        t.checked = !v; return;
-      }
-      if (it) Object.assign(it, upd);
-      paintStok();
-    };
+    const gs = Q('#sdGoSet'); if (gs) gs.onclick = e => { e.preventDefault(); X.tab = 'set'; shell(); paint(); };
   }
 
+  // ===== Sub halaman: Pengaturan Item (hanya administrator) =====
+  // Semua pengaturan item ada di sini: PLU Cust (kode Takaki di Data ED), deskripsi, AKTIF, CORE, DISCONTINUE, tampil di PO TAKAKI,
+  // tambah item baru, hapus item, dan menghubungkan kode Data ED yang belum punya item.
+  const ask = (text, fn, okText) => { if (window.pbConfirm) window.pbConfirm(text, fn, okText); else if (confirm(text)) fn(); };
+  const S = { q: '', f: 'all', hid: null, hidErr: null };
+  async function loadHid() {
+    try { const r = await sbc().from('potakaki_cfg').select('key,value').in('key', ['item_hidden', DELKEY]); if (r.error) throw new Error(r.error.message);
+      S.hid = new Set(); X.delSet = X.delSet || new Set();
+      r.data.forEach(o => { if (o.key === 'item_hidden' && Array.isArray(o.value)) S.hid = new Set(o.value.map(v => String(v).trim())); if (o.key === DELKEY && Array.isArray(o.value)) X.delSet = new Set(o.value.map(v => String(v).trim())); });
+      S.hidErr = null;
+    } catch (e) { S.hid = new Set(); S.hidErr = e.message; }
+  }
+  async function cfgPut(key, value) { const r = await sbc().from('potakaki_cfg').upsert({ key, value }, { onConflict: 'key' }); if (r.error) throw new Error(r.error.message); }
+  const poReload = () => { if (window.PBPOTAKAKI && window.PBPOTAKAKI.invalidate) window.PBPOTAKAKI.invalidate(); };
+  // kode Data ED (PLU Cust) yang belum terhubung ke item mana pun
+  function unmapped() {
+    const used = new Set(X.items.flatMap(pcsOf)), m = new Map();
+    X.ed.forEach(b => { const pc = String(b.plu_cust).trim(); if (!pc || used.has(pc)) return; const o = m.get(pc) || { pc, ds: b.deskripsi || '', stok: 0 }; o.stok += Number(b.stok) || 0; m.set(pc, o); });
+    return [...m.values()].sort((a, b) => b.stok - a.stok);
+  }
+  // tebak item untuk kode ED dari kemiripan deskripsi (ROTI DURIAN -> Roti Durian)
+  function guess(ds) {
+    const n = norm(ds).replace(/\(.*?\)/g, '').replace(/^FD\s+TA\s+/, '').trim(); if (!n) return null;
+    return X.items.find(i => norm(i.deskripsi) === n) || X.items.find(i => norm(i.deskripsi).includes(n) || n.includes(norm(i.deskripsi))) || null;
+  }
+  async function updItem(plu, upd) {
+    const r = await sbc().from('stokdcf_item').update(upd).eq('plu_dc', plu);
+    if (r.error) throw new Error(/discontinue/i.test(r.error.message) ? 'Kolom discontinue belum ada di database. Jalankan migrasi-item-discontinue.sql di Supabase.' : r.error.message);
+    const it = X.items.find(i => String(i.plu_dc) === String(plu)); if (it) Object.assign(it, upd);
+    poReload();
+  }
+  async function linkCode(pc, plu) {
+    const it = X.items.find(i => String(i.plu_dc) === String(plu)); if (!it) return;
+    const edSet = new Set(X.ed.map(b => String(b.plu_cust).trim()));
+    // PLU Cust lama yang tidak ada di Data ED (mis. sama dengan PLU DC, isian otomatis) diganti; yang ada di Data ED tetap dan kode baru ditambahkan
+    const keep = pcsOf(it).filter(x => edSet.has(x) && x !== pc);
+    await updItem(plu, { plu_cust: keep.concat([pc]).join(', ') });
+    msg(pc + ' dihubungkan ke ' + it.deskripsi + ' (stok ' + n0(stokOf(pcsOf(it))) + ' ctn)');
+  }
+  async function addNew(o) {
+    const plu = String(o.plu_dc || '').trim(); if (!plu) throw new Error('PLU DC wajib diisi');
+    if (X.items.some(i => String(i.plu_dc).trim() === plu)) throw new Error('PLU DC ' + plu + ' sudah ada');
+    const urut = X.items.reduce((m, i) => Math.max(m, Number(i.urut) || 0), 0) + 1;
+    const row = { plu_dc: plu, plu_cust: String(o.plu_cust || '').trim() || plu, deskripsi: rapi(String(o.deskripsi || '').trim() || plu), core: false, discontinue: false, aktif: true, urut };
+    const r = await sbc().from('stokdcf_item').insert(row).select('*');
+    if (r.error) throw new Error(r.error.message);
+    X.items.push(r.data && r.data[0] ? r.data[0] : row);
+    if (X.delSet && X.delSet.has(plu)) { X.delSet.delete(plu); await cfgPut(DELKEY, [...X.delSet]).catch(() => {}); }
+    poReload(); msg('Item ' + row.deskripsi + ' ditambahkan');
+  }
+  async function delItem(plu) {
+    const s = sbc(), it = X.items.find(i => String(i.plu_dc) === String(plu));
+    const p = await s.from('stokdcf_po').delete().eq('plu_dc', plu); if (p.error) throw new Error(p.error.message);
+    const r = await s.from('stokdcf_item').delete().eq('plu_dc', plu); if (r.error) throw new Error(r.error.message);
+    X.items = X.items.filter(i => String(i.plu_dc) !== String(plu));
+    [...X.poM.keys()].forEach(k => { if (k.endsWith('|' + plu)) X.poM.delete(k); });
+    X.delSet = X.delSet || new Set(); X.delSet.add(String(plu).trim());
+    await cfgPut(DELKEY, [...X.delSet]).catch(e => msg('Item terhapus, tetapi daftar hapus belum tersimpan (' + e.message + '); item bisa muncul lagi dari master ITEM.', true));
+    poReload(); msg('Item ' + (it ? it.deskripsi : plu) + ' dihapus');
+  }
+
+  function paintSet() {
+    if (!adm()) { X.tab = 'stok'; shell(); return paint(); }
+    if (!S.hid) { Q('#sdBody').innerHTML = '<div class="card empty" style="margin-top:12px"><span class="spin"></span><div>Memuat pengaturan…</div></div>'; loadHid().then(() => { if (X.tab === 'set') paintSet(); }); return; }
+    const um = unmapped(), sOrd = new Map(ordered().map((i, k) => [i, k]));
+    const all = X.items.slice().sort((a, b) => (Number(!!b.aktif) - Number(!!a.aktif)) || ((sOrd.has(a) ? sOrd.get(a) : 1e6) - (sOrd.has(b) ? sOrd.get(b) : 1e6)) || (a.urut - b.urut));
+    const q = norm(S.q), F = { all: () => true, aktif: i => i.aktif, non: i => !i.aktif, core: i => i.core, disc: i => i.discontinue, nol: i => i.aktif && !stokOf(pcsOf(i)), po: i => S.hid.has(String(i.plu_dc).trim()) };
+    const rows = all.filter(i => (F[S.f] || F.all)(i) && (!q || norm(i.plu_dc + ' ' + i.plu_cust + ' ' + i.deskripsi).includes(q)));
+    const nNol = X.items.filter(F.nol).length;
+    const opts = sel => X.items.filter(i => i.aktif).slice().sort((a, b) => String(a.deskripsi).localeCompare(String(b.deskripsi))).map(i => '<option value="' + E(i.plu_dc) + '"' + (sel === i ? ' selected' : '') + '>' + E(i.deskripsi + ' · ' + i.plu_dc) + '</option>').join('');
+    const ck = (k, i, on, t) => '<td class="c"><input type="checkbox" class="sd-ck" data-k="' + k + '" data-p="' + E(i.plu_dc) + '"' + (on ? ' checked' : '') + ' title="' + t + '"></td>';
+    let h = head('package', 'PENGATURAN ITEM', 'Berlaku untuk Stock, Data Exp Date, Rekap PO dan PO TAKAKI · ' + X.items.length + ' item (' + X.items.filter(i => i.aktif).length + ' aktif)');
+    if (um.length) h += '<div class="sd-card" style="border-color:#f3b9bf;background:#fff7f8"><b style="color:#9c0006">Kode di Data Exp Date yang belum terhubung ke item (' + um.length + ')</b>'
+      + '<div class="note" style="padding:2px 0 6px">Stok kode ini tidak masuk ke Stock DCF dan barisnya tidak AKTIF di Data Exp Date. Pilih itemnya lalu klik Hubungkan (PLU Cust item diisi kode ini), atau jadikan item baru.</div>'
+      + '<div class="sd-wrap" style="margin-top:0"><table class="sd-tb"><thead><tr><th>PLU CUST (ED)</th><th>DESKRIPSI DI ED</th><th>STOK</th><th>HUBUNGKAN KE ITEM</th><th></th></tr></thead><tbody>'
+      + um.map(u => { const g = guess(u.ds); return '<tr><td class="l">' + E(u.pc) + '</td><td class="l">' + E(u.ds) + '</td><td>' + n0(u.stok) + '</td><td class="l"><select class="in" style="padding:1px 4px;font-size:11px;max-width:260px" data-um="' + E(u.pc) + '"><option value="">— pilih item —</option>' + opts(g) + '</select></td>'
+        + '<td class="l"><button class="b p" style="padding:2px 8px;font-size:11px" data-link="' + E(u.pc) + '">Hubungkan</button> <button class="b s" style="padding:2px 8px;font-size:11px" data-new="' + E(u.pc) + '" data-ds="' + E(u.ds) + '">Item baru</button></td></tr>'; }).join('')
+      + '</tbody></table></div></div>';
+    h += '<div class="sd-card"><div class="sd-row"><div><label class="k">Tambah item baru</label><br><input class="in" id="stPlu" placeholder="PLU DC" style="width:100px"></div>'
+      + '<div><label class="k">PLU Cust (kode Takaki)</label><br><input class="in" id="stPc" placeholder="mis. SIN-050549" style="width:130px" list="stPcL"><datalist id="stPcL">' + um.map(u => '<option value="' + E(u.pc) + '">' + E(u.ds) + '</option>').join('') + '</datalist></div>'
+      + '<div><label class="k">Deskripsi</label><br><input class="in" id="stDs" placeholder="Nama item" style="width:200px"></div><button class="b p" id="stAdd">' + ic('plus') + ' Tambah</button>'
+      + '<span style="flex:1"></span><div><label class="k">Cari</label><br><input class="in" id="stQ" placeholder="PLU / deskripsi" value="' + E(S.q) + '" style="width:150px"></div>'
+      + '<div><label class="k">Tampilkan</label><br><select class="in" id="stF">' + [['all', 'Semua item'], ['aktif', 'Aktif'], ['non', 'Tidak aktif'], ['core', 'Core'], ['disc', 'Discontinue'], ['nol', 'Aktif tapi stok 0 (' + nNol + ')'], ['po', 'Disembunyikan di PO TAKAKI']].map(o => '<option value="' + o[0] + '"' + (S.f === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div></div></div>';
+    h += '<div class="sd-wrap"><table class="sd-tb"><thead><tr><th>NO</th><th>PLU DC</th><th title="Kode item di Data Exp Date (Takaki). Lebih dari satu: pisahkan dengan koma">PLU CUST (ED)</th><th>DESKRIPSI</th><th title="Stok dari Data Exp Date lewat PLU Cust">STOK DCF</th>'
+      + '<th title="Item tidak aktif tidak tampil di Stock, Rekap PO dan PO TAKAKI">AKTIF</th><th title="Baris hijau, urutan paling atas, target DSI penuh">CORE</th><th title="Baris merah tipis">DISC</th><th title="Tampil di tabel PO TAKAKI">PO TAKAKI</th><th>HAPUS</th></tr></thead><tbody>'
+      + rows.map((i, n) => { const st = stokOf(pcsOf(i)); return '<tr class="' + (!i.aktif ? '' : i.core ? 'core' : (i.discontinue ? 'disc' : '')) + '"' + (!i.aktif ? ' style="opacity:.55"' : '') + '><td class="c">' + (n + 1) + '</td><td class="l">' + E(i.plu_dc) + '</td>'
+        + '<td class="l"><input class="sd-c" style="width:150px;text-align:left" data-e="plu_cust" data-p="' + E(i.plu_dc) + '" value="' + E(i.plu_cust || '') + '"></td>'
+        + '<td class="l"><input class="sd-c" style="width:210px;text-align:left" data-e="deskripsi" data-p="' + E(i.plu_dc) + '" value="' + E(i.deskripsi || '') + '"></td>'
+        + '<td class="' + (i.aktif && !st ? 'z' : '') + '" title="' + (i.aktif && !st ? 'Stok 0: cek PLU Cust sudah sama dengan kode di Data Exp Date' : '') + '">' + n0(st) + '</td>'
+        + ck('aktif', i, i.aktif, 'Aktif') + ck('core', i, i.core, 'Core') + ck('discontinue', i, i.discontinue, 'Discontinue') + ck('po', i, !S.hid.has(String(i.plu_dc).trim()), 'Tampil di PO TAKAKI')
+        + '<td class="c"><span class="sd-x" style="color:#b00020;cursor:pointer;font-size:14px" data-del="' + E(i.plu_dc) + '" title="Hapus item">×</span></td></tr>'; }).join('')
+      + (rows.length ? '' : '<tr><td colspan="10" class="c" style="color:var(--mu)">Tidak ada item</td></tr>') + '</tbody></table></div>'
+      + '<div class="sd-leg"><span><i class="sd-sw g"></i>Core</span><span><i class="sd-sw d"></i>Discontinue</span><span>Klik PLU Cust / Deskripsi untuk mengubah, Enter untuk simpan. PLU Cust lebih dari satu dipisah koma.</span><span>Merah di STOK DCF = item aktif tetapi stoknya 0 (biasanya PLU Cust belum sama dengan kode di Data Exp Date).</span>'
+      + (S.hidErr ? '<span class="sd-er">Pengaturan PO TAKAKI tidak terbaca (' + E(S.hidErr) + ').</span>' : '') + '</div>';
+    const body = Q('#sdBody'); body.innerHTML = h;
+    const redo = () => { if (X.tab === 'set') paintSet(); };
+    const run = (fn, okm) => fn().then(redo).catch(e => { msg('Gagal: ' + e.message, true); redo(); });
+    Q('#stQ').oninput = e => { S.q = e.target.value; const p = e.target.selectionStart; paintSet(); const n = Q('#stQ'); n.focus(); n.setSelectionRange(p, p); };
+    Q('#stF').onchange = e => { S.f = e.target.value; paintSet(); };
+    Q('#stAdd').onclick = () => run(() => addNew({ plu_dc: Q('#stPlu').value, plu_cust: Q('#stPc').value, deskripsi: Q('#stDs').value }));
+    body.onclick = e => {
+      const l = e.target.closest('[data-link]'), nw = e.target.closest('[data-new]'), d = e.target.closest('[data-del]');
+      if (l) { const sel = Q('select[data-um="' + CSS.escape(l.dataset.link) + '"]'); if (!sel || !sel.value) return msg('Pilih item dulu', true); return run(() => linkCode(l.dataset.link, sel.value)); }
+      if (nw) { Q('#stPc').value = nw.dataset.new; Q('#stDs').value = rapi(nw.dataset.ds); Q('#stPlu').focus(); return msg('Isi PLU DC lalu klik Tambah'); }
+      if (d) { const it = X.items.find(i => String(i.plu_dc) === d.dataset.del); if (!it) return;
+        return ask('Hapus item ' + it.deskripsi + ' (' + it.plu_dc + ')? Data PO-nya di Rekap PO ikut terhapus. Jika item hanya ingin disembunyikan, hilangkan centang AKTIF saja.', () => run(() => delItem(it.plu_dc)), 'Hapus'); }
+    };
+    body.onkeydown = e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.e) e.target.blur(); };
+    body.onchange = e => {
+      const t = e.target, p = t.dataset && t.dataset.p; if (!p || t.dataset.um != null) return;
+      if (t.dataset.e) {   // PLU Cust / deskripsi
+        const k = t.dataset.e, v = k === 'plu_cust' ? pcsOf({ plu_cust: t.value }).join(', ') : t.value.trim();
+        if (!v) { msg((k === 'plu_cust' ? 'PLU Cust' : 'Deskripsi') + ' tidak boleh kosong', true); return redo(); }
+        return run(() => updItem(p, { [k]: v }));
+      }
+      const k = t.dataset.k, v = t.checked;
+      if (k === 'po') return run(async () => { const h = new Set(S.hid); if (v) h.delete(p); else h.add(p); await cfgPut('item_hidden', [...h]); S.hid = h; poReload(); });
+      const upd = { [k]: v };   // core dan discontinue saling meniadakan
+      if (v && k === 'core') upd.discontinue = false;
+      if (v && k === 'discontinue') upd.core = false;
+      run(() => updItem(p, upd));
+    };
+  }
   // ===== Sub halaman: Data ED =====
   const toISO = v => {
     if (v instanceof Date) return isNaN(v) ? null : iso(v);
@@ -604,7 +714,7 @@
       }).join('') : '<tr><td colspan="' + (A ? 8 : 7) + '" class="c">Tidak ada data yang cocok dengan filter.</td></tr>') + '</tbody></table></div>';
   }
   function paintED() {
-    const known = new Set(X.items.filter(i => i.aktif).map(i => String(i.plu_cust).trim()));
+    const known = new Set(X.items.filter(i => i.aktif).flatMap(pcsOf));
     const th = t => '<th>' + t + '</th>';
     const A = adm();
     let h = head('cal', 'DATA EXP DATE', X.snap ? 'Per ' + E(fdl(X.snap)) + ' · ' + n0(X.ed.length) + ' baris' : 'Belum ada data', (X.snap ? badge('Tanggal data ' + E(fd(X.snap)), 'cal') : '') + (X.ed.length ? ' ' + dlBtn('sdDl') : ''))
@@ -832,6 +942,7 @@
 
   // ---------------- pemasangan menu ----------------
   async function start() {
+    S.hid = null;   // pengaturan PO TAKAKI dibaca ulang
     const run = ++X.run, body = Q('#sdBody'); if (body) body.innerHTML = '<div class="card empty" style="margin-top:12px"><span class="spin"></span><div>Memuat Stock DCF…</div></div>';
     try {
       await loadAll(); if (run !== X.run) return;
