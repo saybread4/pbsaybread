@@ -108,7 +108,14 @@
     };
   }
 
+  /* panel status/aksi: di sidebar saat layar lebar, di bar atas saat HP */
+  function placeInfo() {
+    const i = Q('#sinfo'); if (!i) return;
+    const host = matchMedia('(max-width:860px)').matches ? Q('#topbar') : Q('#side .sinfo-slot');
+    if (host && i.parentNode !== host) host.appendChild(i);
+  }
   function start() {
+    placeInfo(); matchMedia('(max-width:860px)').addEventListener('change', placeInfo);
     applyPref();
     labels(); watch(); setTitle('lap');
     // applyView dibuat oleh skrip inline di index.html; modul lain membungkusnya juga, jadi bungkus paling akhir

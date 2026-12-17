@@ -343,3 +343,57 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 /* Login: padding kiri isian harus menang atas aturan umum .in (!important) agar teks tidak menimpa ikon */
 #login .lfld .in{padding-left:38px!important}
 #login .lfld #lp{padding-right:42px!important}
+
+/* ===== Panel status & aksi dipindah ke sidebar (di HP kembali ke bar atas) ===== */
+#side .sinfo-slot{margin-top:auto;padding:10px 10px 4px;flex:none}
+#side .sfoot{margin-top:0;border-top:0;padding-top:4px}
+#side #sinfo{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
+#side #sinfo .chip{display:flex;align-items:center;gap:8px;width:100%;min-height:0;padding:7px 10px;border-radius:10px;font-size:11.5px;font-weight:600;line-height:1.35;white-space:normal;
+  background:rgba(255,255,255,.06)!important;color:#c9ceef!important;border:1px solid rgba(255,255,255,.08)!important;box-shadow:none}
+#side #sinfo .chip .ic{width:14px;height:14px;margin:0;flex:none;color:#a5b4fc!important}
+#side #sinfo .chip a{color:#c7d2fe!important;font-weight:700;text-decoration:none!important;cursor:pointer;margin:0}
+#side #sinfo .chip a:hover{color:#fff!important;text-decoration:underline!important}
+#side #sinfo #usr{font-weight:700;color:#fff!important}
+#side #sinfo #upd{color:#aab1e6!important}
+#side #sinfo #web.chip,#side #sinfo #web.chip.off{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.08)!important;color:#c9ceef!important;padding:6px 10px}
+#side #sinfo #web #webT{width:100%;justify-content:space-between}
+#side #sinfo #web .swt{color:#6ee7b7;font-weight:700;min-width:0}
+#side #sinfo #web.off .swt{color:#fca5a5}
+#side #sinfo #web .swt:first-child{color:#c9ceef;font-weight:600}
+#side #sinfo #dataU{cursor:pointer;transition:background .15s,transform .15s var(--ease)}
+#side #sinfo #dataU:hover{background:rgba(129,140,248,.2)!important;transform:translateX(2px)}
+#side #sinfo #mst_dl{width:100%;justify-content:center;margin:0;min-height:0;padding:7px 10px!important;background:linear-gradient(135deg,#4f46e5,#7c83ff)!important;color:#fff!important;border:0!important;box-shadow:0 4px 12px rgba(0,0,0,.25)!important}
+#side #sinfo #mst_dl .ic{color:#fff!important}
+#side #sinfo .chip.solid{justify-content:center;gap:10px;padding:7px 10px;background:rgba(255,255,255,.1)!important}
+#side #sinfo .chip.solid:hover{border-color:rgba(165,180,252,.5)!important}
+#side .sfoot .nb{margin-top:2px}
+
+/* HP: panel kembali ke bar atas sebagai baris yang bisa digeser */
+@media(max-width:860px){
+  #side .sinfo-slot{display:none}
+  #topbar #sinfo{display:flex;flex-direction:row;align-items:center;gap:7px;width:100%;overflow-x:auto;padding:0 0 2px;background:none;border:0;scrollbar-width:none}
+  #topbar #sinfo::-webkit-scrollbar{display:none}
+  #topbar #sinfo .chip,#topbar #sinfo #mst_dl{flex:none;width:auto;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 11px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap;
+    background:#f3f4fb!important;color:var(--ink2)!important;border:1px solid var(--ln)!important;box-shadow:none}
+  #topbar #sinfo .chip .ic{width:13px;height:13px;margin:0;color:var(--pri)!important}
+  #topbar #sinfo .chip a{color:var(--prid)!important;text-decoration:none!important;font-weight:700;cursor:pointer}
+  #topbar #sinfo #web.chip,#topbar #sinfo #web.chip.off{background:#fff!important;padding:2px 10px 2px 11px}
+  #topbar #sinfo #web .swt{color:#047857;font-weight:700;min-width:48px}
+  #topbar #sinfo #web.off .swt{color:#b42318}
+  #topbar #sinfo #mst_dl{background:#fff!important;border:1px solid var(--ln)!important;color:var(--ink2)!important}
+  #topbar #sinfo #mst_dl .ic{color:var(--pri)!important}
+  #topbar #sinfo .chip.solid{background:#fff!important}
+}
+
+/* ===== Login: pita batik di atas kartu kembali terlihat =====
+   (.card{padding:14px 16px!important} di tema baru menghilangkan padding 30/28 yang dipakai margin negatif pita) */
+#login .card{padding:30px 28px 20px!important}
+#login .lband{margin:-30px -28px 16px!important;height:18px;display:block}
+@media(max-width:640px){#login .card{padding:30px 22px 20px!important}#login .lband{margin:-30px -22px 16px!important}}
+/* teks panjang di sidebar mengalir wajar (ikon di kiri, teks + tautan "Ubah" sebaris) */
+@media(min-width:861px){
+  #side #sinfo #usr,#side #sinfo #wk,#side #sinfo #upd{display:block;position:relative;padding:8px 10px 8px 32px}
+  #side #sinfo #usr>.ic,#side #sinfo #wk>.ic,#side #sinfo #upd>.ic{position:absolute;left:10px;top:9px}
+  #side #sinfo #wk a,#side #sinfo #upd a{margin-left:4px}
+  #side #sinfo #upd b{color:#e0e4ff}
+}
