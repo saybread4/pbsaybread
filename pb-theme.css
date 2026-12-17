@@ -339,3 +339,7 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 @media(max-width:520px){.dk{grid-template-columns:repeat(2,minmax(0,1fr))}.dkc b.t{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.cbar,.dn .seg-c,.hrow .hb i,.dkc .pg i,.dtb td.tb::before,.dtb tbody tr{animation:none!important}.cbv{opacity:1;animation:none}}
 @media print{#side,#topbar{display:none}#mainCol{margin:0}}
+
+/* Login: padding kiri isian harus menang atas aturan umum .in (!important) agar teks tidak menimpa ikon */
+#login .lfld .in{padding-left:38px!important}
+#login .lfld #lp{padding-right:42px!important}
