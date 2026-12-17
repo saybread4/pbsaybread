@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://bhdmmyyceggqnxwzbvwm.supabase.co" crossorigin>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script defer src="pb-api.js"></script>
 <script defer src="pb-admin-data.js"></script>
 <script defer src="pb-stokdcf.js"></script>
 <script defer src="pb-potakaki.js"></script>
+<script defer src="pb-setting.js"></script>
+<script defer src="pb-shell.js"></script>
 <base target="_top">
 <title>PB SAY BREAD</title>
 <style>
@@ -894,6 +897,7 @@ button.b:not(:disabled):active{transform:translateY(0) scale(.96)!important;tran
 #login .lrow{animation-delay:.40s}#login #lb{animation-delay:.46s}#login .lcred{animation-delay:.52s}
 #login .lhero{animation:lin .6s var(--ease) both}
 </style>
+<link rel="stylesheet" href="pb-theme.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-bar" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7.4 18.6l-4 1 1-4Z"/></symbol><symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol><symbol id="i-building" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol><symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M10.73 5.08A10.74 10.74 0 0 1 21.94 11.65a1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/><path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/></symbol><symbol id="i-sheet" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2M14 13h2M8 17h2M14 17h2"/></symbol><symbol id="i-filetext" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8M16 13H8M16 17H8"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="m7.5 4.27 9 5.15"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6M14 11v6"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol><symbol id="i-store" viewBox="0 0 24 24"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></symbol><symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-clip" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M11.52 2.3a.53.53 0 0 1 .95 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .29-.9l5.17-.76a2.12 2.12 0 0 0 1.6-1.16z"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol><symbol id="i-collapse" viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol></defs></svg>
@@ -1012,19 +1016,25 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
 </div></div>
 
 <div id="app" style="display:none">
-<header><svg class="hbg" aria-hidden="true"><rect width="100%" height="100%" fill="url(#batikH)"/></svg><svg class="hband" aria-hidden="true"><rect width="100%" height="9" fill="url(#tbandH)"/></svg><div class="wrap">
-  <div class="brand"><svg class="lg"><use href="#logoH"/></svg><div><h1>PB SAY BREAD</h1><small>Jawa Timur</small></div></div>
-  <div class="hright"><div class="chips ch1"><span class="chip" id="usr"></span><span class="chip" id="wk" style="display:none"></span><span class="chip" id="upd">Memuat…</span></div>
-  <div class="chips ch2"><span class="chip" id="web" style="display:none"><a id="webT" style="margin:0;cursor:pointer"></a></span><span class="chip" id="dataU" style="display:none;cursor:pointer"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><a style="margin:0;cursor:pointer">Kelola Data</a></span>
-  <span class="chip solid"><a id="rl" style="margin:0">Muat ulang</a> · <a id="lo" style="margin:0">Keluar</a></span></div></div>
-</div></header>
-<nav><div class="wrap">
+<aside id="side" aria-label="Menu utama">
+  <div class="sbrand"><svg class="lg"><use href="#logoH"/></svg><div><b>PB SAY BREAD</b><small>Jawa Timur</small></div></div>
+  <svg class="sband" aria-hidden="true"><rect width="100%" height="9" fill="url(#tbandH)"/></svg>
+  <nav><div class="wrap">
   <button class="nb on" id="nbL"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-bar"/></svg></span><span class="nt">Input PB</span></button>
   <div class="nd"><button class="nb" id="nbM"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-pen"/></svg></span><span class="nt">PB Manual</span></button></div>
   <button class="nb" id="nbJ"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-truck"/></svg></span><span class="nt">Jadwal Kirim</span></button>
   <button class="nb" id="nbC"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-building"/></svg></span><span class="nt">Rekap Cabang</span></button>
   <button class="nb" id="nbI"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-info"/></svg></span><span class="nt">Info</span></button>
-</div><button class="b p" id="mst_dl" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>Download Master</button><svg class="nband" aria-hidden="true"><rect width="100%" height="9" fill="url(#tbandH)"/></svg></nav>
+</div></nav>
+  <div class="sfoot"><button class="nb" id="nbS" style="display:none"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="nt">Setting</span></button></div>
+  <div class="scr">Dikembangkan oleh <b>Fahrur Rozy</b></div>
+</aside>
+<div id="mainCol">
+<div id="topbar"><div class="tl"><svg class="mlg"><use href="#logoH"/></svg><div><h2 id="pgT">Input PB</h2><div id="pgS"></div></div></div>
+  <div class="tr"><span class="chip" id="usr"></span><span class="chip" id="wk" style="display:none"></span><span class="chip" id="upd">Memuat…</span>
+  <span class="chip" id="web" style="display:none"><a id="webT" style="margin:0;cursor:pointer"></a></span><span class="chip" id="dataU" style="display:none;cursor:pointer"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><a style="margin:0;cursor:pointer">Kelola Data</a></span>
+  <button class="b s" id="mst_dl" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>Download Master</button>
+  <span class="chip solid"><a id="rl" style="margin:0">Muat ulang</a> · <a id="lo" style="margin:0">Keluar</a></span></div></div>
 <main><div class="wrap">
 
   <!-- ===== Input PB ===== -->
@@ -1143,7 +1153,7 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
     <div id="e_out"></div>
   </div>
 
-</div></main></div>
+</div></main></div></div>
 
 <!-- Modal tambah PB manual -->
 <div class="ov" id="ovA"><div class="card frm">
@@ -2824,24 +2834,27 @@ function loadPivot(force){
 }
 $('#pv_seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;PVW=b.dataset.w;renderPivot()};
 $('#c_rl').onclick=()=>{loadCab(true)};
+const PALD=['#6366f1','#8b5cf6','#0ea5e9','#10b981','#f59e0b','#ec4899','#14b8a6','#f97316'];
 function chartCab(P){
-  const n=P.cabs.length,W=420,H=185,L=38,B=26,T=16,pw=W-L-8,ph=H-B-T,mx=Math.max(1,...P.tot),st=pw/n,bw=Math.min(44,st*.6);
-  let g='';
-  for(let i=0;i<=3;i++){const y=T+ph-ph*i/3;g+=`<line x1="${L}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#e8ecf6"/><text x="${L-5}" y="${y+3}" text-anchor="end" font-size="9" fill="#7c86a0">${f0(mx*i/3)}</text>`}
-  P.cabs.forEach((c,i)=>{const h=ph*P.tot[i]/mx,x=L+st*i+(st-bw)/2,y=T+ph-h;g+=`<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h,0)}" rx="5" fill="${PAL[i%PAL.length]}"/><text x="${x+bw/2}" y="${y-4}" text-anchor="middle" font-size="10" font-weight="700" fill="#0a2540">${f0(P.tot[i])}</text><text x="${x+bw/2}" y="${H-9}" text-anchor="middle" font-size="9.5" fill="#475569">${esc(c.nama)}</text>`});
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}</svg>`;
+  const n=P.cabs.length,W=640,H=250,L=42,B=30,T=24,pw=W-L-10,ph=H-B-T,mx=Math.max(1,...P.tot),st=pw/n,bw=Math.min(54,st*.62);
+  let g='<defs>'+P.cabs.map((c,i)=>`<linearGradient id="gb${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PALD[i%PALD.length]}"/><stop offset="1" stop-color="${PALD[i%PALD.length]}" stop-opacity=".55"/></linearGradient>`).join('')+'</defs>';
+  for(let i=0;i<=4;i++){const y=T+ph-ph*i/4;g+=`<line class="cgrid" x1="${L}" x2="${W-6}" y1="${y}" y2="${y}"/><text x="${L-6}" y="${y+3}" text-anchor="end" font-size="9.5" fill="#8a92b0">${f0(mx*i/4)}</text>`}
+  g+='<g class="cbars">';
+  P.cabs.forEach((c,i)=>{const h=ph*P.tot[i]/mx,x=L+st*i+(st-bw)/2,y=T+ph-h,d=(i*.09).toFixed(2);
+    g+=`<rect class="cbar" style="animation-delay:${d}s" x="${x}" y="${y}" width="${bw}" height="${Math.max(h,0)}" rx="7" fill="url(#gb${i})"><title>${esc(c.nama)}: ${f0(P.tot[i])} (${P.gt?Math.round(P.tot[i]*100/P.gt):0}%)</title></rect><text class="cbv" style="animation-delay:${(.55+i*.09).toFixed(2)}s" x="${x+bw/2}" y="${y-6}" text-anchor="middle" font-size="11" font-weight="800" fill="#0f1630">${f0(P.tot[i])}</text><text x="${x+bw/2}" y="${H-10}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#4a5275">${esc(c.nama)}</text>`});
+  return `<svg class="dsvg" viewBox="0 0 ${W} ${H}">${g}</g></svg>`;
+}
+function chartDonut(P){
+  const R=70,C=2*Math.PI*R,gt=Math.max(1,P.gt);let off=0,segs='',leg='';
+  P.cabs.forEach((c,i)=>{const v=P.tot[i],len=C*v/gt,col=PALD[i%PALD.length],pc=P.gt?Math.round(v*1000/P.gt)/10:0;
+    if(v>0){segs+=`<circle class="seg-c" style="animation-delay:${(i*.1).toFixed(2)}s" cx="95" cy="95" r="${R}" stroke="${col}" stroke-dasharray="${Math.max(len-2,0)} ${C}" stroke-dashoffset="${-off}"><title>${esc(c.nama)}: ${f0(v)} (${pc}%)</title></circle>`;off+=len}
+    leg+=`<div><i style="background:${col}"></i><span>${esc(c.nama)}</span><em>${pc}%</em><b>${f0(v)}</b></div>`});
+  return `<div class="dn"><div class="dnw"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="${R}" fill="none" stroke="#f1f2fa" stroke-width="22"/>${segs}</svg><div class="dnc"><b data-cu="${P.gt}">${f0(P.gt)}</b><small>Total PB</small></div></div><div class="dlg">${leg}</div></div>`;
 }
 function chartItems(P){
-  const top=P.items.filter(i=>i.t>0).slice(0,10),W=440,rh=20,L=146,T=26,H=T+rh*top.length+4,pw=W-L-40,mx=Math.max(1,...top.map(i=>i.t)),lw=(W-12)/Math.max(P.cabs.length,1);
-  let g='';
-  P.cabs.forEach((c,i)=>{g+=`<rect x="${6+i*lw}" y="6" width="8" height="8" rx="2" fill="${PAL[i%PAL.length]}"/><text x="${6+i*lw+11}" y="13.5" font-size="9" fill="#475569">${esc(c.nama)}</text>`});
-  top.forEach((it,r)=>{
-    const y=T+r*rh;let x=L;
-    g+=`<text x="${L-6}" y="${y+12}" text-anchor="end" font-size="9.5" fill="#334155">${esc(it.ds.length>26?it.ds.slice(0,25)+'…':it.ds)}</text>`;
-    it.v.forEach((v,j)=>{if(v<=0)return;const w=pw*v/mx;g+=`<rect x="${x}" y="${y+2}" width="${w}" height="13" fill="${PAL[j%PAL.length]}"><title>${esc(P.cabs[j].nama)}: ${f0(v)}</title></rect>`;x+=w});
-    g+=`<text x="${x+4}" y="${y+12}" font-size="9.5" font-weight="700" fill="#0a2540">${f0(it.t)}</text>`;
-  });
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}</svg>`;
+  const top=P.items.filter(i=>i.t>0).slice(0,10),mx=Math.max(1,...top.map(i=>i.t));
+  const leg='<div class="hleg">'+P.cabs.map((c,i)=>`<span><i style="background:${PALD[i%PALD.length]}"></i>${esc(c.nama)}</span>`).join('')+'</div>';
+  return leg+top.map((it,r)=>`<div class="hrow"><span class="hl" title="${esc(it.ds)}">${esc(it.ds)}</span><div class="hb" style="width:${(it.t*100/mx).toFixed(1)}%">${it.v.map((v,j)=>v>0?`<i style="width:${(v*100/it.t).toFixed(2)}%;background:${PALD[j%PALD.length]};animation-delay:${(r*.06+j*.03).toFixed(2)}s" title="${esc(P.cabs[j].nama)}: ${f0(v)}"></i>`:'').join('')}</div><span class="hv">${f0(it.t)}</span></div>`).join('');
 }
 function renderPivot(){
   const R=PVD;if(!R)return;
@@ -2852,13 +2865,18 @@ function renderPivot(){
     $('#pv_out').innerHTML='<div class="card empty" style="margin-top:10px"><div class="e">'+ic('inbox','o')+'</div><div>'+(PVW==='cur'?'Belum ada arsip untuk minggu berjalan.<br><span style="font-size:12px;color:var(--mu)">Arsip tersimpan otomatis setiap minggu; minggu berjalan akan terisi setelah minggu depan berganti.</span>':'Belum ada data PB yang sesuai jadwal minggu depan.')+'</div></div>';
     return;
   }
-  const mx=Math.max(...P.items.map(i=>i.t)),mn=Math.min(...P.items.map(i=>i.t));
-  const heat=v=>{const t=mx>mn?(v-mn)/(mx-mn):1;return `hsl(${Math.round(6+114*t)},60%,${Math.round(84-t*10)}%)`};
+  const mx=Math.max(...P.items.map(i=>i.t),1);
   const best=P.tot.indexOf(Math.max(...P.tot)),act=P.items.filter(i=>i.t>0).length;
   const share=P.gt?Math.round(P.tot[best]*100/P.gt):0;
-  const kp=`<div class="kpis"><div class="kpi"><small>Total PB Final</small><b>${f0(P.gt)}</b><span>${PVW==='next'?'minggu depan':'minggu berjalan'}</span></div><div class="kpi"><small>Item aktif</small><b>${act}</b><span>dari ${P.items.length} item</span></div><div class="kpi"><small>Cabang terbesar</small><b>${esc(P.cabs[best].nama)}</b><span>${f0(P.tot[best])} · ${share}%</span></div><div class="kpi"><small>Item terlaris</small><b style="font-size:13px;line-height:1.5">${esc(P.items[0].ds)}</b><span>${f0(P.items[0].t)}</span></div></div>`;
-  const tbl=`<div class="twx"><table class="pvt"><thead><tr><th>PLU</th><th>DESKRIPSI</th>${P.cabs.map(c=>'<th>'+esc(c.nama)+'</th>').join('')}<th>TOTAL</th></tr></thead><tbody>${P.items.map(it=>`<tr><td class="pl" style="text-align:center">${esc(it.plu)}</td><td>${esc(it.ds)}</td>${it.v.map(v=>`<td class="n">${f0(v)}</td>`).join('')}<td class="gt" style="background:${heat(it.t)}">${f0(it.t)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2" style="text-align:center">TOTAL</td>${P.tot.map(v=>`<td class="n">${f0(v)}</td>`).join('')}<td class="gt">${f0(P.gt)}</td></tr></tfoot></table></div>`;
-  $('#pv_out').innerHTML=kp+`<div class="pgrid" style="justify-content:center"><div class="pl">${tbl}</div><div class="pr"><div class="card"><b style="color:var(--br)">Total PB per Cabang</b>${chartCab(P)}</div><div class="card"><b style="color:var(--br)">10 Item Terbesar per Cabang</b>${chartItems(P)}</div></div></div>`;
+  const kp=`<div class="dk">
+    <div class="dkc"><span class="ki">${ic('bar','o')}</span><small>Total PB Final</small><b data-cu="${P.gt}">${f0(P.gt)}</b><span class="s">${PVW==='next'?'minggu depan':'minggu berjalan'}</span><div class="pg"><i style="--w:100%"></i></div></div>
+    <div class="dkc k2"><span class="ki">${ic('package','o')}</span><small>Item aktif</small><b data-cu="${act}">${act}</b><span class="s">dari ${P.items.length} item</span><div class="pg"><i style="--w:${Math.round(act*100/Math.max(1,P.items.length))}%"></i></div></div>
+    <div class="dkc k3"><span class="ki">${ic('building','o')}</span><small>Cabang terbesar</small><b class="t">${esc(P.cabs[best].nama)}</b><span class="s">${f0(P.tot[best])} · ${share}% dari total</span><div class="pg"><i style="--w:${share}%"></i></div></div>
+    <div class="dkc k4"><span class="ki">${ic('star','o')}</span><small>Item terlaris</small><b class="t">${esc(P.items[0].ds)}</b><span class="s">${f0(P.items[0].t)} CTN · ${P.gt?Math.round(P.items[0].t*100/P.gt):0}%</span><div class="pg"><i style="--w:${Math.round(P.items[0].t*100/mx)}%"></i></div></div></div>`;
+  const tbl=`<div class="dtw"><table class="dtb"><thead><tr><th>#</th><th>PLU</th><th>DESKRIPSI</th>${P.cabs.map(c=>'<th>'+esc(c.nama)+'</th>').join('')}<th>TOTAL</th></tr></thead><tbody>${P.items.map((it,i)=>`<tr style="--d:${Math.min(i,24)*.025}s"><td class="rk"><span>${i+1}</span></td><td class="pl">${esc(it.plu)}</td><td class="ds">${esc(it.ds)}</td>${it.v.map(v=>`<td class="n${v?'':' z'}">${f0(v)}</td>`).join('')}<td class="tb" style="--w:${(it.t/mx).toFixed(3)};--d:${(.15+Math.min(i,24)*.025).toFixed(2)}s"><span>${f0(it.t)}</span></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">TOTAL</td>${P.tot.map(v=>`<td class="n">${f0(v)}</td>`).join('')}<td>${f0(P.gt)}</td></tr></tfoot></table></div>`;
+  $('#pv_out').innerHTML=kp
+   +`<div class="dg a"><div class="dcard"><div class="dch"><b>Total PB per Cabang</b><small>CTN · ${PVW==='next'?'minggu depan':'minggu berjalan'}</small></div>${chartCab(P)}</div><div class="dcard dnut"><div class="dch"><b>Kontribusi Cabang</b><small>% dari total</small></div>${chartDonut(P)}</div></div>`
+   +`<div class="dg b"><div><div class="dch" style="padding:0 4px"><b style="font-size:13.5px">Rincian per Item</b><small>${P.items.length} item · urut terbesar</small></div>${tbl}</div><div class="dcard"><div class="dch"><b>10 Item Terbesar</b><small>komposisi per cabang</small></div>${chartItems(P)}</div></div>`;
 }
 /* PB tidak sesuai jadwal minggu depan (semua pengguna, sesuai filter cabang pengguna) */
 function loadBad(){run('getBadPB',[TOKEN],r=>{

@@ -1,0 +1,236 @@
+/* PB SAY BREAD — halaman Setting.
+   Satu tempat untuk: Item, PO TAKAKI, Toko/Zona/Jadwal, Akses, Tampilan & Data, dan pengguna yang sedang online.
+   - Item memakai ulang halaman "Pengaturan Item" milik pb-stokdcf.js (dipindah ke sini, logikanya tidak berubah).
+   - Pengguna online butuh migrasi-online.sql (tabel user_presence + fungsi presence_ping / presence_list). */
+(function () {
+  'use strict';
+  const Q = (s, r) => (r || document).querySelector(s);
+  const QA = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ic = (n, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+  const gD = () => (typeof D !== 'undefined' ? D : null);
+  const gTok = () => (typeof TOKEN !== 'undefined' ? TOKEN : null);
+  const adm = () => { const d = gD(); return !!(d && d.user && d.user.admin); };
+  const sbc = () => window.PBAPI && window.PBAPI.sb;
+  const say = (m, err) => { try { if (typeof toast === 'function') toast(m, !!err); } catch (e) { /* abaikan */ } };
+
+  const PANES = [
+    { id: 'item', t: 'Item', s: 'PLU, CORE, DISC, aktif', ic: 'package', admin: true },
+    { id: 'po', t: 'PO TAKAKI', s: 'Target DSI, kendaraan', ic: 'truck', admin: true },
+    { id: 'toko', t: 'Toko, Zona & Jadwal', s: 'Mingguan, libur, BAS', ic: 'store', admin: true },
+    { id: 'akses', t: 'Akses & Pengguna', s: 'Buka/tutup, sesi', ic: 'lock', admin: true },
+    { id: 'tampil', t: 'Tampilan & Data', s: 'Kepadatan, huruf, cache', ic: 'gear', admin: false },
+    { id: 'online', t: 'Sedang Online', s: 'Pengguna aktif', ic: 'user', admin: true, badge: true }
+  ];
+  const ST = { pane: null, kend: null, cfg: null, online: [], onlineErr: null, tmr: 0 };
+
+  /* ---------------- kerangka halaman ---------------- */
+  function allowed() { return PANES.filter(p => !p.admin || adm()); }
+  function shell() {
+    const v = Q('#vSetting'); if (!v) return;
+    const list = allowed();
+    if (!ST.pane || !list.some(p => p.id === ST.pane)) ST.pane = list[0].id;
+    v.innerHTML = '<div class="stg"><div class="stn" id="stNav">' + list.map(p =>
+      '<button data-p="' + p.id + '" class="' + (p.id === ST.pane ? 'on' : '') + '">' + ic(p.ic) + '<span>' + E(p.t) + '<small>' + E(p.s) + '</small></span>' + (p.badge ? '<span class="ba" id="stBadge" style="display:none"></span>' : '') + '</button>').join('')
+      + '</div><div class="stp" id="stPane"></div></div>';
+    Q('#stNav').onclick = e => { const b = e.target.closest('button'); if (!b) return; open(b.dataset.p); };
+    pane();
+  }
+  function head(icon, t, s, extra) {
+    return '<div class="sth"><span class="si">' + ic(icon) + '</span><div><b>' + E(t) + '</b><span>' + E(s) + '</span></div><span style="flex:1"></span>' + (extra || '') + '</div>';
+  }
+  function open(id) {
+    leaveItem();
+    if (id) ST.pane = id;
+    if (!Q('#stNav')) shell(); else {
+      QA('#stNav button').forEach(b => b.classList.toggle('on', b.dataset.p === ST.pane));
+      pane();
+    }
+  }
+  function pane() {
+    clearInterval(ST.tmr); ST.tmr = 0;
+    const el = Q('#stPane'); if (!el) return;
+    el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+    ({ item: paneItem, po: panePo, toko: paneToko, akses: paneAkses, tampil: paneTampil, online: paneOnline }[ST.pane] || paneTampil)(el);
+  }
+
+  /* ---------------- Item (memakai pb-stokdcf.js) ---------------- */
+  function leaveItem() {
+    window.__stgItem = false;
+    const SD = window.PBSTOKDCF, body = Q('#sdBody'), root = Q('#vStokDcf');
+    if (SD && body && root && !root.contains(body)) { root.appendChild(body); }
+    if (SD && SD.X && SD.X.tab === 'set') SD.X.tab = 'stok';
+  }
+  async function paneItem(el) {
+    const SD = window.PBSTOKDCF;
+    el.innerHTML = head('package', 'Pengaturan Item', 'Berlaku untuk Stock, Data Exp Date, Rekap PO, dan PO TAKAKI') + '<div id="stItem"><div class="card empty"><span class="spin"></span><div>Memuat pengaturan…</div></div></div>';
+    if (!SD) { Q('#stItem').innerHTML = '<div class="snote">Modul Stock DCF belum termuat. Muat ulang halaman.</div>'; return; }
+    const host = Q('#stItem');
+    window.__stgItem = true; SD.X.tab = 'set';
+    try {
+      if (!SD.X.ready) await SD.start(); else { const r = Q('#vStokDcf'); if (r && !Q('#sdSeg', r)) { /* kerangka belum ada */ } SD.paint ? SD.paint() : null; }
+    } catch (e) { /* start() menampilkan pesan galat sendiri */ }
+    if (ST.pane !== 'item') return;
+    let body = Q('#sdBody');
+    if (!body) { host.innerHTML = '<div class="snote">Data Stock DCF belum bisa dimuat. Coba <b>Muat ulang</b> lalu buka lagi.</div>'; return; }
+    host.innerHTML = ''; host.appendChild(body);
+    SD.X.tab = 'set';
+    if (SD.paintSet) SD.paintSet(); else if (SD.paint) SD.paint();
+  }
+
+  /* ---------------- PO TAKAKI ---------------- */
+  async function loadCfg() {
+    const s = sbc(); if (!s) throw new Error('Koneksi belum siap');
+    const r = await s.from('potakaki_cfg').select('key,value');
+    if (r.error) throw new Error(r.error.message);
+    const c = { target: 30, cp: 77, kend: { TRONTON: 1518, JUMBO: 1782, 'BUILT-UP': 2178 } };
+    r.data.forEach(o => {
+      if (o.key === 'target_dsi' && Number(o.value) > 0) c.target = Number(o.value);
+      if (o.key === 'ctn_pallet' && Number(o.value) > 0) c.cp = Number(o.value);
+      if (o.key === 'kendaraan' && o.value && typeof o.value === 'object') c.kend = o.value;
+    });
+    return c;
+  }
+  async function putCfg(key, value) {
+    const r = await sbc().from('potakaki_cfg').upsert({ key, value }, { onConflict: 'key' });
+    if (r.error) throw new Error(r.error.message);
+    if (window.PBPOTAKAKI && window.PBPOTAKAKI.invalidate) window.PBPOTAKAKI.invalidate();
+  }
+  async function panePo(el) {
+    el.innerHTML = head('truck', 'PO TAKAKI', 'Nilai dasar untuk rekomendasi dan hitungan PO') + '<div class="card empty"><span class="spin"></span><div>Memuat…</div></div>';
+    let c;
+    try { c = await loadCfg(); } catch (e) {
+      if (ST.pane !== 'po') return;
+      el.innerHTML = head('truck', 'PO TAKAKI', 'Nilai dasar untuk rekomendasi dan hitungan PO') + '<div class="snote">Belum bisa membaca pengaturan: ' + E(e.message) + '<br>Pastikan <code>migrasi-po-takaki.sql</code> sudah dijalankan.</div>'; return;
+    }
+    if (ST.pane !== 'po') return;
+    ST.cfg = c;
+    const kv = Object.keys(c.kend);
+    el.innerHTML = head('truck', 'PO TAKAKI', 'Nilai dasar untuk rekomendasi dan hitungan PO')
+      + '<div class="sgrid"><div class="sc"><h4>Target & kemasan</h4><p>Dipakai tombol <b>Terapkan rekomendasi</b>. Item non-core otomatis 5 hari lebih rendah dari target.</p>'
+      + '<div class="row"><label for="sTg">Target DSI<small>hari persediaan</small></label><input class="in num" id="sTg" type="number" min="1" step="1" value="' + c.target + '"></div>'
+      + '<div class="row"><label for="sCp">CTN per pallet<small>berlaku semua PO</small></label><input class="in num" id="sCp" type="number" min="1" step="1" value="' + c.cp + '"></div></div>'
+      + '<div class="sc"><h4>Tonase kendaraan</h4><p>Kapasitas maksimum tiap jenis kendaraan, satuan CTN.</p>'
+      + kv.map(k => '<div class="row"><label for="sK_' + E(k) + '">' + E(k) + '</label><input class="in num" data-k="' + E(k) + '" id="sK_' + E(k) + '" type="number" min="1" step="1" value="' + Number(c.kend[k]) + '"></div>').join('') + '</div></div>';
+    const save = async (key, val, lbl) => { try { await putCfg(key, val); say(lbl + ' disimpan'); } catch (e) { say('Gagal menyimpan: ' + e.message, true); } };
+    Q('#sTg').onchange = e => { const v = Math.round(Number(e.target.value)); if (!(v > 0)) { e.target.value = c.target; return; } c.target = v; save('target_dsi', v, 'Target DSI'); };
+    Q('#sCp').onchange = e => { const v = Math.round(Number(e.target.value)); if (!(v > 0)) { e.target.value = c.cp; return; } c.cp = v; save('ctn_pallet', v, 'CTN per pallet'); };
+    QA('[data-k]', el).forEach(i => i.onchange = e => { const v = Math.round(Number(e.target.value)); if (!(v > 0)) { e.target.value = c.kend[i.dataset.k]; return; } c.kend[i.dataset.k] = v; save('kendaraan', c.kend, 'Tonase ' + i.dataset.k); });
+  }
+
+  /* ---------------- Toko, Zona & Jadwal ---------------- */
+  const goView = v => { if (typeof showView === 'function') showView(v); };
+  function link(icon, t, p, fn) { return '<div class="sc lnk" role="button" tabindex="0" data-go="' + fn + '"><span class="si2">' + ic(icon) + '</span><div><h4>' + t + '</h4><p>' + p + '</p></div><span class="go">›</span></div>'; }
+  async function paneToko(el) {
+    el.innerHTML = head('store', 'Toko, Zona & Jadwal', 'Pengaturan toko kirim mingguan dan pintasan ke alat yang sudah ada')
+      + '<div class="sgrid">'
+      + link('building', 'Toko per zona', 'Ubah zona toko tiap minggu dan unggah data toko di <b>Kelola Data</b>.', 'data')
+      + link('cal', 'Jadwal kirim & libur', 'Atur tanggal libur dan geser zona di halaman <b>Jadwal Kirim</b>.', 'jdw')
+      + link('info', 'Toko baru tanpa BAS', 'Lengkapi nama BAS untuk toko baru di halaman <b>Info</b>.', 'info') + '</div>'
+      + '<div class="sc" style="margin-top:14px"><h4>Toko kirim mingguan</h4><p>Toko yang dikirim tiap minggu walau zonanya berganti. Stok PB minggu lalu otomatis ditambahkan ke STOCK.</p><div id="stTm"><span class="note">Memuat…</span></div>'
+      + '<div class="row" style="border-top:0;margin-top:6px;justify-content:flex-start"><input class="in" id="stTmK" placeholder="Kode toko, mis. TIMX" maxlength="12" style="width:170px;text-transform:uppercase"><button class="b p" id="stTmAdd">' + ic('plus') + 'Tambah</button></div></div>';
+    QA('[data-go]', el).forEach(c => { const f = () => { const g = c.dataset.go; if (g === 'data') { const d = Q('#dataU'); if (d) d.click(); } else goView(g); }; c.onclick = f; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
+    let list = null;
+    const draw = () => {
+      const box = Q('#stTm'); if (!box) return;
+      if (list === null) { box.innerHTML = '<div class="snote">Daftar belum bisa dibaca (tabel <code>settings</code> tidak bisa diakses). Ubah lewat SQL Editor seperti biasa.</div>'; return; }
+      box.innerHTML = list.length ? '<div style="display:flex;flex-wrap:wrap;gap:8px">' + list.map(k => '<span class="chip" style="background:var(--pris);color:var(--prid);border:1px solid #c7ccf3;display:inline-flex;align-items:center;gap:6px;padding:3px 6px 3px 11px;border-radius:99px;font-weight:700">' + E(k) + '<button class="ib d" data-del="' + E(k) + '" title="Hapus" style="width:20px;height:20px;padding:0;border-radius:50%">' + ic('x') + '</button></span>').join('') + '</div>' : '<span class="note">Belum ada toko mingguan.</span>';
+      QA('[data-del]', box).forEach(b => b.onclick = () => write(list.filter(x => x !== b.dataset.del), 'Toko ' + b.dataset.del + ' dihapus'));
+    };
+    const write = async (arr, msg) => {
+      try { const r = await sbc().from('settings').update({ value: arr }).eq('key', 'toko_mingguan'); if (r.error) throw new Error(r.error.message); list = arr; draw(); say(msg); }
+      catch (e) { say('Gagal menyimpan: ' + e.message, true); }
+    };
+    try { const r = await sbc().from('settings').select('value').eq('key', 'toko_mingguan').maybeSingle(); list = (!r.error && r.data && Array.isArray(r.data.value)) ? r.data.value.map(String) : null; } catch (e) { list = null; }
+    draw();
+    const add = Q('#stTmAdd'); if (add) add.onclick = () => { const k = Q('#stTmK').value.trim().toUpperCase(); if (!k) return; if (list === null) { say('Daftar belum bisa dibaca', true); return; } if (list.includes(k)) { say('Sudah ada', true); return; } write(list.concat(k), 'Toko ' + k + ' ditambahkan'); Q('#stTmK').value = ''; };
+  }
+
+  /* ---------------- Akses & Pengguna ---------------- */
+  function paneAkses(el) {
+    const d = gD(), u = (d && d.user) || {}, open = !!(d && d.open);
+    el.innerHTML = head('lock', 'Akses & Pengguna', 'Buka atau tutup Input PB dan lihat sesi Anda')
+      + '<div class="sgrid"><div class="sc"><h4>Input PB & PB Manual</h4><p>Bila dimatikan, pengguna biasa hanya bisa melihat Jadwal Kirim. Administrator tetap bisa masuk.</p>'
+      + '<div class="row"><label>Status<small id="stOpenS"></small></label><button class="sw2" id="stOpen" role="switch" aria-label="Input PB aktif"></button></div></div>'
+      + '<div class="sc"><h4>Sesi saya</h4><p>Akun yang sedang dipakai di perangkat ini.</p>'
+      + '<div class="row"><label>Nama</label><b>' + E(u.name || '-') + '</b></div>'
+      + '<div class="row"><label>Peran</label><span class="sbadge">' + (u.admin ? 'Administrator' : 'Pengguna') + '</span></div>'
+      + '<div class="row"><label>Cabang</label><b style="text-align:right">' + E(u.admin ? 'Semua cabang' : (u.cabs || []).join(', ') || '-') + '</b></div>'
+      + '<div class="row"><label>Keluar</label><button class="b s" id="stOut">Keluar dari akun</button></div></div></div>'
+      + '<div class="snote" style="margin-top:14px"><b>Kelola pengguna.</b> Menambah akun, mengatur cabang yang boleh diakses, dan reset password saat ini dilakukan di Supabase → Authentication / tabel pengguna. Fitur kelola pengguna langsung dari halaman ini bisa ditambahkan setelah fungsi database untuk itu dibuat.</div>';
+    const sync = () => { const dd = gD(), o = !!(dd && dd.open), b = Q('#stOpen'); if (!b) return; b.classList.toggle('on', o); b.setAttribute('aria-checked', o); Q('#stOpenS').textContent = o ? 'Aktif — pengguna bisa input PB' : 'Nonaktif — input PB ditutup'; };
+    sync();
+    Q('#stOpen').onclick = () => { const w = Q('#webT'); if (w) w.click(); setTimeout(sync, 700); setTimeout(sync, 1800); };
+    Q('#stOut').onclick = () => { const l = Q('#lo'); if (l) l.click(); };
+  }
+
+  /* ---------------- Tampilan & Data ---------------- */
+  function opts(key, arr, cur) { return '<div class="opts" data-pk="' + key + '">' + arr.map(a => '<button data-v="' + a[0] + '" class="' + (a[0] === cur ? 'on' : '') + '">' + a[1] + '</button>').join('') + '</div>'; }
+  function paneTampil(el) {
+    const p = (window.PBFX && window.PBFX.readPref()) || {};
+    let cache = 0; try { cache = (localStorage.getItem('pb_data') || '').length; } catch (e) { /* abaikan */ }
+    el.innerHTML = head('gear', 'Tampilan & Data', 'Tersimpan di browser perangkat ini saja')
+      + '<div class="sgrid"><div class="sc"><h4>Tampilan tabel</h4><p>Kepadatan baris dan ukuran huruf. Pilih <b>Rapat</b> untuk melihat lebih banyak baris sekaligus.</p>'
+      + '<div class="row"><label>Kepadatan</label>' + opts('dens', [['rapat', 'Rapat'], ['normal', 'Normal'], ['lega', 'Lega']], p.dens || 'normal') + '</div>'
+      + '<div class="row"><label>Ukuran huruf</label>' + opts('fs', [['s', 'Kecil'], ['m', 'Sedang'], ['l', 'Besar']], p.fs || 'm') + '</div>'
+      + '<div class="row"><label>Animasi<small>efek gerak halaman & grafik</small></label>' + opts('motion', [['on', 'Aktif'], ['off', 'Mati']], p.motion || 'on') + '</div></div>'
+      + '<div class="sc"><h4>Data di perangkat ini</h4><p>Data PB terakhir disimpan lokal agar halaman cepat terbuka.</p>'
+      + '<div class="row"><label>Cache data PB<small id="stCs">' + (cache ? Math.round(cache / 1024) + ' KB' : 'kosong') + '</small></label><button class="b s" id="stClr">Bersihkan</button></div>'
+      + '<div class="row"><label>Data terbaru<small>ambil ulang dari server</small></label><button class="b s" id="stRl">' + ic('refresh') + 'Muat ulang</button></div>'
+      + (adm() ? '<div class="row"><label>Download Master<small>semua rekap dalam satu Excel</small></label><button class="b p" id="stDl">' + ic('down') + 'Download</button></div>' : '') + '</div></div>';
+    QA('.opts', el).forEach(o => o.onclick = e => { const b = e.target.closest('button'); if (!b) return; QA('button', o).forEach(x => x.classList.toggle('on', x === b)); window.PBFX.setPref(o.dataset.pk, b.dataset.v); });
+    Q('#stClr').onclick = () => { try { localStorage.removeItem('pb_data'); } catch (e) { /* abaikan */ } Q('#stCs').textContent = 'kosong'; say('Cache dibersihkan'); };
+    Q('#stRl').onclick = () => { const r = Q('#rl'); if (r) r.click(); };
+    const dl = Q('#stDl'); if (dl) dl.onclick = () => { const m = Q('#mst_dl'); if (m) m.click(); };
+  }
+
+  /* ---------------- Sedang Online (butuh migrasi-online.sql) ---------------- */
+  const PR = { ok: true, last: 0 };
+  function pingNow() {
+    const d = gD(), s = sbc();
+    if (!PR.ok || !s || !d || !d.user || !gTok() || document.hidden) return;
+    const v = (typeof VIEW !== 'undefined' ? VIEW : '') || '';
+    s.rpc('presence_ping', { p_nama: d.user.name || '', p_peran: d.user.admin ? 'admin' : 'user', p_cabang: d.user.admin ? 'SEMUA' : (d.user.cabs || []).join(','), p_page: (window.PBFX && window.PBFX.TITLES[v] ? window.PBFX.TITLES[v][0] : v) })
+      .then(r => { if (r && r.error && (r.error.code === 'PGRST202' || r.error.code === '42883' || /presence_ping/i.test(r.error.message || ''))) PR.ok = false; });
+  }
+  function ago(t) {
+    const s = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 1000));
+    return s < 45 ? 'baru saja' : s < 3600 ? Math.round(s / 60) + ' mnt lalu' : Math.round(s / 3600) + ' jam lalu';
+  }
+  async function loadOnline() {
+    const s = sbc(); if (!s) return;
+    const r = await s.rpc('presence_list');
+    if (r.error) { ST.onlineErr = /presence_list|PGRST202|42883/i.test((r.error.code || '') + (r.error.message || '')) ? 'missing' : r.error.message; ST.online = []; }
+    else { ST.onlineErr = null; ST.online = r.data || []; }
+    const b = Q('#stBadge'); if (b) { b.style.display = ST.online.length ? '' : 'none'; b.textContent = ST.online.length; }
+  }
+  function drawOnline() {
+    const box = Q('#stOl'); if (!box) return;
+    if (ST.onlineErr === 'missing') { box.innerHTML = '<div class="snote"><b>Fitur belum aktif di database.</b> Jalankan file <code>migrasi-online.sql</code> sekali di Supabase → SQL Editor. Setelah itu daftar pengguna yang sedang membuka web ini muncul di sini (diperbarui tiap 20 detik).</div>'; return; }
+    if (ST.onlineErr) { box.innerHTML = '<div class="snote">Gagal memuat: ' + E(ST.onlineErr) + '</div>'; return; }
+    box.innerHTML = ST.online.length ? '<div class="ol">' + ST.online.map((o, i) => '<div class="olr" style="animation-delay:' + Math.min(i, 12) * 40 + 'ms"><span class="av">' + E((o.nama || '?').trim().charAt(0).toUpperCase()) + '</span><div class="nm">' + E(o.nama || '-') + '<small>' + E(o.peran === 'admin' ? 'Administrator' : 'Cabang ' + (o.cabang || '-')) + '</small></div><div class="pg"><b>' + E(o.page || '-') + '</b>' + ago(o.last_seen) + '</div></div>').join('') + '</div>' : '<div class="empty" style="padding:26px 0"><div class="e">' + ic('user', 'o') + '</div>Belum ada pengguna lain yang aktif.</div>';
+    const c = Q('#stOc'); if (c) c.textContent = ST.online.length + ' online';
+  }
+  function paneOnline(el) {
+    el.innerHTML = head('user', 'Sedang Online', 'Pengguna yang membuka web ini dalam 3 menit terakhir', '<span class="sbadge" id="stOc">… online</span>')
+      + '<div class="sc"><div id="stOl"><div class="card empty"><span class="spin"></span><div>Memuat…</div></div></div></div>';
+    const go = () => loadOnline().then(drawOnline).catch(e => { ST.onlineErr = e.message; drawOnline(); });
+    go(); ST.tmr = setInterval(() => { if (ST.pane !== 'online' || !Q('#stOl')) { clearInterval(ST.tmr); ST.tmr = 0; return; } go(); }, 20000);
+  }
+
+  /* ---------------- pemasangan ---------------- */
+  function mount() {
+    const wrap = Q('main .wrap'); if (!wrap || Q('#vSetting')) return;
+    const v = document.createElement('div'); v.id = 'vSetting'; v.style.display = 'none'; wrap.appendChild(v);
+    if (typeof VID !== 'undefined') VID.setting = '#vSetting';
+    const av = window.applyView;
+    window.applyView = function (x) { av(x); if (x !== 'setting') leaveItem(); };
+    const b = Q('#nbS');
+    if (b) b.onclick = e => { e.stopPropagation(); if (!gD()) return; goView('setting'); shell(); };
+    // heartbeat pengguna online
+    setInterval(pingNow, 60000); setTimeout(pingNow, 8000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pingNow(); });
+  }
+  window.PBSETTING = { open: id => { goView('setting'); ST.pane = id || ST.pane; shell(); }, shell };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+})();

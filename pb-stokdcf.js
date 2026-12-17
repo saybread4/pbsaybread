@@ -209,8 +209,8 @@
 
   function shell() {
     css();
-    const tabs = [['ed', 'Data Exp Date'], ['stok', 'Stock'], ['po', 'Rekap PO']].concat(adm() ? [['set', 'Pengaturan Item']] : []);
-    if (X.tab === 'set' && !adm()) X.tab = 'stok';
+    const tabs = [['ed', 'Data Exp Date'], ['stok', 'Stock'], ['po', 'Rekap PO']];   // Pengaturan Item pindah ke halaman Setting (pb-setting.js)
+    if (X.tab === 'set' && (!adm() || !window.__stgItem)) X.tab = 'stok';
     root().innerHTML = '<div class="card" style="padding:8px 12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;color:var(--br);font-size:15px">Stock DCF</h3><span id="sdSub" class="note" style="padding:0"></span><span style="flex:1"></span>'
       + '<span id="sdSeg" style="display:inline-flex;gap:4px">' + tabs.map(t => '<button class="b ' + (X.tab === t[0] ? 'p' : 's') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</span>'
       + '<button class="b s" id="sdRl">Muat ulang</button></div></div><div id="sdBody"></div>';
@@ -489,7 +489,7 @@
       if (dl) dl.onclick = () => setExtra(X.extra - 1);
       Q('#sdBody').onclick = e => { if (e.target.closest('[data-xdel]')) setExtra(X.extra - 1); };
     }
-    const gs = Q('#sdGoSet'); if (gs) gs.onclick = e => { e.preventDefault(); X.tab = 'set'; shell(); paint(); };
+    const gs = Q('#sdGoSet'); if (gs) gs.onclick = e => { e.preventDefault(); if (window.PBSETTING) window.PBSETTING.open('item'); };
   }
 
   // ===== Sub halaman: Pengaturan Item (hanya administrator) =====
@@ -988,5 +988,5 @@
     // stok awal per tanggal: snap = STOCK Data Exp Date, d2 = Est. STOCK h-1 minggu depan (mis. 15 Nov), d3 = Est. STOCK berikutnya (mis. 22 Nov)
     return { date: addD(C.to, 1), label: 'Est. STOCK ' + dmm(addD(C.to, 1)), snap: X.snap, d3: addD(C.to2, 1), map, byD };
   }
-  window.PBSTOKDCF = { groupED, est15, X, start, parseED, parsePORows, paintStok, paintPO, paintED, calcStok };
+  window.PBSTOKDCF = { groupED, est15, X, start, parseED, parsePORows, paintStok, paintPO, paintED, paintSet, paint, shell, calcStok };
 })();
