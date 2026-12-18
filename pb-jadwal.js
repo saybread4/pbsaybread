@@ -427,14 +427,17 @@
     const tot = zl.filter(x => !x.del).reduce((t, x) => t + x.pb, 0);
     const th = (t, al, bg) => '<th style="' + FF + 'background:' + (bg || '#3730a3') + ';color:' + (bg ? '#3b2f00' : '#ffffff') + ';font-size:12.5px;font-weight:bold;padding:5px 6px;border:' + BD + ';text-align:' + (al || 'center') + ';white-space:nowrap">' + t + '</th>';
     const td = (t, bg, ex) => '<td style="' + FF + 'font-size:12.5px;padding:3px 6px;border:' + BD + ';background:' + bg + ';white-space:nowrap;' + (ex || '') + '">' + t + '</td>';
+    let pk = '';
     const zr = zl.map((x, i) => {
+      const gk = x.del ? 'DEL' : x.to, ln = (gk !== pk && i > 0) ? 'border-top:2px solid #3730a3;' : ''; pk = gk;   // sekat antar tanggal kirim
+      const tz = (t, bg, ex) => td(t, bg, (ex || '') + ';' + ln);
       const ch = x.del || mvd(x), bg = x.del ? '#fee2e2' : mvd(x) ? '#dbeafe' : x.ket ? '#fffbeb' : (i % 2 ? '#f8fafc' : '#ffffff');
       const big = x.pb > 300;   // di atas 300 ctn = over tonase, diberi tanda merah
       const after = x.del ? 'DIHAPUS' : sdn(x.to);
       const ket = x.ket || (mvd(x) ? 'GESER ' + dn(x.to).toUpperCase() : '');
-      return '<tr>' + td('<b>' + E(x.z) + '</b>', bg, 'text-align:center') + td(E(x.cab), bg, 'text-align:center') + td('<b>' + f0(x.pb) + '</b>', big ? '#fecaca' : bg, 'text-align:right;min-width:62px;' + (big ? 'color:#991b1b;' : ''))
-        + td(E(sdn(x.from)), bg, 'text-align:center;' + (ch ? 'color:#b91c1c;' : '')) + td(x.del ? '<b style="color:#b91c1c">' + after + '</b>' : (mvd(x) ? '<b>' + after + '</b>' : after), bg, 'text-align:center')
-        + td(E(ket), bg, 'text-align:center;font-weight:bold;color:' + (x.del ? '#b91c1c' : '#1d4ed8')) + td(E(x.area), bg, 'max-width:210px;overflow:hidden;text-overflow:ellipsis') + '</tr>';
+      return '<tr>' + tz('<b>' + E(x.z) + '</b>', bg, 'text-align:center') + tz(E(x.cab), bg, 'text-align:center') + tz('<b>' + f0(x.pb) + '</b>', big ? '#fecaca' : bg, 'text-align:right;min-width:62px;' + (big ? 'color:#991b1b;' : ''))
+        + tz(E(sdn(x.from)), bg, 'text-align:center;' + (ch ? 'color:#b91c1c;' : '')) + tz(x.del ? '<b style="color:#b91c1c">' + after + '</b>' : (mvd(x) ? '<b>' + after + '</b>' : after), bg, 'text-align:center')
+        + tz(E(ket), bg, 'text-align:center;font-weight:bold;color:' + (x.del ? '#b91c1c' : '#1d4ed8')) + tz(E(x.area), bg, 'max-width:210px;overflow:hidden;text-overflow:ellipsis') + '</tr>';
     }).join('');
     const tZ = '<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%"><thead><tr>' + th('ZONA') + th('CABANG') + th('QTY PB<br/>(CTN)') + th('SEBELUM') + th('SESUDAH', 'center', '#fde68a') + th('KETERANGAN') + th('AREA KIRIM', 'left') + '</tr></thead><tbody>' + zr
       + '</tbody><tfoot><tr>' + td('<b>TOTAL</b>', '#e0e7ff', 'text-align:center').replace('<td ', '<td colspan="2" ') + td('<b>' + f0(tot) + '</b>', '#e0e7ff', 'text-align:right') + td('', '#e0e7ff').replace('<td ', '<td colspan="4" ') + '</tr></tfoot></table>';
