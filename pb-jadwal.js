@@ -388,7 +388,7 @@
     D.days.forEach(d => d.items.forEach(i => all.push({ zk: i.zk, z: i.z, n: +i.n || 0, pb: +i.pb || 0, cab: i.cab || '', area: i.area || '', jarak: i.jarak || '', ket: i.ket || '', pos: i.pos || 0, from: i.asal || d.d, to: d.d, del: false })));
     D.hapus.forEach(h => all.push({ zk: h.zk, z: h.z, n: +h.n || 0, pb: +h.pb || 0, cab: h.cab || '', area: h.area || '', jarak: h.jarak || '', ket: h.ket || '', pos: 999, from: h.asal, to: null, del: true }));
     const mvd = x => !x.del && x.from !== x.to, byZ = (a, b) => String(a.z).localeCompare(String(b.z));
-    const nMv = all.filter(mvd).length, nDel = all.filter(x => x.del).length, nLib = Object.keys(lib).length, nCtn = all.filter(x => x.del || mvd(x)).reduce((t, x) => t + x.pb, 0);
+    const nMv = all.filter(mvd).length, nDel = all.filter(x => x.del).length, nLib = Object.keys(lib).length, nCtn = all.filter(x => x.del).reduce((t, x) => t + x.pb, 0);   // total PB zona yang dihapus
     const wk = fm(S.mon).toUpperCase() + ' – ' + fl(add(S.mon, showSun ? 6 : 5)).split(', ')[1].toUpperCase();
 
     /* ---- grid BEFORE / AFTER (hari x mobil) ---- */
@@ -407,7 +407,7 @@
       gb += '<tr>' + num(r + 1) + days.map((d, k) => {
         const x = B[k][r]; if (!x) return blank(d.d in lib ? '#fef2f2' : '#f8fafc');
         const sub = f0(x.n) + ' toko · ' + f0(x.pb) + ' ctn';
-        if (x.del) return cell('#fecaca', E(x.z), sub, x.from in lib || /LIBUR/i.test(x.ket) ? 'LIBUR' : 'DIHAPUS', '#b91c1c');
+        if (x.del) return cell('#fecaca', E(x.z), sub, 'DIHAPUS', '#b91c1c');
         if (mvd(x)) return cell('#fed7aa', E(x.z), sub, '→ ' + E(dn(x.to).slice(0, 3) + ' ' + fm(x.to)));
         return cell('#fff4c2', E(x.z), sub);
       }).join('') + '</tr>';
@@ -424,43 +424,32 @@
 
     /* ---- tabel zona (sebelum / sesudah / keterangan) ---- */
     const zl = all.slice().sort((a, b) => (a.del - b.del) || (String(a.to || a.from) < String(b.to || b.from) ? -1 : String(a.to || a.from) > String(b.to || b.from) ? 1 : (a.pos - b.pos) || byZ(a, b)));
-    const mx = Math.max(1, ...zl.map(x => x.pb)), tot = zl.filter(x => !x.del).reduce((t, x) => t + x.pb, 0);
+    const tot = zl.filter(x => !x.del).reduce((t, x) => t + x.pb, 0);
     const th = (t, al, bg) => '<th style="' + FF + 'background:' + (bg || '#3730a3') + ';color:' + (bg ? '#3b2f00' : '#ffffff') + ';font-size:12.5px;font-weight:bold;padding:5px 6px;border:' + BD + ';text-align:' + (al || 'center') + ';white-space:nowrap">' + t + '</th>';
     const td = (t, bg, ex) => '<td style="' + FF + 'font-size:12.5px;padding:3px 6px;border:' + BD + ';background:' + bg + ';white-space:nowrap;' + (ex || '') + '">' + t + '</td>';
     const zr = zl.map((x, i) => {
       const ch = x.del || mvd(x), bg = x.del ? '#fee2e2' : mvd(x) ? '#dbeafe' : x.ket ? '#fffbeb' : (i % 2 ? '#f8fafc' : '#ffffff');
-      const pct = Math.round(x.pb / mx * 100), bar = x.del ? bg : 'linear-gradient(to right,#bbf7d0 ' + pct + '%,' + bg + ' ' + pct + '%)';
-      const after = x.del ? (x.from in lib || /LIBUR/i.test(x.ket) ? 'LIBUR' : 'DIHAPUS') : sdn(x.to);
+      const big = x.pb > 300;   // di atas 300 ctn = over tonase, diberi tanda merah
+      const after = x.del ? 'DIHAPUS' : sdn(x.to);
       const ket = x.ket || (mvd(x) ? 'GESER ' + dn(x.to).toUpperCase() : '');
-      return '<tr>' + td('<b>' + E(x.z) + '</b>', bg, 'text-align:center') + td(E(x.cab), bg, 'text-align:center') + td('<b>' + f0(x.pb) + '</b>', bar, 'text-align:right;min-width:62px')
+      return '<tr>' + td('<b>' + E(x.z) + '</b>', bg, 'text-align:center') + td(E(x.cab), bg, 'text-align:center') + td('<b>' + f0(x.pb) + '</b>', big ? '#fecaca' : bg, 'text-align:right;min-width:62px;' + (big ? 'color:#991b1b;' : ''))
         + td(E(sdn(x.from)), bg, 'text-align:center;' + (ch ? 'color:#b91c1c;' : '')) + td(x.del ? '<b style="color:#b91c1c">' + after + '</b>' : (mvd(x) ? '<b>' + after + '</b>' : after), bg, 'text-align:center')
         + td(E(ket), bg, 'text-align:center;font-weight:bold;color:' + (x.del ? '#b91c1c' : '#1d4ed8')) + td(E(x.area), bg, 'max-width:210px;overflow:hidden;text-overflow:ellipsis') + '</tr>';
     }).join('');
     const tZ = '<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%"><thead><tr>' + th('ZONA') + th('CABANG') + th('QTY PB<br/>(CTN)') + th('SEBELUM') + th('SESUDAH', 'center', '#fde68a') + th('KETERANGAN') + th('AREA KIRIM', 'left') + '</tr></thead><tbody>' + zr
       + '</tbody><tfoot><tr>' + td('<b>TOTAL</b>', '#e0e7ff', 'text-align:center').replace('<td ', '<td colspan="2" ') + td('<b>' + f0(tot) + '</b>', '#e0e7ff', 'text-align:right') + td('', '#e0e7ff').replace('<td ', '<td colspan="4" ') + '</tr></tfoot></table>';
 
-    /* ---- ringkasan total ctn per hari ---- */
-    let sB = 0, sA = 0;
-    const dr = days.map(d => {
-      const b = all.filter(x => x.from === d.d).reduce((t, x) => t + x.pb, 0), a = all.filter(x => x.to === d.d).reduce((t, x) => t + x.pb, 0), df = a - b; sB += b; sA += a;
-      const bg = d.d in lib ? '#fef2f2' : '#ffffff';
-      return '<tr>' + td('<b>' + E(dn(d.d)) + '</b> ' + E(fm(d.d)) + (d.d in lib ? ' <b style="color:#b91c1c">LIBUR</b>' : ''), bg) + td(f0(b), bg, 'text-align:right') + td('<b>' + f0(a) + '</b>', bg, 'text-align:right')
-        + td(df ? '<b style="color:' + (df < 0 ? '#b91c1c' : '#15803d') + '">' + (df > 0 ? '+' : '') + f0(df) + '</b>' : '-', bg, 'text-align:right;color:#64748b') + '</tr>';
-    }).join('');
-    const tD = '<div style="font-weight:bold;font-size:14px;color:#3730a3;text-align:left;padding:14px 0 6px">TOTAL CTN PER HARI</div><table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%"><thead><tr>' + th('HARI', 'left') + th('SEBELUM') + th('SESUDAH', 'center', '#fde68a') + th('SELISIH') + '</tr></thead><tbody>' + dr
-      + '</tbody><tfoot><tr>' + td('<b>TOTAL</b>', '#e0e7ff') + td('<b>' + f0(sB) + '</b>', '#e0e7ff', 'text-align:right') + td('<b>' + f0(sA) + '</b>', '#e0e7ff', 'text-align:right') + td(sA - sB ? '<b>' + f0(sA - sB) + '</b>' : '-', '#e0e7ff', 'text-align:right') + '</tr></tfoot></table>';
-
     const chip = (t, bg, fg) => '<span style="display:inline-block;background:' + bg + ';color:' + fg + ';border-radius:99px;padding:3px 12px;margin-left:6px;font-size:13px;font-weight:bold">' + t + '</span>';
     const noteH = note ? '<div style="margin:0 0 10px;padding:8px 12px;background:#fff8db;border:1px solid #f0b400;border-radius:8px;color:#78350f;font-size:14px;font-weight:bold;white-space:pre-wrap;text-align:left">' + E(note) + '</div>' : '';
     const sw = (bg, t) => '<span style="display:inline-block;width:12px;height:12px;background:' + bg + ';border:1px solid #94a3b8;border-radius:3px;vertical-align:-2px;margin:0 4px 0 12px"></span>' + t;
-    const legend = '<div style="font-size:12px;color:#475569;padding-top:8px;text-align:left">' + sw('#fed7aa', 'Sebelum: zona pindah') + sw('#fecaca', 'zona dihapus / libur') + sw('#bfdbfe', 'Sesudah: zona hasil geser') + sw('#dcfce7', 'tidak berubah') + '</div>';
+    const legend = '<div style="font-size:12px;color:#475569;padding-top:8px;text-align:left">' + sw('#fed7aa', 'Sebelum: zona pindah') + sw('#fecaca', 'zona dihapus') + sw('#fecaca', 'OVER TONASE') + sw('#bfdbfe', 'Sesudah: zona hasil geser') + sw('#dcfce7', 'tidak berubah') + '</div>';
     const now = new Date(), stamp = now.getDate() + ' ' + MN[now.getMonth()] + ' ' + now.getFullYear() + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     return '<div id="jbShareImg" style="display:inline-block;width:' + SH_W + 'px;box-sizing:border-box;background:#ffffff;padding:18px 22px;' + FF + '">'
-      + '<div style="overflow:hidden;border-bottom:3px solid #3730a3;padding-bottom:8px;margin-bottom:12px"><div style="float:right;padding-top:6px">' + chip(nMv + ' zona digeser', '#dbeafe', '#1d4ed8') + chip(nDel + ' zona dihapus', '#fee2e2', '#b91c1c') + chip(nLib + ' hari libur', '#fee2e2', '#b91c1c') + chip(f0(nCtn) + ' ctn terdampak', '#e0e7ff', '#3730a3') + '</div>'
+      + '<div style="overflow:hidden;border-bottom:3px solid #3730a3;padding-bottom:8px;margin-bottom:12px"><div style="float:right;padding-top:6px">' + chip(nMv + ' zona digeser', '#dbeafe', '#1d4ed8') + chip(nDel + ' zona dihapus', '#fee2e2', '#b91c1c') + chip(nLib + ' hari libur', '#fee2e2', '#b91c1c') + chip(f0(nCtn) + ' ctn dihapus', '#e0e7ff', '#3730a3') + '</div>'
       + '<div style="font-weight:bold;font-size:26px;color:#3730a3;text-align:left">PLAN KIRIMAN ' + E(wk) + '</div><div style="font-size:13px;color:#64748b;text-align:left">Perubahan jadwal &amp; zona · jumlah PB dalam ctn</div></div>'
       + noteH
       + '<div style="overflow:hidden"><div style="float:left;width:790px">' + tag('BEFORE', '#64748b') + tbl('NO', gb) + arrow + tag('AFTER', '#15803d') + tbl('MOBIL', ga) + legend + '</div>'
-      + '<div style="float:right;width:' + (SH_W - 44 - 790 - 22) + 'px"><div style="font-weight:bold;font-size:14px;color:#3730a3;text-align:left;padding:0 0 6px">DAFTAR ZONA : TANGGAL KIRIM SEBELUM &amp; SESUDAH</div>' + tZ + tD + '</div></div>'
+      + '<div style="float:right;width:' + (SH_W - 44 - 790 - 22) + 'px"><div style="font-weight:bold;font-size:14px;color:#3730a3;text-align:left;padding:0 0 6px">DAFTAR ZONA : TANGGAL KIRIM SEBELUM &amp; SESUDAH</div>' + tZ + '</div></div>'
       + '<div style="font-size:11px;color:#94a3b8;text-align:right;padding-top:8px;clear:both">PB SAY BREAD · dibuat ' + stamp + '</div></div>';
   }
   async function shareBlob(el) {
