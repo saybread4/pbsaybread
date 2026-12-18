@@ -183,12 +183,15 @@
       if (run !== X.run) return;
       if (!res[0] && !res[1]) throw new Error('data PB (outbound) tidak bisa dimuat');
       const seen = new Set();
+      // PLU di data PB bisa kosong / beda: hubungkan ke item di Pengaturan Item lewat PLU DC, lalu lewat nama item
+      const byPlu = new Set((X.items || []).map(i => String(i.plu_dc).trim())), byDs = new Map((X.items || []).map(i => [norm(i.deskripsi), String(i.plu_dc).trim()]));
+      const keyOf = i => { const p = String(i.plu == null ? '' : i.plu).trim(); return byPlu.has(p) ? p : (byDs.get(norm(i.ds)) || p); };
       res.forEach(R => {
         if (!R || !R.dates || !R.dates.length) return;
         const ks = [];   // [indeks kolom, minggu 1/2]
         R.dates.forEach((d, k) => { if (seen.has(d)) return; const wk = d >= from && d <= to ? 1 : (d >= from2 && d <= to2 ? 2 : 0); if (wk) { seen.add(d); ks.push([k, wk]); } });
         (R.items || []).forEach(i => {
-          const p = String(i.plu).trim();
+          const p = keyOf(i);
           ks.forEach(([k, wk]) => { const v = Number(i.pb && i.pb[k]) || 0; if (!v) return; const o = wk === 1 ? X.pb : X.pb2; o[p] = (o[p] || 0) + v; });
         });
       });
@@ -983,7 +986,7 @@
     if (X.pbState !== 'ok' || !X.pbAt || Date.now() - X.pbAt > (force ? 30000 : 180000)) await loadPB(++X.run);   // PB dipakai ulang selama 3 menit
     if (X.pbState !== 'ok') throw new Error(X.pbErr || 'PB belum termuat');
     const C = calcStok(), map = {}, byD = {};
-    C.rows.forEach(r => { const o = { est: r.est2, ds: r.i.deskripsi }; map[String(r.i.plu_dc).trim()] = o; byD[norm(r.i.deskripsi)] = o; });
+    C.rows.forEach(r => { const o = { est: r.est2, ds: r.i.deskripsi, plu: String(r.i.plu_dc).trim() }; map[String(r.i.plu_dc).trim()] = o; byD[norm(r.i.deskripsi)] = o; });
     C.rows.forEach(r => { const o = map[String(r.i.plu_dc).trim()]; o.now = r.qty; o.est3 = r.est3; byD[norm(r.i.deskripsi)].now = r.qty; byD[norm(r.i.deskripsi)].est3 = r.est3; });
     // stok awal per tanggal: snap = STOCK Data Exp Date, d2 = Est. STOCK h-1 minggu depan (mis. 15 Nov), d3 = Est. STOCK berikutnya (mis. 22 Nov)
     return { date: addD(C.to, 1), label: 'Est. STOCK ' + dmm(addD(C.to, 1)), snap: X.snap, d3: addD(C.to2, 1), map, byD };

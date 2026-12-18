@@ -2737,6 +2737,7 @@ async function stkUseEst(R,force){
     const E=await PBSTOKDCF.est15(force),nm=s=>String(s==null?'':s).toUpperCase().replace(/\s+/g,' ').trim(),miss=[];
     R.items.forEach(i=>{
       const m=E.map[String(i.plu||'').trim()]||E.byD[nm(i.ds)];
+      if(m&&m.plu&&!String(i.plu||'').trim())i.plu=m.plu;   /* PLU kosong diisi dari Pengaturan Item */
       if(!m)miss.push(i.ds);
       i.stock=m?m.est:0;i.sel=i.stock-i.pb;i.jat=allocJatah(i.stock,i.pbc||[],i.slc||[]);
     });
@@ -2754,7 +2755,7 @@ async function simUseEst(R,w,force){
     const first=(R.dates&&R.dates[0])||'',c=[[E.snap,'now'],[E.date,'est'],[E.d3,'est3']].filter(x=>x[0]);
     let pick=c.filter(x=>x[0]<first).sort((a,b)=>a[0]<b[0]?1:-1)[0]||c.sort((a,b)=>a[0]<b[0]?-1:1)[0];
     if(!pick)return;
-    R.items.forEach(i=>{const m=E.map[String(i.plu||'').trim()]||E.byD[nm(i.ds)];i.stock=m?(m[pick[1]]||0):0});
+    R.items.forEach(i=>{const m=E.map[String(i.plu||'').trim()]||E.byD[nm(i.ds)];if(m&&m.plu&&!String(i.plu||'').trim())i.plu=m.plu;i.stock=m?(m[pick[1]]||0):0});
     R.stockDate=pick[0];
   }catch(e){/* gagal membaca Stock DCF: tetap memakai stok bawaan */}
 }
