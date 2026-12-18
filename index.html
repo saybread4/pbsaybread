@@ -1360,7 +1360,8 @@ function applyAccess(){
   const c=inClosed();hideInput(c);
   if(c&&(VIEW==='lap'||VIEW==='edit')){applyView('jdw');loadJadwal(false)}
 }
-setInterval(()=>{if(TOKEN&&D&&!document.hidden&&(VIEW==='lap'||VIEW==='edit')&&!(D.user&&D.user.admin))run('getStatus',[],r=>{if(D&&D.open!==r.open){const was=inClosed();D.open=r.open;applyAccess();if(was&&r.open)toast('Input PB & PB Manual dibuka kembali')}},()=>{})},90000);
+function checkOpen(){if(TOKEN&&D&&!document.hidden&&!(D.user&&D.user.admin))run('getStatus',[],r=>{if(D&&D.open!==r.open){const was=inClosed();D.open=r.open;applyAccess();if(was&&r.open)toast('Input PB & PB Manual dibuka kembali');else if(!r.open)toast('Input PB & PB Manual ditutup oleh administrator',true)}},()=>{})}
+setInterval(checkOpen,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkOpen()});
 document.querySelectorAll('.ns a').forEach(a=>a.onclick=e=>{e.stopPropagation();showView(a.dataset.v)});
 </script>
 <script>

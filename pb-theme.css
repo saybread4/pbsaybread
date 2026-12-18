@@ -451,3 +451,8 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
   #topbar #sinfo .sbtns #lo{display:none!important}
 }
 #topbar .unm{text-align:left}
+
+/* Elemen yang disembunyikan lewat style="display:none" (hak akses, Input PB ditutup) harus tetap tersembunyi,
+   walau aturan sidebar memakai display:flex!important */
+#side .nb[style*="display: none"],#side .nb[style*="display:none"],#side .nd[style*="display: none"],#side .nd[style*="display:none"],#side .sfoot:has(>.nb[style*="display: none"]){display:none!important}
+#side #sinfo .swl{color:#c9ceef;font-weight:600}

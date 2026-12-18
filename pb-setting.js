@@ -19,7 +19,7 @@
     { id: 'po', t: 'PO TAKAKI', s: 'Target DSI, kendaraan', ic: 'truck', admin: true },
     { id: 'toko', t: 'Toko, Zona & Jadwal', s: 'Mingguan, libur, BAS', ic: 'store', admin: true },
     { id: 'akses', t: 'Akses & Pengguna', s: 'Buka/tutup, sesi', ic: 'lock', admin: true },
-    { id: 'tampil', t: 'Tampilan & Data', s: 'Kepadatan, huruf, cache', ic: 'gear', admin: false },
+    { id: 'tampil', t: 'Tampilan & Data', s: 'Kepadatan, huruf, cache', ic: 'gear', admin: true },
     { id: 'online', t: 'Sedang Online', s: 'Pengguna aktif', ic: 'user', admin: true, badge: true }
   ];
   const ST = { pane: null, kend: null, cfg: null, online: [], onlineErr: null, tmr: 0 };
@@ -28,6 +28,7 @@
   function allowed() { return PANES.filter(p => !p.admin || adm()); }
   function shell() {
     const v = Q('#vSetting'); if (!v) return;
+    if (!adm()) { goView('lap'); return; }   // Setting hanya untuk administrator
     const list = allowed();
     if (!ST.pane || !list.some(p => p.id === ST.pane)) ST.pane = list[0].id;
     v.innerHTML = '<div class="stg"><div class="stn" id="stNav">' + list.map(p =>
@@ -226,11 +227,11 @@
     const av = window.applyView;
     window.applyView = function (x) { av(x); if (x !== 'setting') leaveItem(); };
     const b = Q('#nbS');
-    if (b) b.onclick = e => { e.stopPropagation(); if (!gD()) return; goView('setting'); shell(); };
+    if (b) b.onclick = e => { e.stopPropagation(); if (!adm()) return; goView('setting'); shell(); };
     // heartbeat pengguna online
     setInterval(pingNow, 60000); setTimeout(pingNow, 8000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pingNow(); });
   }
-  window.PBSETTING = { open: id => { goView('setting'); ST.pane = id || ST.pane; shell(); }, shell };
+  window.PBSETTING = { open: id => { if (!adm()) return; goView('setting'); ST.pane = id || ST.pane; shell(); }, shell };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

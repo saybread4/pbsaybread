@@ -98,8 +98,10 @@
     window.__shellWrapped = true;
     const av = window.applyView;
     window.applyView = function (v) {
+      if (v === 'setting' && !(gD() && gD().user && gD().user.admin)) v = 'lap';   // Setting hanya administrator
       av(v);
       setTitle(v);
+      if ((v === 'lap' || v === 'edit') && typeof checkOpen === 'function') checkOpen();
       const nbS = Q('#nbS'); if (nbS) nbS.classList.toggle('on', v === 'setting');
       const vid = (typeof VID !== 'undefined') ? VID[v] : null, el = vid && Q(vid);
       if (el && v !== 'lap') { el.classList.remove('view-in'); void el.offsetWidth; el.classList.add('view-in'); }
@@ -182,7 +184,7 @@
     let n = 0;
     const iv = setInterval(() => { wrapApplyView(); labels(); if (window.__shellWrapped || ++n > 50) clearInterval(iv); }, 120);
     // tombol Setting tampil bila sudah login
-    setInterval(() => { const d = gD(), b = Q('#nbS'); if (b) b.style.display = (d && d.user) ? '' : 'none'; userMenu(); labels(); }, 1200);
+    setInterval(() => { const d = gD(), b = Q('#nbS'); if (b) b.style.display = (d && d.user && d.user.admin) ? '' : 'none'; userMenu(); labels(); }, 1200);
   }
   window.PBFX = { setPref, readPref, applyPref, countUp, hello, TITLES };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
