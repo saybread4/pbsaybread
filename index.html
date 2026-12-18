@@ -1018,6 +1018,10 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
 <div id="app" style="display:none">
 <aside id="side" aria-label="Menu utama">
   <div class="sbrand"><svg class="lg"><use href="#logoH"/></svg><div><b>PB SAY BREAD</b><small>Jawa Timur</small></div></div>
+  <div class="umenu" id="umenu"><button type="button" class="ubtn" id="ubtn" aria-haspopup="menu" aria-expanded="false"><span class="uav" id="uav">?</span><span class="unm"><b id="unm">Memuat…</b><small id="urole"></small></span><svg class="ic uch" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="upop" id="upop" role="menu"><div class="uhd"><b id="upn"></b><span id="upr"></span></div>
+      <button type="button" role="menuitem" id="upw"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Ganti password</button>
+      <button type="button" role="menuitem" class="dng" id="upo"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Keluar</button></div></div>
   <svg class="sband" aria-hidden="true"><rect width="100%" height="9" fill="url(#tbandH)"/></svg>
   <nav><div class="wrap">
   <button class="nb on" id="nbL"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-bar"/></svg></span><span class="nt">Input PB</span></button>
@@ -1027,9 +1031,9 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
   <button class="nb" id="nbI"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-info"/></svg></span><span class="nt">Info</span></button>
 </div></nav>
   <div class="sinfo-slot"><div id="sinfo"><span class="chip" id="usr"></span><span class="chip" id="wk" style="display:none"></span><span class="chip" id="upd">Memuat…</span>
-  <span class="chip" id="web" style="display:none"><a id="webT" style="margin:0;cursor:pointer"></a></span><span class="chip" id="dataU" style="display:none;cursor:pointer"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><a style="margin:0;cursor:pointer">Kelola Data</a></span>
+  <span class="chip" id="web" style="display:none"><a id="webT" style="margin:0;cursor:pointer"></a></span><div class="sbtns"><span class="chip" id="dataU" style="display:none;cursor:pointer"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><a style="margin:0;cursor:pointer">Kelola Data</a></span>
   <button class="b s" id="mst_dl" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>Download Master</button>
-  <span class="chip solid"><a id="rl" style="margin:0">Muat ulang</a> · <a id="lo" style="margin:0">Keluar</a></span></div></div>
+  <span class="chip solid"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><a id="rl" style="margin:0">Muat ulang</a></span><a id="lo" style="display:none">Keluar</a></div></div></div>
   <div class="sfoot"><button class="nb" id="nbS" style="display:none"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="nt">Setting</span></button></div>
   <div class="scr">Dikembangkan oleh <b>Fahrur Rozy</b></div>
 </aside>
@@ -2271,7 +2275,7 @@ function renderRekap(){
   const cards=Object.keys(by).sort().map(c=>{
     const a=by[c],done=a.filter(x=>x.ok).length,pct=Math.round(done*100/a.length),rk=a.reduce((t,x)=>t+x.rk,0),fn=a.reduce((t,x)=>t+x.fn,0),nt=a.reduce((t,x)=>t+x.nt,0);
     const rows=a.map(x=>`<tr><td style="text-align:left">${esc(x.bas)}</td><td class="n">${f0(x.nt)}</td><td class="n">${f0(x.rk)}</td><td class="n">${f0(x.fn)}</td><td class="n ${x.v>0?'vp':x.v<0?'vn':''}">${sg(x.v)}</td><td style="text-align:center"><span class="bdg ${x.ok?'ok':'cek'}">${x.ok?'SUDAH':'BELUM'}</span></td></tr>`).join('');
-    return `<div class="bcard"><div class="bh"><b>${esc(c)}</b><span class="bp"><i style="width:${pct}%"></i></span><span><b>${done}/${a.length}</b> BAS</span></div><table class="pvt bt"><thead><tr><th>BAS</th><th>JML TOKO</th><th>PB_REKOM</th><th>PB_FINAL</th><th>VARIAN</th><th>STATUS</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>TOTAL</td><td class="n">${f0(nt)}</td><td class="n">${f0(rk)}</td><td class="n">${f0(fn)}</td><td class="n">${sg(fn-rk)}</td><td></td></tr></tfoot></table></div>`;
+    return `<div class="bcard"><div class="bh"><b>${esc(c)}</b><span class="bp"><i style="width:${pct}%"></i></span><span><b>${done}/${a.length}</b> BAS</span><button type="button" class="ib e bdl" data-cab="${esc(c)}" title="Unduh JPG cabang ${esc(c)}" aria-label="Unduh JPG cabang ${esc(c)}">${ic('down','o')}</button></div><table class="pvt bt"><thead><tr><th>BAS</th><th>JML TOKO</th><th>PB_REKOM</th><th>PB_FINAL</th><th>VARIAN</th><th>STATUS</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>TOTAL</td><td class="n">${f0(nt)}</td><td class="n">${f0(rk)}</td><td class="n">${f0(fn)}</td><td class="n">${sg(fn-rk)}</td><td></td></tr></tfoot></table></div>`;
   }).join('');
   $('#r_out').innerHTML=`<div class="note"><span class="blg"><span class="bdg ok">SUDAH</span> sudah mengisi / revisi PB Final</span><span class="blg"><span class="bdg cek">BELUM</span> belum mengisi / revisi PB Final</span></div><div class="bgrid" style="justify-content:center">${cards}</div>`;
 }
@@ -2279,8 +2283,8 @@ $('#r_q').oninput=deb(150,renderRekap);
 $('#r_k').onchange=renderRekap;
 
 /* gambar rekap (canvas) -> JPG: meniru tampilan web (kartu per cabang), dibuat rapat */
-function rekapCanvas(){
-  const {list}=rekapData();if(!list.length)return null;
+function rekapCanvas(only){
+  let {list}=rekapData();if(only)list=list.filter(x=>(x.cab||'-')===only);if(!list.length)return null;
   const F='system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif',px=10,gap=10,pad=8;
   const m=document.createElement('canvas').getContext('2d');
   const mw=(t,f)=>{m.font=f;return m.measureText(String(t)).width};
@@ -2310,7 +2314,7 @@ function rekapCanvas(){
   const g=c.getContext('2d');g.scale(sc,sc);g.textBaseline='middle';
   g.fillStyle='#fff';g.fillRect(0,0,Wmin,H);
   const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h)};
-  g.fillStyle='#3730a3';g.font='bold 16px '+F;g.textAlign='left';g.fillText('Rekap PB per BAS',px,17);
+  g.fillStyle='#3730a3';g.font='bold 16px '+F;g.textAlign='left';g.fillText(only?'Rekap PB per BAS · '+only:'Rekap PB per BAS',px,17);
   g.fillStyle='#64748b';g.font='10px '+F;g.fillText('PB SAY BREAD · '+new Date().toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})+' · '+list.length+' BAS',px,35);
   const ox=px+(Wmin-W)/2;
   const badge=(txt,ok,x,y,w)=>{
@@ -2359,8 +2363,9 @@ function rekapCanvas(){
   return c;
 }
 const jpgName=()=>fname('jpg').replace('PB_Say_Bread_','Rekap_BAS_');
-function rekapBlob(){return new Promise(res=>{const c=rekapCanvas();if(!c)return res(null);c.toBlob(res,'image/jpeg',0.95)})}
+function rekapBlob(only){return new Promise(res=>{const c=rekapCanvas(only);if(!c)return res(null);c.toBlob(res,'image/jpeg',0.95)})}
 $('#r_jpg').onclick=async()=>{const b=await rekapBlob();if(b)save(b,jpgName())};
+$('#r_out').addEventListener('click',async e=>{const x=e.target.closest('.bdl');if(!x)return;const c=x.dataset.cab,b=await rekapBlob(c);if(b)save(b,jpgName().replace('Rekap_BAS_','Rekap_BAS_'+String(c).replace(/[^A-Za-z0-9_-]+/g,'')+'_'));else toast('Tidak ada data untuk cabang '+c,true)});
 </script>
 <script>
 window.__blk=19;
@@ -2857,9 +2862,19 @@ function chartItems(P){
   const leg='<div class="hleg">'+P.cabs.map((c,i)=>`<span><i style="background:${PALD[i%PALD.length]}"></i>${esc(c.nama)}</span>`).join('')+'</div>';
   return leg+top.map((it,r)=>`<div class="hrow"><span class="hl" title="${esc(it.ds)}">${esc(it.ds)}</span><div class="hb" style="width:${(it.t*100/mx).toFixed(1)}%">${it.v.map((v,j)=>v>0?`<i style="width:${(v*100/it.t).toFixed(2)}%;background:${PALD[j%PALD.length]};animation-delay:${(r*.06+j*.03).toFixed(2)}s" title="${esc(P.cabs[j].nama)}: ${f0(v)}"></i>`:'').join('')}</div><span class="hv">${f0(it.t)}</span></div>`).join('');
 }
+let PLUMAP=null;
+const normD=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+/* PLU yang kosong di data rekap diisi dari master item Stock DCF (cocok nama item); hanya terbaca oleh administrator */
+function pluFill(P){
+  if(!P||!P.items)return;
+  if(PLUMAP===null){PLUMAP={};
+    if(window.PBAPI&&PBAPI.sb)PBAPI.sb.from('stokdcf_item').select('plu_dc,deskripsi').then(r=>{if(r&&!r.error&&r.data){r.data.forEach(o=>{if(o.plu_dc)PLUMAP[normD(o.deskripsi)]=String(o.plu_dc).trim()});if(VIEW==='cab'&&PVD)renderPivot()}}).catch(()=>{});
+  }
+  P.items.forEach(it=>{if(!String(it.plu||'').trim()){const k=PLUMAP[normD(it.ds)];if(k)it.plu=k}});
+}
 function renderPivot(){
   const R=PVD;if(!R)return;
-  const P=R[PVW];
+  const P=R[PVW];pluFill(P);
   document.querySelectorAll('#pv_seg button').forEach(b=>b.classList.toggle('on',b.dataset.w===PVW));
   $('#pv_sub').textContent=(PVW==='next'?'Minggu depan · kirim ':'Minggu berjalan · kirim ')+(PVW==='next'?R.nextLbl:R.curLbl)+' · diperbarui '+R.updated;
   if(!P||!P.items.length){

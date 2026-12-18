@@ -397,3 +397,57 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
   #side #sinfo #wk a,#side #sinfo #upd a{margin-left:4px}
   #side #sinfo #upd b{color:#e0e4ff}
 }
+
+/* ===== Menu pengguna (atas sidebar) + panel status lebih ringkas ===== */
+#usr{display:none!important}
+#side .umenu{position:relative;padding:0 10px 4px;flex:none;z-index:6}
+#side .ubtn{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#fff;font:inherit;cursor:pointer;text-align:left;transition:background .15s,border-color .15s}
+#side .ubtn:hover,#side .ubtn[aria-expanded="true"]{background:rgba(255,255,255,.13);border-color:rgba(165,180,252,.45)}
+.uav{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(135deg,#f59e0b,#f97316);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.unm{min-width:0;flex:1;display:block}
+.unm b{display:block;font-size:12.5px;font-weight:700;color:#fff;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.unm small{display:block;font-size:10.5px;color:#fcd9a0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side .uch{width:14px;height:14px;margin:0;color:#aab1e6!important;transition:transform .2s var(--ease)}
+#side .ubtn[aria-expanded="true"] .uch{transform:rotate(180deg)}
+.upop{display:none;position:absolute;left:10px;right:10px;top:calc(100% + 2px);background:#fff;border-radius:14px;padding:8px;box-shadow:0 20px 50px rgba(5,8,40,.45);color:var(--ink)}
+.upop.on{display:block;animation:vin .2s var(--ease) both}
+.upop .uhd{padding:8px 10px 10px;border-bottom:1px solid var(--ln);margin-bottom:6px}
+.upop .uhd b{display:block;font-size:13px;font-weight:800;text-transform:uppercase;color:var(--ink)}
+.upop .uhd span{display:block;font-size:11.5px;color:var(--mu);margin-top:2px;line-height:1.4}
+.upop button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:9px 10px;border-radius:9px;font:inherit;font-weight:600;font-size:13px;color:var(--ink2);cursor:pointer;transition:background .15s}
+.upop button .ic{width:16px;height:16px;margin:0;color:var(--mu)!important}
+.upop button:hover{background:var(--pris);color:var(--prid)}
+.upop button.dng{color:#dc2626}.upop button.dng .ic{color:#dc2626!important}.upop button.dng:hover{background:#fee2e2;color:#b91c1c}
+#side #sinfo{gap:5px;padding:8px}
+#side #sinfo #wk,#side #sinfo #upd{font-size:11px;padding:6px 8px 6px 28px}
+#side #sinfo #wk>.ic,#side #sinfo #upd>.ic{left:8px;top:7px;width:13px;height:13px}
+#side #sinfo .sbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:2px}
+#side #sinfo .sbtns>*{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:auto!important;min-height:54px;padding:6px 2px!important;border-radius:10px;font-size:10px!important;font-weight:600;line-height:1.15;text-align:center;
+  background:rgba(255,255,255,.07)!important;color:#c9ceef!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:none!important;white-space:normal;cursor:pointer}
+#side #sinfo .sbtns>[style*="display:none"]{display:none!important}
+#side #sinfo .sbtns>*:hover{background:rgba(129,140,248,.22)!important;transform:translateY(-1px)}
+#side #sinfo .sbtns .ic{width:17px;height:17px;color:#c7d2fe!important}
+#side #sinfo .sbtns a{color:inherit!important;font-weight:600;text-decoration:none!important}
+#side #sinfo .sbtns #mst_dl{background:linear-gradient(135deg,#4f46e5,#7c83ff)!important;color:#fff!important;border:0!important}
+#side #sinfo .sbtns #mst_dl .ic{color:#fff!important}
+#side #sinfo .sbtns #lo{display:none!important}
+.bh .bdl{margin-left:4px;width:26px;height:26px;padding:0!important;display:inline-grid!important;place-items:center;border-radius:8px;flex:none}
+.bh .bdl .ic{width:14px!important;height:14px!important;margin:0!important}
+/* modal ganti password */
+#ovPw .card{max-width:380px}
+#ovPw h3{margin:0 0 4px}
+#ovPw .pe{color:#b42318;font-size:12px;min-height:18px;margin:6px 0 0}
+@media(max-width:860px){
+  #side .umenu{display:none}
+  #topbar>.umenu{position:relative;padding:0;order:2;margin-left:auto;flex:none}
+  #topbar .tl{order:1;flex:1;min-width:0}
+  #topbar #sinfo{order:3}
+  #topbar .ubtn{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 5px;border-radius:99px;border:1px solid var(--ln);background:#fff;font:inherit;cursor:pointer}
+  #topbar .unm b{color:var(--ink);max-width:92px;font-size:11.5px}#topbar .unm small{color:var(--mu)}
+  #topbar .uav{width:28px;height:28px}
+  #topbar .upop{left:auto;right:0;top:calc(100% + 6px);width:250px;border:1px solid var(--ln)}
+  #topbar #sinfo .sbtns{display:contents}
+  #topbar #sinfo .sbtns>*{display:inline-flex!important;flex:none}
+  #topbar #sinfo .sbtns #lo{display:none!important}
+}
+#topbar .unm{text-align:left}

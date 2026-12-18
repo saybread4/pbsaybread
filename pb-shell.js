@@ -108,21 +108,81 @@
     };
   }
 
-  /* panel status/aksi: di sidebar saat layar lebar, di bar atas saat HP */
+  /* panel status/aksi + menu pengguna: di sidebar saat layar lebar, di bar atas saat HP */
   function placeInfo() {
-    const i = Q('#sinfo'); if (!i) return;
-    const host = matchMedia('(max-width:860px)').matches ? Q('#topbar') : Q('#side .sinfo-slot');
-    if (host && i.parentNode !== host) host.appendChild(i);
+    const mob = matchMedia('(max-width:860px)').matches;
+    const i = Q('#sinfo'), u = Q('#umenu');
+    const hi = mob ? Q('#topbar') : Q('#side .sinfo-slot');
+    if (i && hi && i.parentNode !== hi) hi.appendChild(i);
+    if (u) {
+      if (mob) { const t = Q('#topbar'); if (t && u.parentNode !== t) t.insertBefore(u, Q('#sinfo', t)); }
+      else { const s = Q('#side'); if (s && u.parentNode !== s) s.insertBefore(u, Q('.sband', s)); }
+    }
+  }
+
+  /* ---------- menu pengguna ---------- */
+  function userMenu() {
+    const d = gD(), u = d && d.user, b = Q('#ubtn'); if (!b) return;
+    const m = Q('#umenu'); if (m) m.style.display = u ? '' : 'none';
+    if (!u) return;
+    const nm = u.name || '-';
+    Q('#unm').textContent = nm; Q('#upn').textContent = nm;
+    Q('#uav').textContent = nm.trim().charAt(0).toUpperCase() || '?';
+    Q('#urole').textContent = u.admin ? 'Administrator' : 'Pengguna';
+    Q('#upr').textContent = (u.admin ? 'Administrator' : 'Pengguna') + ' · ' + (u.admin ? 'Semua cabang' : ((u.cabs || []).join(', ') || '-'));
+  }
+  function closeUM() { const p = Q('#upop'), b = Q('#ubtn'); if (p) p.classList.remove('on'); if (b) b.setAttribute('aria-expanded', 'false'); }
+  function bindUserMenu() {
+    const b = Q('#ubtn'); if (!b) return;
+    b.onclick = e => { e.stopPropagation(); const p = Q('#upop'), on = !p.classList.contains('on'); closeUM(); if (on) { p.classList.add('on'); b.setAttribute('aria-expanded', 'true'); } };
+    document.addEventListener('click', e => { if (!e.target.closest('#umenu')) closeUM(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeUM(); closePw(); } });
+    Q('#upo').onclick = () => { closeUM(); const l = Q('#lo'); if (l) l.click(); };
+    Q('#upw').onclick = () => { closeUM(); openPw(); };
+  }
+
+  /* ---------- ganti password ---------- */
+  function closePw() { const o = Q('#ovPw'); if (o) o.classList.remove('show'); }
+  function openPw() {
+    let o = Q('#ovPw');
+    if (!o) {
+      o = document.createElement('div'); o.className = 'ov'; o.id = 'ovPw';
+      o.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-labelledby="pwT"><h3 id="pwT">Ganti password</h3><div class="note" style="padding:0 0 4px">Gunakan minimal 6 karakter. Anda tetap login di perangkat ini.</div>'
+        + '<label for="pwN">Password baru</label><input class="in" id="pwN" type="password" autocomplete="new-password">'
+        + '<label for="pwR">Ulangi password baru</label><input class="in" id="pwR" type="password" autocomplete="new-password">'
+        + '<div class="pe" id="pwE" role="alert"></div>'
+        + '<div class="bar" style="justify-content:flex-end"><button type="button" class="b s" id="pwX">Batal</button><button type="button" class="b p" id="pwS">Simpan</button></div></div>';
+      document.body.appendChild(o);
+      o.addEventListener('click', e => { if (e.target === o) closePw(); });
+      Q('#pwX').onclick = closePw;
+      const go = async () => {
+        const a = Q('#pwN').value, r = Q('#pwR').value, er = Q('#pwE'), sv = Q('#pwS'); er.textContent = '';
+        if (a.length < 6) { er.textContent = 'Password minimal 6 karakter.'; return; }
+        if (a !== r) { er.textContent = 'Pengulangan password tidak sama.'; return; }
+        const sb = window.PBAPI && window.PBAPI.sb; if (!sb) { er.textContent = 'Koneksi belum siap, coba lagi.'; return; }
+        sv.disabled = true; sv.textContent = 'Menyimpan…';
+        try {
+          const x = await sb.auth.updateUser({ password: a });
+          if (x.error) throw new Error(x.error.message);
+          closePw(); try { toast('Password berhasil diganti'); } catch (e) { /* abaikan */ }
+        } catch (e) { er.textContent = 'Gagal: ' + (e.message || e); }
+        sv.disabled = false; sv.textContent = 'Simpan';
+      };
+      Q('#pwS').onclick = go;
+      o.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    }
+    Q('#pwN').value = ''; Q('#pwR').value = ''; Q('#pwE').textContent = '';
+    o.classList.add('show'); setTimeout(() => Q('#pwN').focus(), 50);
   }
   function start() {
-    placeInfo(); matchMedia('(max-width:860px)').addEventListener('change', placeInfo);
+    placeInfo(); bindUserMenu(); userMenu(); matchMedia('(max-width:860px)').addEventListener('change', placeInfo);
     applyPref();
     labels(); watch(); setTitle('lap');
     // applyView dibuat oleh skrip inline di index.html; modul lain membungkusnya juga, jadi bungkus paling akhir
     let n = 0;
     const iv = setInterval(() => { wrapApplyView(); labels(); if (window.__shellWrapped || ++n > 50) clearInterval(iv); }, 120);
     // tombol Setting tampil bila sudah login
-    setInterval(() => { const d = gD(), b = Q('#nbS'); if (b) b.style.display = (d && d.user) ? '' : 'none'; labels(); }, 1200);
+    setInterval(() => { const d = gD(), b = Q('#nbS'); if (b) b.style.display = (d && d.user) ? '' : 'none'; userMenu(); labels(); }, 1200);
   }
   window.PBFX = { setPref, readPref, applyPref, countUp, hello, TITLES };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
