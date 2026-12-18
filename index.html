@@ -3103,15 +3103,25 @@ function simBuild(R,o){
   if(!X&&!o.web){PD='1px 4px';PH='2px 4px'}   /* JPG: tabel PB PER ZONA rapat mengikuti tulisan */
   const TEAL='#0f766e',TEALC='#ccfbf1',GAP='<td style="border:0;background-color:#ffffff;width:14px;padding:0">&#160;</td>';
   let prev='',zr='',gn=0,gp=0,gnp=0;
-  R.zones.forEach((z,ri)=>{
-    const dl=!!z.del,mvd=!!z.mv;
-    if(!dl){gn+=z.n;gp+=z.pb;gnp+=z.np}
-    const first=z.jd!==prev;prev=z.jd;const zb=dl?'#ef4444':mvd?'#fde6d6':(ri%2?ZEB:'#ffffff');
-    const ln=(first&&ri>0?'border-top:2px solid #3730a3;':'')+(dl?'color:#ffffff;':'');
-    const bg2=dl?'#ef4444':TEALC;
-    zr+=`<tr>${td(esc(z.nama),F2,zb,ln,'left')}${td(esc(dLong(z.jd)),F2,zb,ln+'font-weight:bold;','left')}${td('<b>'+esc(z.zn)+'</b>',F2,zb,ln,'center')}${td(N(z.n),F2,zb,ln)}${(!dl&&!mvd&&z.pb>300)?td(N(z.pb),F2,'#fecaca',ln+'font-weight:bold;color:#991b1b;'):td(N(z.pb),F2,zb,ln+'font-weight:bold;')}${td(N(z.np),F2,zb,ln)}${td(N(Math.round(z.avg)),F2,zb,ln)}${td(esc(z.jarak||''),F2,bg2,ln+(dl?'':'color:#134e4a;')+'border-left:3px solid #0f766e;','center')}${td(esc(z.area||''),F2,bg2,ln+(dl?'':'color:#134e4a;'),'left')}${td(esc(z.ket||''),F2,'#ffffff',(first&&ri>0?'border-top:2px solid #3730a3;':'')+(dl?'color:#b91c1c;font-weight:bold;':'color:#b45309;font-weight:bold;'),'left')}</tr>`;
+  /* zona dihapus tidak ditampilkan; tanggal yang semua zonanya dihapus = satu baris LIBUR */
+  const ZL=R.zones.filter(z=>!z.del),liveD={};ZL.forEach(z=>{liveD[z.jd]=1});
+  R.zones.forEach(z=>{if(z.del&&!liveD[z.jd]){liveD[z.jd]=1;ZL.push({libur:1,jd:z.jd})}});
+  ZL.sort((x,y)=>x.jd<y.jd?-1:x.jd>y.jd?1:(x.libur?1:0)-(y.libur?1:0));
+  ZL.forEach((z,ri)=>{
+    const first=z.jd!==prev;prev=z.jd;
+    if(z.libur){
+      const ln=(first&&ri>0?'border-top:2px solid #3730a3;':'')+'color:#ffffff;';
+      zr+=`<tr>${td('',F2,'#ef4444',ln,'left')}${td(esc(dLong(z.jd)),F2,'#ef4444',ln+'font-weight:bold;','left')}${td('LIBUR',F2,'#ef4444',ln+'font-weight:bold;','center').replace('<td ','<td colspan="7" ')}</tr>`;
+      return;
+    }
+    const mvd=!!z.mv;
+    gn+=z.n;gp+=z.pb;gnp+=z.np;
+    const zb=mvd?'#fde6d6':(ri%2?ZEB:'#ffffff');
+    const ln=(first&&ri>0?'border-top:2px solid #3730a3;':'');
+    const bg2=TEALC;
+    zr+=`<tr>${td(esc(z.nama),F2,zb,ln,'left')}${td(esc(dLong(z.jd)),F2,zb,ln+'font-weight:bold;','left')}${td('<b>'+esc(z.zn)+'</b>',F2,zb,ln,'center')}${td(N(z.n),F2,zb,ln)}${(!mvd&&z.pb>300)?td(N(z.pb),F2,'#fecaca',ln+'font-weight:bold;color:#991b1b;'):td(N(z.pb),F2,zb,ln+'font-weight:bold;')}${td(N(z.np),F2,zb,ln)}${td(N(Math.round(z.avg)),F2,zb,ln)}${td(esc(z.jarak||''),F2,bg2,ln+'color:#134e4a;border-left:3px solid #0f766e;','center')}${td(esc(z.area||''),F2,bg2,ln+'color:#134e4a;','left')}</tr>`;
   });
-  const t2=`<table cellspacing="0" cellpadding="0" style="border-collapse:collapse${o.web?';width:100%':';width:auto'}"><thead><tr>${th('CABANG',IND,'#ffffff',F2)}${th('TANGGAL KIRIM',IND,'#ffffff',F2)}${th('ZONA',IND,'#ffffff',F2)}${th('JML TOKO<br/>PER ZONA',IND,'#ffffff',F2)}${th('PB<br/>(IN CTN)',IND,'#ffffff',F2)}${th('JML TOKO<br/>YANG PB',IND,'#ffffff',F2)}${th('AVG<br/>PB/TOKO',IND,'#ffffff',F2)}${th('JARAK<br/>GROUP',TEAL,'#ffffff',F2)}${th('AREA KIRIM',TEAL,'#ffffff',F2)}${th('KET',TEAL,'#ffffff',F2)}</tr></thead><tbody>${zr}</tbody><tfoot><tr>${td('TOTAL',F2,TOT,'font-weight:bold;','center').replace('<td ','<td colspan="3" ')}${td(N(gn),F2,TOT,'font-weight:bold;')}${td(N(gp),F2,TOT,'font-weight:bold;')}${td(N(gnp),F2,TOT,'font-weight:bold;')}${td(gnp?N(Math.round(gp/gnp)):'0',F2,TOT,'font-weight:bold;')}</tr></tfoot></table>`;
+  const t2=`<table cellspacing="0" cellpadding="0" style="border-collapse:collapse${o.web?';width:100%':';width:auto'}"><thead><tr>${th('CABANG',IND,'#ffffff',F2)}${th('TANGGAL KIRIM',IND,'#ffffff',F2)}${th('ZONA',IND,'#ffffff',F2)}${th('JML TOKO<br/>PER ZONA',IND,'#ffffff',F2)}${th('PB<br/>(IN CTN)',IND,'#ffffff',F2)}${th('JML TOKO<br/>YANG PB',IND,'#ffffff',F2)}${th('AVG<br/>PB/TOKO',IND,'#ffffff',F2)}${th('JARAK<br/>GROUP',TEAL,'#ffffff',F2)}${th('AREA KIRIM',TEAL,'#ffffff',F2)}</tr></thead><tbody>${zr}</tbody><tfoot><tr>${td('TOTAL',F2,TOT,'font-weight:bold;','center').replace('<td ','<td colspan="3" ')}${td(N(gn),F2,TOT,'font-weight:bold;')}${td(N(gp),F2,TOT,'font-weight:bold;')}${td(N(gnp),F2,TOT,'font-weight:bold;')}${td(gnp?N(Math.round(gp/gnp)):'0',F2,TOT,'font-weight:bold;')}</tr></tfoot></table>`;
   const ttl=t=>`<div style="${FF}font-weight:bold;font-size:13px;color:#3730a3;text-align:left;padding:12px 0 4px">${t}</div>`;
   return {t1:t1,t2:ttl('PB PER ZONA')+t2};
 }

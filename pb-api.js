@@ -264,26 +264,38 @@
     put(ws, r, last, ob.items.reduce((a, i) => a + i.tot, 0), TOT);
     // PB PER ZONA
     r += 2; put(ws, r, 1, 'PB PER ZONA', { sz: 13, b: true, fc: 'FF3730A3' }); r++;
-    const zh = ['CABANG', 'TANGGAL KIRIM', 'ZONA', 'JML TOKO\nPER ZONA', 'PB\n(IN CTN)', 'JML TOKO\nYANG PB', 'AVG\nPB/TOKO', 'JARAK\nGROUP', 'AREA KIRIM', 'KET'];
+    const zh = ['CABANG', 'TANGGAL KIRIM', 'ZONA', 'JML TOKO\nPER ZONA', 'PB\n(IN CTN)', 'JML TOKO\nYANG PB', 'AVG\nPB/TOKO', 'JARAK\nGROUP', 'AREA KIRIM'];
     zh.forEach((t, i) => put(ws, r, i + 1, t, Object.assign({}, H, i >= 7 ? { bg: 'FF0F766E' } : {})));
     ws.getRow(r).height = 24; r++;
     let prev = '', gn = 0, gp = 0, gnp = 0;
-    (ob.zones || []).forEach((z, ri) => {
-      if (!z.del) { gn += z.n; gp += z.pb; gnp += z.np; }
-      const first = z.jd !== prev; prev = z.jd; const zb = z.del ? 'FFEF4444' : z.mv ? 'FFFDE6D6' : (ri % 2 ? 'FFF7F8FD' : 'FFFFFFFF');
+    // zona dihapus tidak ditampilkan; tanggal yang semua zonanya dihapus = satu baris LIBUR
+    const zAll = ob.zones || [], zl = zAll.filter(z => !z.del), liveD = {};
+    zl.forEach(z => { liveD[z.jd] = 1; });
+    zAll.forEach(z => { if (z.del && !liveD[z.jd]) { liveD[z.jd] = 1; zl.push({ libur: true, jd: z.jd }); } });
+    zl.sort((x, y) => (x.jd < y.jd ? -1 : x.jd > y.jd ? 1 : (x.libur ? 1 : 0) - (y.libur ? 1 : 0)));
+    zl.forEach((z, ri) => {
+      const first = z.jd !== prev; prev = z.jd;
       const bdx = boxB(BD); if (first && ri > 0) bdx.top = bside('FF3730A3', 'medium');
-      const o = (e) => Object.assign({ bg: zb, bd: BD, bdx: bdx }, z.del ? { fc: 'FFFFFFFF' } : {}, e);
+      if (z.libur) {
+        const o = (e) => Object.assign({ bg: 'FFEF4444', fc: 'FFFFFFFF', bd: BD, bdx: bdx }, e);
+        put(ws, r, 1, '', o());
+        put(ws, r, 2, z.jd ? isoDate(z.jd) : '', o({ b: true, nf: 'dddd, dd mmmm yyyy' }));
+        putM(ws, r, 3, r, 9, 'LIBUR', o({ b: true, h: 'center' }));
+        r++; return;
+      }
+      gn += z.n; gp += z.pb; gnp += z.np;
+      const zb = z.mv ? 'FFFDE6D6' : (ri % 2 ? 'FFF7F8FD' : 'FFFFFFFF');
+      const o = (e) => Object.assign({ bg: zb, bd: BD, bdx: bdx }, e);
       put(ws, r, 1, z.nama, o());
       put(ws, r, 2, z.jd ? isoDate(z.jd) : '', o({ b: true, nf: 'dddd, dd mmmm yyyy' }));
       put(ws, r, 3, z.zn, o({ b: true, h: 'center' }));
       put(ws, r, 4, z.n, o({ h: 'right', nf: NF0 }));
-      put(ws, r, 5, z.pb, (!z.del && !z.mv && z.pb > 300) ? o({ b: true, bg: 'FFFECACA', fc: 'FF991B1B', h: 'right', nf: NF0 }) : o({ b: true, h: 'right', nf: NF0 }));
+      put(ws, r, 5, z.pb, (!z.mv && z.pb > 300) ? o({ b: true, bg: 'FFFECACA', fc: 'FF991B1B', h: 'right', nf: NF0 }) : o({ b: true, h: 'right', nf: NF0 }));
       put(ws, r, 6, z.np, o({ h: 'right', nf: NF0 }));
       put(ws, r, 7, Math.round(z.avg), o({ h: 'right', nf: NF0 }));
       const bj = Object.assign({}, bdx, { left: bside('FF0F766E', 'medium') });
-      put(ws, r, 8, z.jarak || '', { bg: z.del ? 'FFEF4444' : 'FFCCFBF1', fc: z.del ? 'FFFFFFFF' : 'FF134E4A', h: 'center', bd: BD, bdx: bj });
-      put(ws, r, 9, z.area || '', { bg: z.del ? 'FFEF4444' : 'FFCCFBF1', fc: z.del ? 'FFFFFFFF' : 'FF134E4A', bd: BD, bdx: bdx });
-      put(ws, r, 10, z.ket || '', { bg: 'FFFFFFFF', fc: z.del ? 'FFB91C1C' : 'FFB45309', b: true, bd: BD, bdx: bdx });
+      put(ws, r, 8, z.jarak || '', { bg: 'FFCCFBF1', fc: 'FF134E4A', h: 'center', bd: BD, bdx: bj });
+      put(ws, r, 9, z.area || '', { bg: 'FFCCFBF1', fc: 'FF134E4A', bd: BD, bdx: bdx });
       r++;
     });
     putM(ws, r, 1, r, 3, 'TOTAL', Object.assign({}, TOT, { h: 'center', nf: null }));
