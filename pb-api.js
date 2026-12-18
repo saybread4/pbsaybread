@@ -264,25 +264,26 @@
     put(ws, r, last, ob.items.reduce((a, i) => a + i.tot, 0), TOT);
     // PB PER ZONA
     r += 2; put(ws, r, 1, 'PB PER ZONA', { sz: 13, b: true, fc: 'FF3730A3' }); r++;
-    const zh = ['CABANG', 'TANGGAL KIRIM', 'ZONA', 'JML TOKO\nPER ZONA', 'PB\n(IN CTN)', 'JML TOKO\nYANG PB', 'AVG\nPB/TOKO', 'JARAK\nGROUP', 'AREA KIRIM'];
+    const zh = ['CABANG', 'TANGGAL KIRIM', 'ZONA', 'JML TOKO\nPER ZONA', 'PB\n(IN CTN)', 'JML TOKO\nYANG PB', 'AVG\nPB/TOKO', 'JARAK\nGROUP', 'AREA KIRIM', 'KET'];
     zh.forEach((t, i) => put(ws, r, i + 1, t, Object.assign({}, H, i >= 7 ? { bg: 'FF0F766E' } : {})));
     ws.getRow(r).height = 24; r++;
     let prev = '', gn = 0, gp = 0, gnp = 0;
     (ob.zones || []).forEach((z, ri) => {
-      gn += z.n; gp += z.pb; gnp += z.np;
-      const first = z.jd !== prev; prev = z.jd; const zb = ri % 2 ? 'FFF7F8FD' : 'FFFFFFFF';
+      if (!z.del) { gn += z.n; gp += z.pb; gnp += z.np; }
+      const first = z.jd !== prev; prev = z.jd; const zb = z.del ? 'FFEF4444' : z.mv ? 'FFFDE6D6' : (ri % 2 ? 'FFF7F8FD' : 'FFFFFFFF');
       const bdx = boxB(BD); if (first && ri > 0) bdx.top = bside('FF3730A3', 'medium');
-      const o = (e) => Object.assign({ bg: zb, bd: BD, bdx: bdx }, e);
+      const o = (e) => Object.assign({ bg: zb, bd: BD, bdx: bdx }, z.del ? { fc: 'FFFFFFFF' } : {}, e);
       put(ws, r, 1, z.nama, o());
       put(ws, r, 2, z.jd ? isoDate(z.jd) : '', o({ b: true, nf: 'dddd, dd mmmm yyyy' }));
       put(ws, r, 3, z.zn, o({ b: true, h: 'center' }));
       put(ws, r, 4, z.n, o({ h: 'right', nf: NF0 }));
-      put(ws, r, 5, z.pb, z.pb > 300 ? o({ b: true, bg: 'FFFECACA', fc: 'FF991B1B', h: 'right', nf: NF0 }) : o({ b: true, h: 'right', nf: NF0 }));
+      put(ws, r, 5, z.pb, (!z.del && !z.mv && z.pb > 300) ? o({ b: true, bg: 'FFFECACA', fc: 'FF991B1B', h: 'right', nf: NF0 }) : o({ b: true, h: 'right', nf: NF0 }));
       put(ws, r, 6, z.np, o({ h: 'right', nf: NF0 }));
       put(ws, r, 7, Math.round(z.avg), o({ h: 'right', nf: NF0 }));
       const bj = Object.assign({}, bdx, { left: bside('FF0F766E', 'medium') });
-      put(ws, r, 8, z.jarak || '', { bg: 'FFCCFBF1', fc: 'FF134E4A', h: 'center', bd: BD, bdx: bj });
-      put(ws, r, 9, z.area || '', { bg: 'FFCCFBF1', fc: 'FF134E4A', bd: BD, bdx: bdx });
+      put(ws, r, 8, z.jarak || '', { bg: z.del ? 'FFEF4444' : 'FFCCFBF1', fc: z.del ? 'FFFFFFFF' : 'FF134E4A', h: 'center', bd: BD, bdx: bj });
+      put(ws, r, 9, z.area || '', { bg: z.del ? 'FFEF4444' : 'FFCCFBF1', fc: z.del ? 'FFFFFFFF' : 'FF134E4A', bd: BD, bdx: bdx });
+      put(ws, r, 10, z.ket || '', { bg: 'FFFFFFFF', fc: z.del ? 'FFB91C1C' : 'FFB45309', b: true, bd: BD, bdx: bdx });
       r++;
     });
     putM(ws, r, 1, r, 3, 'TOTAL', Object.assign({}, TOT, { h: 'center', nf: null }));
@@ -426,7 +427,7 @@
       if (!zset[zk] && !A.zset[zk] && (t[1] > 0 || t[2] > 0)) un.push(t);
     });
     un.sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'id', { numeric: true }));
-    return applyAtur({ today: today, updated: live.updated, sel: live.sel, days: days, pbs: A.pbs, zst: live.zst, zpbd: live.zpbd, unsched: un }, atur);
+    return applyDb({ today: today, updated: live.updated, sel: live.sel, days: days, pbs: A.pbs, zst: live.zst, zpbd: live.zpbd, unsched: un }, live);
   }
 
   // ---------- Atur jadwal dari halaman Jadwal Kirim: tanggal libur + geser zona ke hari lain ----------
@@ -476,6 +477,13 @@
       while (out.length && !out[out.length - 1]) out.pop();
       return { d: d, c: out };
     });
+    return res;
+  }
+
+  // Perubahan jadwal (geser, hapus, libur, keterangan) sekarang dihitung di database (migrasi-jadwal.sql) dan sudah ada di data langsung.
+  function applyDb(res, live) {
+    res.atur = { v: Date.now() }; res.libur = Object.assign({}, live.libur || {}); res.moved = {}; res.orphans = []; res.hapus = live.hapus || [];
+    Object.keys(live.ovr || {}).forEach(k => { const o = live.ovr[k]; if (o && o.from && o.from !== k.split('|')[0]) res.moved[k] = { from: o.from, ket: o.ket || '' }; });
     return res;
   }
 
@@ -568,8 +576,8 @@
     },
     async getJadwal(token, force) {
       if (force) { try { await rpc('snap_jadwal', { p_force: true }); } catch (e) { /* hanya admin yang mengarsipkan */ } }
-      const r = await Promise.all([rpc('jadwal_live'), rpc('arsip_read'), readAtur()]);
-      return mergeJadwal(r[0], r[1], todayJkt(), r[2]);
+      const r = await Promise.all([rpc('jadwal_live'), rpc('arsip_read')]);
+      return mergeJadwal(r[0], r[1], todayJkt(), null);
     },
     async getPivotCab(token, force) {
       const r = await snap('pivot', !!force, () => rpc('get_pivot_cab', { p_force: !!force }));
@@ -582,7 +590,7 @@
     async exportMaster() {
       const d = await rpc('export_master'), today = todayJkt();
       let jw = null, who = 'Administrator \u00b7 SEMUA CAB';
-      try { const r = await Promise.all([rpc('jadwal_live'), rpc('arsip_read'), readAtur()]); jw = mergeJadwal(r[0], r[1], today, r[2]); } catch (e) { jw = null; }   // sheet JADWAL dilewati bila gagal dimuat
+      try { const r = await Promise.all([rpc('jadwal_live'), rpc('arsip_read')]); jw = mergeJadwal(r[0], r[1], today, null); } catch (e) { jw = null; }   // sheet JADWAL dilewati bila gagal dimuat
       try { const u = await me(); who = u.name + ' \u00b7 ' + (u.admin ? 'SEMUA CAB' : u.cabs.join(', ')); } catch (e) { /* pakai teks bawaan */ }
       try { if (d.stock && d.stock.items && window.stkUseEst) await window.stkUseEst(d.stock, false); } catch (e) { /* tetap pakai stok bawaan */ }   // stok = Est. STOCK Stock DCF
       try { if (d.outbound && d.outbound.items && window.simUseEst) await window.simUseEst(d.outbound, 'next', false); } catch (e) { /* tetap pakai stok bawaan */ }   // STOCK AKHIR simulasi = Est. STOCK

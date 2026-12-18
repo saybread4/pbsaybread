@@ -11,6 +11,7 @@
 <script defer src="pb-admin-data.js"></script>
 <script defer src="pb-stokdcf.js"></script>
 <script defer src="pb-potakaki.js"></script>
+<script defer src="pb-jadwal.js"></script>
 <script defer src="pb-setting.js"></script>
 <script defer src="pb-shell.js"></script>
 <base target="_top">
@@ -1076,7 +1077,7 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
         <div class="jdl"><button class="b p" id="j_dl" title="Unduh jadwal minggu ini + minggu depan"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>Download<svg class="ic r" aria-hidden="true"><use href="#i-chev"/></svg></button>
           <div class="jdm"><a id="j_xls"><svg class="ic" aria-hidden="true"><use href="#i-sheet"/></svg>Excel (.xls)</a><a id="j_jpg"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg>JPG</a></div></div>
         <button class="b s" id="j_adm" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Atur Jadwal</button>
-        <button class="b s" id="j_mode" style="display:none" title="Geser zona ke hari lain / tandai tanggal merah (libur)"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg>Geser / Libur</button>
+        <button class="b s" id="j_mode" style="display:none!important" title="(dipindah ke Setting > Jadwal & Zona)"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg>Geser / Libur</button>
         <button class="b s" id="j_rl"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Muat ulang</button>
       </div>
       <div class="bar">
@@ -1626,7 +1627,8 @@ function renderJadwal(){
   const modeBar=JMODE?`<div class="card jmode"><b>Mode atur jadwal.</b> Klik <b>zona</b> (atau seret ke hari lain) untuk memindahkannya, klik <b>tanggal</b> di judul kolom untuk menandai libur. Perubahan langsung tersimpan untuk semua pengguna.<button class="b s" id="j_mode_x">Selesai</button></div>`:'';
   const lz=[];W.forEach(w=>w.days.forEach(x=>{if(jLib(J,x.d)){const zs=x.cs.filter(Boolean);if(zs.length)lz.push(jMid(x.d)+(J.libur[x.d]?' ('+esc(J.libur[x.d])+')':'')+': '+zs.map(c=>esc(c.z)).join(', '))}}));
   const lzc=lz.length?`<div class="card" style="margin-top:8px;background:#fee2e2;border-color:#f87171;padding:6px 10px"><b>${ic('warn')}Zona masih terjadwal di hari libur</b><div class="note" style="padding:3px 0 0">${lz.join(' · ')}${JMODE?'':' — admin perlu memindahkannya'}</div></div>`:'';
-  $('#j_out').innerHTML=modeBar+tiles+lzc+block(a)+block(b)+uns;
+  const hp=(J.hapus||[]).length?`<div class="card" style="margin-top:8px;background:#fee2e2;border-color:#f87171;padding:6px 10px"><b>${ic('warn')}Zona dihapus dari jadwal</b><div class="note" style="padding:3px 0 0">${J.hapus.map(h=>esc(h.z)+' ('+jMid(h.asal)+(h.ket?' · '+esc(h.ket):'')+')').join(' · ')}</div></div>`:'';
+  $('#j_out').innerHTML=modeBar+tiles+lzc+hp+block(a)+block(b)+uns;
   $('#j_cnt').textContent='Diperbarui: '+J.updated;
   $('#j_hit').textContent=filt?hits+' zona cocok':'';
 }
@@ -1810,7 +1812,7 @@ function init(d,keep,lazy){
   showApp(D.user);
   updWk();
   updWeb();applyAccess();updNoBas();
-  {const ad=!!(D.user&&D.user.admin);$('#m_items').style.display=ad?'':'none';$('#j_adm').style.display=ad?'':'none';$('#j_mode').style.display=ad?'':'none';$('#j_seg').style.display=ad?'':'none';if(!ad)jTab('jd')}
+  {const ad=!!(D.user&&D.user.admin);$('#m_items').style.display=ad?'':'none';$('#j_adm').style.display=ad?'':'none';$('#j_seg').style.display=ad?'':'none';if(!ad)jTab('jd')}
   if(!$('#filters').children.length)buildFilters();
   {const cf=document.querySelector('.field[data-k=cab]');if(cf)cf.style.display=INFO_ADM()?'':'none'}   /* filter CABANG hanya untuk administrator */
   KEYS.forEach(k=>SEL[k]=new Set());
@@ -2682,7 +2684,7 @@ function renderSched(){
   const n=Object.keys(SCE).filter(k=>{const r=SC.rows.find(x=>String(x.row)===k);return r&&SCE[k]&&SCE[k]!==r.d}).length;
   $('#s_n').textContent=n?n+' tanggal diubah':'';
 }
-$('#j_adm').onclick=openSched;
+$('#j_adm').onclick=()=>{if(window.PBSETTING)window.PBSETTING.open('jadwal');else toast('Buka Setting > Jadwal & Zona',true)};
 $('#s_q').oninput=deb(150,renderSched);
 $('#s_list').addEventListener('change',e=>{const i=e.target;if(i.type!=='date')return;SCE[i.dataset.r]=i.value;i.classList.toggle('chg',true);const n=Object.keys(SCE).length;$('#s_n').textContent=n+' tanggal diubah'});
 $('#s_x').onclick=()=>$('#ovS').classList.remove('show');
@@ -3102,12 +3104,14 @@ function simBuild(R,o){
   const TEAL='#0f766e',TEALC='#ccfbf1',GAP='<td style="border:0;background-color:#ffffff;width:14px;padding:0">&#160;</td>';
   let prev='',zr='',gn=0,gp=0,gnp=0;
   R.zones.forEach((z,ri)=>{
-    gn+=z.n;gp+=z.pb;gnp+=z.np;
-    const first=z.jd!==prev;prev=z.jd;const zb=ri%2?ZEB:'#ffffff';
-    const ln=first&&ri>0?'border-top:2px solid #3730a3;':'';
-    zr+=`<tr>${td(esc(z.nama),F2,zb,ln,'left')}${td(esc(dLong(z.jd)),F2,zb,ln+'font-weight:bold;','left')}${td('<b>'+esc(z.zn)+'</b>',F2,zb,ln,'center')}${td(N(z.n),F2,zb,ln)}${z.pb>300?td(N(z.pb),F2,'#fecaca',ln+'font-weight:bold;color:#991b1b;'):td(N(z.pb),F2,zb,ln+'font-weight:bold;')}${td(N(z.np),F2,zb,ln)}${td(N(Math.round(z.avg)),F2,zb,ln)}${td(esc(z.jarak||''),F2,TEALC,ln+'color:#134e4a;border-left:3px solid #0f766e;','center')}${td(esc(z.area||''),F2,TEALC,ln+'color:#134e4a;','left')}</tr>`;
+    const dl=!!z.del,mvd=!!z.mv;
+    if(!dl){gn+=z.n;gp+=z.pb;gnp+=z.np}
+    const first=z.jd!==prev;prev=z.jd;const zb=dl?'#ef4444':mvd?'#fde6d6':(ri%2?ZEB:'#ffffff');
+    const ln=(first&&ri>0?'border-top:2px solid #3730a3;':'')+(dl?'color:#ffffff;':'');
+    const bg2=dl?'#ef4444':TEALC;
+    zr+=`<tr>${td(esc(z.nama),F2,zb,ln,'left')}${td(esc(dLong(z.jd)),F2,zb,ln+'font-weight:bold;','left')}${td('<b>'+esc(z.zn)+'</b>',F2,zb,ln,'center')}${td(N(z.n),F2,zb,ln)}${(!dl&&!mvd&&z.pb>300)?td(N(z.pb),F2,'#fecaca',ln+'font-weight:bold;color:#991b1b;'):td(N(z.pb),F2,zb,ln+'font-weight:bold;')}${td(N(z.np),F2,zb,ln)}${td(N(Math.round(z.avg)),F2,zb,ln)}${td(esc(z.jarak||''),F2,bg2,ln+(dl?'':'color:#134e4a;')+'border-left:3px solid #0f766e;','center')}${td(esc(z.area||''),F2,bg2,ln+(dl?'':'color:#134e4a;'),'left')}${td(esc(z.ket||''),F2,'#ffffff',(first&&ri>0?'border-top:2px solid #3730a3;':'')+(dl?'color:#b91c1c;font-weight:bold;':'color:#b45309;font-weight:bold;'),'left')}</tr>`;
   });
-  const t2=`<table cellspacing="0" cellpadding="0" style="border-collapse:collapse${o.web?';width:100%':';width:auto'}"><thead><tr>${th('CABANG',IND,'#ffffff',F2)}${th('TANGGAL KIRIM',IND,'#ffffff',F2)}${th('ZONA',IND,'#ffffff',F2)}${th('JML TOKO<br/>PER ZONA',IND,'#ffffff',F2)}${th('PB<br/>(IN CTN)',IND,'#ffffff',F2)}${th('JML TOKO<br/>YANG PB',IND,'#ffffff',F2)}${th('AVG<br/>PB/TOKO',IND,'#ffffff',F2)}${th('JARAK<br/>GROUP',TEAL,'#ffffff',F2)}${th('AREA KIRIM',TEAL,'#ffffff',F2)}</tr></thead><tbody>${zr}</tbody><tfoot><tr>${td('TOTAL',F2,TOT,'font-weight:bold;','center').replace('<td ','<td colspan="3" ')}${td(N(gn),F2,TOT,'font-weight:bold;')}${td(N(gp),F2,TOT,'font-weight:bold;')}${td(N(gnp),F2,TOT,'font-weight:bold;')}${td(gnp?N(Math.round(gp/gnp)):'0',F2,TOT,'font-weight:bold;')}</tr></tfoot></table>`;
+  const t2=`<table cellspacing="0" cellpadding="0" style="border-collapse:collapse${o.web?';width:100%':';width:auto'}"><thead><tr>${th('CABANG',IND,'#ffffff',F2)}${th('TANGGAL KIRIM',IND,'#ffffff',F2)}${th('ZONA',IND,'#ffffff',F2)}${th('JML TOKO<br/>PER ZONA',IND,'#ffffff',F2)}${th('PB<br/>(IN CTN)',IND,'#ffffff',F2)}${th('JML TOKO<br/>YANG PB',IND,'#ffffff',F2)}${th('AVG<br/>PB/TOKO',IND,'#ffffff',F2)}${th('JARAK<br/>GROUP',TEAL,'#ffffff',F2)}${th('AREA KIRIM',TEAL,'#ffffff',F2)}${th('KET',TEAL,'#ffffff',F2)}</tr></thead><tbody>${zr}</tbody><tfoot><tr>${td('TOTAL',F2,TOT,'font-weight:bold;','center').replace('<td ','<td colspan="3" ')}${td(N(gn),F2,TOT,'font-weight:bold;')}${td(N(gp),F2,TOT,'font-weight:bold;')}${td(N(gnp),F2,TOT,'font-weight:bold;')}${td(gnp?N(Math.round(gp/gnp)):'0',F2,TOT,'font-weight:bold;')}</tr></tfoot></table>`;
   const ttl=t=>`<div style="${FF}font-weight:bold;font-size:13px;color:#3730a3;text-align:left;padding:12px 0 4px">${t}</div>`;
   return {t1:t1,t2:ttl('PB PER ZONA')+t2};
 }

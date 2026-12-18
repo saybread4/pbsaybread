@@ -17,7 +17,7 @@
   const PANES = [
     { id: 'item', t: 'Item', s: 'PLU, CORE, DISC, aktif', ic: 'package', admin: true },
     { id: 'po', t: 'PO TAKAKI', s: 'Target DSI, kendaraan', ic: 'truck', admin: true },
-    { id: 'toko', t: 'Toko, Zona & Jadwal', s: 'Mingguan, libur, BAS', ic: 'store', admin: true },
+    { id: 'jadwal', t: 'Jadwal & Zona', s: 'Geser, hapus, libur, area', ic: 'cal', admin: true },
     { id: 'akses', t: 'Akses & Pengguna', s: 'Buka/tutup, sesi', ic: 'lock', admin: true },
     { id: 'tampil', t: 'Tampilan & Data', s: 'Kepadatan, huruf, cache', ic: 'gear', admin: true },
     { id: 'online', t: 'Sedang Online', s: 'Pengguna aktif', ic: 'user', admin: true, badge: true }
@@ -52,7 +52,7 @@
     clearInterval(ST.tmr); ST.tmr = 0;
     const el = Q('#stPane'); if (!el) return;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
-    ({ item: paneItem, po: panePo, toko: paneToko, akses: paneAkses, tampil: paneTampil, online: paneOnline }[ST.pane] || paneTampil)(el);
+    ({ item: paneItem, po: panePo, jadwal: paneJadwal, akses: paneAkses, tampil: paneTampil, online: paneOnline }[ST.pane] || paneTampil)(el);
   }
 
   /* ---------------- Item (memakai pb-stokdcf.js) ---------------- */
@@ -119,14 +119,20 @@
     QA('[data-k]', el).forEach(i => i.onchange = e => { const v = Math.round(Number(e.target.value)); if (!(v > 0)) { e.target.value = c.kend[i.dataset.k]; return; } c.kend[i.dataset.k] = v; save('kendaraan', c.kend, 'Tonase ' + i.dataset.k); });
   }
 
-  /* ---------------- Toko, Zona & Jadwal ---------------- */
+  /* ---------------- Jadwal & Zona (pb-jadwal.js) ---------------- */
+  function paneJadwal(el) {
+    if (!window.PBJADWAL) { el.innerHTML = head('cal', 'Jadwal & Zona', 'Modul belum termuat') + '<div class="snote">Modul <code>pb-jadwal.js</code> belum termuat. Muat ulang halaman.</div>'; return; }
+    window.PBJADWAL.render(el, { head: head, toko: paneToko });
+  }
+
+  /* ---------------- Toko mingguan (tab di Jadwal & Zona) ---------------- */
   const goView = v => { if (typeof showView === 'function') showView(v); };
   function link(icon, t, p, fn) { return '<div class="sc lnk" role="button" tabindex="0" data-go="' + fn + '"><span class="si2">' + ic(icon) + '</span><div><h4>' + t + '</h4><p>' + p + '</p></div><span class="go">›</span></div>'; }
   async function paneToko(el) {
-    el.innerHTML = head('store', 'Toko, Zona & Jadwal', 'Pengaturan toko kirim mingguan dan pintasan ke alat yang sudah ada')
+    el.innerHTML = head('store', 'Toko mingguan', 'Toko yang dikirim tiap minggu dan pintasan ke alat lain')
       + '<div class="sgrid">'
       + link('building', 'Toko per zona', 'Ubah zona toko tiap minggu dan unggah data toko di <b>Kelola Data</b>.', 'data')
-      + link('cal', 'Jadwal kirim & libur', 'Atur tanggal libur dan geser zona di halaman <b>Jadwal Kirim</b>.', 'jdw')
+      + link('cal', 'Lihat Jadwal Kirim', 'Tampilan jadwal untuk semua pengguna di halaman <b>Jadwal Kirim</b>.', 'jdw')
       + link('info', 'Toko baru tanpa BAS', 'Lengkapi nama BAS untuk toko baru di halaman <b>Info</b>.', 'info') + '</div>'
       + '<div class="sc" style="margin-top:14px"><h4>Toko kirim mingguan</h4><p>Toko yang dikirim tiap minggu walau zonanya berganti. Stok PB minggu lalu otomatis ditambahkan ke STOCK.</p><div id="stTm"><span class="note">Memuat…</span></div>'
       + '<div class="row" style="border-top:0;margin-top:6px;justify-content:flex-start"><input class="in" id="stTmK" placeholder="Kode toko, mis. TIMX" maxlength="12" style="width:170px;text-transform:uppercase"><button class="b p" id="stTmAdd">' + ic('plus') + 'Tambah</button></div></div>';

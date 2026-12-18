@@ -14,6 +14,8 @@ Web PB (permintaan barang) SAY BREAD. Situs statis (tanpa build) dengan database
 | `pb-theme.css` | Tema v5: sidebar/bottom-bar, Inter, dashboard, motion (dimuat setelah CSS di `index.html`) |
 | `pb-shell.js` | Judul halaman, label grup menu, count-up angka, preferensi tampilan |
 | `pb-setting.js` | Halaman **Setting** (Item, PO TAKAKI, Toko/Zona/Jadwal, Akses, Tampilan & Data, Sedang Online) |
+| `pb-jadwal.js` | Setting > **Jadwal & Zona**: papan jadwal minggu (geser, urutan mobil, hapus, libur, keterangan), pola tetap, zona & area |
+| `migrasi-jadwal.sql` | **Jalankan sekali di Supabase SQL Editor** sebelum memakai Jadwal & Zona (tabel `jadwal_ovr`, `jadwal_libur`, view `v_jadwal`, dst.) |
 | `migrasi-online.sql` | Tabel & fungsi "Sedang Online" (jalankan sekali di Supabase SQL Editor) |
 | `fonts/` | Font Inter (variabel, latin) agar tidak bergantung CDN |
 | `_headers` | Header keamanan & anti-cache untuk Cloudflare Pages |
@@ -88,3 +90,13 @@ Menu di kanan Stock DCF, isi mengikuti Excel *EST. PO TAKAKI JATIM*. Satuan CTN;
 - **Setting** (tombol di bawah sidebar): *Item* (dulu sub halaman Pengaturan Item di Stock DCF), *PO TAKAKI* (target DSI, ctn/pallet, tonase kendaraan), *Toko, Zona & Jadwal* (toko kirim mingguan + pintasan), *Akses & Pengguna* (buka/tutup Input PB, sesi), *Tampilan & Data* (kepadatan tabel, ukuran huruf, animasi, cache lokal; tersimpan di browser), *Sedang Online* (admin).
 - **Sedang Online** butuh `migrasi-online.sql`. Sebelum dijalankan, halaman menampilkan petunjuk dan tidak ada permintaan berulang ke database.
 - Font Inter diambil dari folder `fonts/` (tanpa CDN), sesuai CSP `font-src 'self'`.
+
+## Jadwal & Zona (satu pengaturan untuk semua halaman)
+Setting > **Jadwal & Zona** (hanya administrator). **Jalankan `migrasi-jadwal.sql` dulu** (aman diulang; tidak menghapus data PB; memindahkan pengaturan geser/libur lama dari `settings.jadwal_atur` ke tabel baru).
+- **Jadwal minggu**: papan Senin-Minggu. Seret kartu zona ke hari lain, ▲ ▼ ubah urutan mobil, ✎ ubah (tanggal, mobil, keterangan, jarak group, area kirim), ✕ hapus zona dari minggu itu (tampil merah, bisa dikembalikan ↺), tombol **Libur** per hari (zona di hari itu dihapus atau dipindah; tanggal libur tidak bisa jadi tujuan). Zona yang tidak kirim minggu itu bisa ditarik masuk (+ Tambah). Bisa merencanakan sampai 4 minggu ke depan. Tersimpan langsung.
+- **Pola tetap**: tabel `jadwal` (zona, MINGGU 1 / MINGGU 2 / PRIORITAS, tanggal acuan, mobil, interval). Tambah, ubah, hapus. Berlaku untuk semua minggu.
+- **Zona & area**: jarak group (DEKAT / MENENGAH / JAUH), nama, dan area kirim per zona (tabel `zona`).
+- **Toko mingguan**: daftar toko kirim mingguan (seperti sebelumnya).
+- Cara kerja: perubahan minggu disimpan di `jadwal_ovr` (kunci `zk` + tanggal asal; `tgl` kosong = dihapus) dan `jadwal_libur`. View `v_jadwal` (pola dasar `v_jadwal_base` + perubahan) dipakai semua fungsi database, jadi Input PB, PB Manual, Rekap Cabang, Simulasi Outbound, Jadwal Kirim, Stock, dan Download Master otomatis mengikuti. `jadwal_resync_kirim()` menyesuaikan `pb.tgl_kirim` zona T / toko mingguan yang sudah tersimpan agar tidak dianggap PB minggu lalu.
+- **Minggu berjalan dibekukan** (arsip) dan tidak bisa diubah. Halaman lain memakai data baru dalam beberapa detik (snapshot dihitung ulang tiap 30 detik; tombol Muat ulang memaksanya).
+- Simulasi Outbound > PB PER ZONA: kolom **KET**; baris **oranye** = zona dipindah; baris **merah** = zona dihapus (tidak ikut total). Sama di JPG, Excel, dan Download Master.
