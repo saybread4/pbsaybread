@@ -109,3 +109,10 @@ Di desktop (layar > 860px) sidebar menyusut menjadi deretan ikon (68px) dan memb
 Di HP tetap bottom-bar. Perubahannya hanya di akhir `pb-theme.css` (blok "v7"); ubah lebar kecil lewat variabel `--sbc`.
 
 Tombol **Kunci sidebar** (ikon pin, di dasar sidebar) membuat sidebar tetap terbuka dan mendorong konten. Pilihan ini diingat di browser perangkat itu (kunci `pin` di `pb_pref`).
+
+## Pengumuman di kartu login
+Sapaan "Selamat pagi" di kartu login diganti kartu **Pengumuman** yang mengikuti saklar *Input PB* milik administrator
+(hijau "Input PB sudah dibuka" / kuning "Input PB sedang ditutup"). Status diperbarui otomatis tiap 20 detik selama layar login terbuka.
+**Jalankan `migrasi-pengumuman.sql` di Supabase dulu** (satu fungsi kecil `status_web()` yang hanya mengembalikan true/false; aman diulang).
+Sebelum SQL dijalankan, kartu otomatis memakai kalimat netral "Masuk untuk input & rekap PB".
+

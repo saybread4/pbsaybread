@@ -512,6 +512,11 @@
     },
     async logout() { await sb.auth.signOut(); return true; },
     async getStatus() { return { open: await isOpen() }; },
+    async getPublicStatus() {   // status Input PB untuk kartu Pengumuman di layar login (boleh dibaca sebelum login)
+      const { data, error } = await sb.rpc('status_web');
+      if (error || typeof data !== 'boolean') throw new Error('Status belum tersedia');
+      return { open: data };
+    },
     async getData() { return rpc('get_data'); },
     async savePB(token, ed) {
       const p = (ed || []).map(e => ({ id: e.id || '', kode: e.kode, ds: e.ds, v: e.v, auto: !!e.auto }));

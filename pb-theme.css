@@ -623,3 +623,25 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
   html.side-pin #side .ubtn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
   html.side-pin #side .upop.on{display:block}
 }
+
+/* ---- v8: kartu Pengumuman di layar login (menggantikan sapaan) ---- */
+#login .lpeng{display:flex;flex-direction:column;gap:3px;margin:0 0 14px;padding:11px 13px 12px;border-radius:14px;text-align:left;
+  background:#f6f7fd;border:1px solid var(--ln);transition:background .3s,border-color .3s;animation:lin .5s var(--ease) .22s both}
+#login .lpeng .lph{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+#login .lpeng .lph .ic{width:13px;height:13px;margin:0;flex:none}
+#login .lpeng .lpp{margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 8px;border-radius:99px;font-style:normal;font-size:9.5px;letter-spacing:.08em;background:#fff;border:1px solid var(--ln);color:var(--mu)}
+#login .lpeng .lpp::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#login .lpeng b{display:block;font-size:14px;font-weight:700;color:var(--ink);line-height:1.3}
+#login .lpeng>span{display:block;font-size:12px;line-height:1.45;color:var(--ink2)}
+#login .lpeng[data-s="on"]{background:#ecfdf5;border-color:#b7ebd0}
+#login .lpeng[data-s="on"] .lph{color:#047857}
+#login .lpeng[data-s="on"] .lpp{color:#047857;border-color:#b7ebd0}
+#login .lpeng[data-s="on"] .lpp::before{animation:pls 2s ease-in-out infinite}
+#login .lpeng[data-s="off"]{background:#fffbeb;border-color:#fde68a}
+#login .lpeng[data-s="off"] .lph{color:#92400e}
+#login .lpeng[data-s="off"] .lpp{color:#b45309;border-color:#fde68a}
+#login .lpeng[data-s="load"] b,#login .lpeng[data-s="load"]>span{animation:pulse 1.4s ease-in-out infinite;color:var(--mu)}
+#login .lpeng[data-s="unk"]{background:none;border:0;padding:0;text-align:center}
+#login .lpeng[data-s="unk"] .lph,#login .lpeng[data-s="unk"]>span:empty{display:none}
+#login .lpeng[data-s="unk"] b{font-size:12.5px;font-weight:600;color:var(--mu)}
+@media(prefers-reduced-motion:reduce){#login .lpeng,#login .lpeng *{animation:none!important}}
