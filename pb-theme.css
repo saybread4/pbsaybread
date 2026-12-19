@@ -559,3 +559,44 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
   #tbl th:nth-child(6){padding-left:1px!important;padding-right:1px!important;font-size:8px!important;text-overflow:clip}
   #tbl .pf{width:50px;padding:3px 4px;font-size:12px;border-radius:7px}
 }
+
+
+/* =====================================================================
+   v7 — sidebar mengecil (hanya ikon) & membesar saat kursor diarahkan
+   Hanya desktop (>860px). Di HP tetap bottom-bar.
+   Lebar kecil: ubah --sbc. Lebar besar tetap --sbw.
+   Sidebar yang membesar MENIMPA konten (konten tidak bergeser).
+   ===================================================================== */
+@media(min-width:861px){
+  :root{--sbc:68px}
+  #mainCol{margin-left:var(--sbc)}
+  #side{width:var(--sbc);scrollbar-width:none;transition:width .24s var(--ease),box-shadow .24s}
+  #side::-webkit-scrollbar{display:none}
+  #side:hover,#side:has(:focus-visible){width:var(--sbw);box-shadow:10px 0 40px rgba(8,10,40,.4);transition-delay:.06s,0s}
+
+  /* motif batik ikut selebar sidebar (elemen ini position:fixed, jadi tidak ikut terpotong) */
+  #side .sbg{width:var(--sbc);transition:width .24s var(--ease)}
+  #side:hover .sbg,#side:has(:focus-visible) .sbg{width:var(--sbw);transition-delay:.06s}
+
+  /* ikon tepat di tengah saat mengecil (68px) */
+  #side .sbrand{padding-left:15px;padding-right:0;white-space:nowrap}
+  #side .umenu{padding-left:10px;padding-right:10px}
+  #side .ubtn{padding:7px 8px;white-space:nowrap;background:transparent;border-color:transparent}
+  #side:hover .ubtn,#side:has(:focus-visible) .ubtn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+  #side .nb{position:relative;padding-left:15px!important;padding-right:15px!important}
+  #side .ngl,#side .scr{white-space:nowrap}
+
+  /* bagian yang hanya tampil saat membesar */
+  #side .sbrand>div:last-child,#side .unm,#side .uch,#side .nb .nt,#side .ngl,#side .scr,#side .sinfo-slot{opacity:0;transition:opacity .15s}
+  #side:hover .sbrand>div:last-child,#side:hover .unm,#side:hover .uch,#side:hover .nb .nt,#side:hover .ngl,#side:hover .scr,#side:hover .sinfo-slot,
+  #side:has(:focus-visible) .sbrand>div:last-child,#side:has(:focus-visible) .unm,#side:has(:focus-visible) .uch,#side:has(:focus-visible) .nb .nt,
+  #side:has(:focus-visible) .ngl,#side:has(:focus-visible) .scr,#side:has(:focus-visible) .sinfo-slot{opacity:1;transition-delay:.1s}
+
+  /* panel Kontrol admin: tidak memakan tempat & tidak bisa diklik saat mengecil */
+  #side .sinfo-slot{max-height:0;overflow:hidden;padding-top:0;padding-bottom:0;margin-top:0;pointer-events:none;transition:opacity .15s,max-height .24s var(--ease)}
+  #side:hover .sinfo-slot,#side:has(:focus-visible) .sinfo-slot{max-height:420px;margin-top:14px;padding-bottom:4px;pointer-events:auto}
+
+  /* menu pengguna yang terbuka ikut menutup saat sidebar mengecil */
+  #side:not(:hover):not(:has(:focus-visible)) .upop{display:none}
+}
+@media(prefers-reduced-motion:reduce){#side,#side .sbg,#side .sinfo-slot{transition:none!important}}

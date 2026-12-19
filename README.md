@@ -102,3 +102,8 @@ Setting > **Jadwal & Zona** (hanya administrator). **Jalankan `migrasi-jadwal.sq
 - Simulasi Outbound > PB PER ZONA: tanpa kolom KET; baris **oranye** = zona dipindah; zona yang dihapus tidak ditampilkan (tidak ikut total), dan tanggal yang semua zonanya dihapus tampil sebagai satu baris merah **LIBUR**. Sama di JPG, Excel, dan Download Master.
 - Setting > Jadwal & Zona > Jadwal minggu: tombol **Bagikan perubahan (JPG)** membuat gambar PLAN KIRIMAN (grid BEFORE/AFTER per hari & mobil, daftar zona sebelum/sesudah dengan qty PB dan keterangan, libur) untuk dikirim ke semua user. Catatan tambahan boleh diisi sebelum unduh.
 - Sidebar: motif batik tipis; bawah sidebar = kartu **Kontrol admin** (saklar Input PB, Kelola Data, Download Master). **Data Update** dan **Muat ulang** ada di pojok kanan atas. **Filter jadwal kirim** (Otomatis · MINGGU 1/2, PRIORITAS) pindah ke Setting > Jadwal & Zona.
+
+## Sidebar mengecil (v7)
+Di desktop (layar > 860px) sidebar menyusut menjadi deretan ikon (68px) dan membesar otomatis saat kursor diarahkan ke sana
+(atau saat menu difokus dengan tombol Tab). Sidebar yang membesar menimpa konten, jadi tabel tidak bergeser.
+Di HP tetap bottom-bar. Perubahannya hanya di akhir `pb-theme.css` (blok "v7"); ubah lebar kecil lewat variabel `--sbc`.
