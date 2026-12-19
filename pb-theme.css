@@ -720,3 +720,12 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 #login .lpw .in{padding-right:42px!important;margin:5px 0 4px}
 #login .lpe2{position:absolute;right:4px;top:5px;height:calc(100% - 9px);border:0;background:none;cursor:pointer;opacity:.6;padding:0 10px;display:grid;place-items:center}
 #login .lpe2:hover{opacity:1}
+
+/* Kontribusi Cabang: donut di atas, legenda di bawah selebar kartu (nama cabang tidak terpotong) */
+.dg.a .dnut .dn{flex-direction:column;flex-wrap:nowrap;gap:12px}
+.dg.a .dnut .dnw{width:160px;height:160px}
+.dg.a .dnut .dn svg{width:160px;height:160px}
+.dg.a .dnut .dlg{width:100%;flex:none;min-width:0;gap:3px}
+.dg.a .dnut .dlg span{overflow:visible;text-overflow:clip;white-space:normal}
+/* ruang di bawah halaman agar baris terakhir tidak tertutup tepi bawah / tombol edit Google Sites */
+#mainCol{padding-bottom:90px}

@@ -460,7 +460,8 @@ button.b,.nb,.chip.solid a{font-weight:600}
 #tbl .it:hover td.sx{background:#fff5e6}
 
 /* ===== Perbaikan HP: tab navigasi muat satu layar (4 kolom sama lebar, ikon di atas teks) ===== */
-html,body{max-width:100%;overflow-x:hidden}
+html{max-width:100%;overflow-x:hidden}
+body{max-width:100%;overflow-x:clip;overflow-y:visible}   /* body BUKAN kontainer scroll: bila overflow-x:hidden pada html DAN body, body menangkap roda mouse sehingga halaman terasa macet / terpotong */
 .nb .ni{margin-right:5px}
 @media(max-width:700px){
   nav{padding:6px 8px 12px}
@@ -900,7 +901,7 @@ button.b:not(:disabled):active{transform:translateY(0) scale(.96)!important;tran
 
 /* chart PB per zona */
 .znch{max-height:250px;overflow:auto;padding-right:4px}
-.znch .hrow{grid-template-columns:minmax(70px,110px) minmax(0,1fr) 40px;padding:2px}
+.znch .hrow{grid-template-columns:minmax(128px,160px) minmax(0,1fr) 40px;padding:2px}
 .znch .hv{white-space:nowrap}
 .znch .hl em{font-style:normal;color:var(--mu);font-weight:500;font-size:10.5px;margin-left:3px}
 .znch .hb{position:relative;overflow:visible;height:11px}
