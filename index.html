@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://bhdmmyyceggqnxwzbvwm.supabase.co" crossorigin>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script defer src="pb-api.js"></script>
+<script defer src="pb-cabang.js"></script>
 <script defer src="pb-admin-data.js"></script>
 <script defer src="pb-stokdcf.js"></script>
 <script defer src="pb-potakaki.js"></script>
@@ -1194,7 +1195,7 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
       <div id="c_out"></div>
       <div class="card" id="c_up" style="margin-top:10px">
         <b style="color:var(--br)"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Upload PB lewat CSV</b>
-        <div class="note" style="padding:2px 0 8px">Untuk cabang <span id="c_cabs"></span>. Kolom: <b>cab, KODE, PLU, DESKRIPSI, pb_final, KETR</b>. Upload ulang <b>menggantikan</b> data lama cabang tersebut (tidak ditambah, jadi tidak dobel). <a id="c_tpl" style="color:var(--br2);cursor:pointer;text-decoration:underline">Unduh template CSV</a></div>
+        <div class="note" style="padding:2px 0 8px">Untuk cabang <span id="c_cabs"></span>. Kolom: <b>cab, KODE, PLU, DESKRIPSI, pb_final, KETR</b> (isi cab boleh kode seperti GRS / G305, otomatis jadi nama cabang). Upload ulang <b>menggantikan</b> data lama cabang tersebut (tidak ditambah, jadi tidak dobel). <a id="c_tpl" style="color:var(--br2);cursor:pointer;text-decoration:underline">Unduh template CSV</a></div>
         <div class="drop" id="c_drop"><input type="file" id="c_file" accept=".csv,text/csv,.txt"><div class="note" style="padding:6px 0 0">atau seret file CSV ke sini</div></div>
         <div id="c_prev" style="margin-top:8px"></div>
         <div class="bar"><button class="b p" id="c_ok" disabled>Upload</button><button class="b s" id="c_clr" disabled>Batal</button></div>
@@ -3124,6 +3125,7 @@ function parseCsv(t){
   row.push(f);if(row.some(x=>x.trim()!==''))rows.push(row);
   return rows;
 }
+const NC=v=>window.PBCAB?PBCAB.norm(v):String(v==null?'':v).trim().toUpperCase();   /* standar kolom cabang: SBY / G301 -> SURABAYA */
 function mapCsv(rows){
   if(!rows.length)return{list:[],err:['File kosong']};
   const hd=rows[0].map(nrm),has=hd.indexOf('KODE')>-1;
@@ -3133,20 +3135,24 @@ function mapCsv(rows){
   if(C.cab<0)err.push('Kolom cab tidak ditemukan di header');
   if(err.length)return{list:[],err};
   const list=[];
-  rows.slice(has?1:0).forEach((r,i)=>{const g=k=>C[k]>-1?String(r[C[k]]==null?'':r[C[k]]).trim():'';list.push({cab:g('cab').toUpperCase(),kode:g('kode').toUpperCase(),plu:g('plu'),ds:g('ds'),fn:g('fn'),ket:g('ket'),n:i+2})});
+  rows.slice(has?1:0).forEach((r,i)=>{const g=k=>C[k]>-1?String(r[C[k]]==null?'':r[C[k]]).trim():'';list.push({cab0:g('cab').toUpperCase(),cab:NC(g('cab')),kode:g('kode').toUpperCase(),plu:g('plu'),ds:g('ds'),fn:g('fn'),ket:g('ket'),n:i+2})});
   return{list,err};
 }
 function csvPrev(txt,name){
   const m=mapCsv(parseCsv(txt));let err=m.err.slice(),list=m.list;
   const ok=new Set(CABD?CABD.csvCabs:[]);
   const bad=list.filter(r=>!/^[A-Z0-9]{2,10}$/.test(r.kode)||isNaN(Number(String(r.fn).replace(',','.')||0))||Number(String(r.fn).replace(',','.')||0)<0||(!r.plu&&!r.ds)||!ok.has(r.cab));
+  const unk=[...new Set(list.filter(r=>!ok.has(r.cab)).map(r=>r.cab0||'(kosong)'))];
+  if(unk.length)err.push('Cabang tidak dikenal / bukan cabang CSV: '+unk.slice(0,6).join(', ')+' (cabang CSV: '+[...ok].join(', ')+')');
   if(bad.length)err.push(bad.length+' baris bermasalah, contoh baris '+bad.slice(0,5).map(r=>r.n).join(', ')+' (cek cab / KODE / pb_final / PLU-DESKRIPSI)');
   const seen=new Set(),dup=[];list.forEach(r=>{const k=r.cab+'|'+r.kode+'|'+nrm(r.plu||r.ds);if(seen.has(k))dup.push(r.n);seen.add(k)});
   if(dup.length)err.push(dup.length+' baris dobel (KODE + item sama), contoh baris '+dup.slice(0,5).join(', '));
   if(!err.length&&!list.length)err.push('Tidak ada data.');
   CSVR=err.length?null:list;
   const by={};list.forEach(r=>{const a=by[r.cab]=by[r.cab]||{n:0,t:0,tk:new Set()};a.n++;a.t+=Number(String(r.fn).replace(',','.'))||0;a.tk.add(r.kode)});
-  $('#c_prev').innerHTML=`<div class="note"><b>${esc(name)}</b> — ${f0(list.length)} baris</div>`+(Object.keys(by).length?`<div class="tw" style="max-height:none"><table style="min-width:0"><thead><tr><th>CAB</th><th class="r">TOKO</th><th class="r">BARIS</th><th class="r">TOTAL PB_FINAL</th></tr></thead><tbody>${Object.keys(by).map(c=>`<tr><td>${esc(c)}</td><td class="r">${by[c].tk.size}</td><td class="r">${by[c].n}</td><td class="r">${f0(by[c].t)}</td></tr>`).join('')}</tbody></table></div>`:'')+(err.length?`<div class="note wn" style="padding-top:6px">${ic('warn')}${err.map(esc).join('<br>'+ic('warn')+'')}</div>`:'<div class="note" style="padding-top:6px">'+ic('check')+'Siap diunggah. Data lama cabang di atas akan diganti.</div>');
+  const cfx={};list.forEach(r=>{if(r.cab0&&r.cab0!==r.cab){const k=r.cab0+' → '+r.cab;cfx[k]=(cfx[k]||0)+1}});
+  const cfn=Object.keys(cfx).length?'<div class="note">'+ic('check')+'Kolom cab distandarkan: '+Object.keys(cfx).map(k=>esc(k)+' ('+f0(cfx[k])+' baris)').join(', ')+'</div>':'';
+  $('#c_prev').innerHTML=`<div class="note"><b>${esc(name)}</b> — ${f0(list.length)} baris</div>`+cfn+(Object.keys(by).length?`<div class="tw" style="max-height:none"><table style="min-width:0"><thead><tr><th>CAB</th><th class="r">TOKO</th><th class="r">BARIS</th><th class="r">TOTAL PB_FINAL</th></tr></thead><tbody>${Object.keys(by).map(c=>`<tr><td>${esc(c)}</td><td class="r">${by[c].tk.size}</td><td class="r">${by[c].n}</td><td class="r">${f0(by[c].t)}</td></tr>`).join('')}</tbody></table></div>`:'')+(err.length?`<div class="note wn" style="padding-top:6px">${ic('warn')}${err.map(esc).join('<br>'+ic('warn')+'')}</div>`:'<div class="note" style="padding-top:6px">'+ic('check')+'Siap diunggah. Data lama cabang di atas akan diganti.</div>');
   $('#c_ok').disabled=!CSVR;$('#c_clr').disabled=false;
 }
 function csvFile(f){
@@ -3173,7 +3179,7 @@ function csvUp(okd){
 }
 $('#c_ok').onclick=()=>csvUp(false);
 $('#c_tpl').onclick=()=>{
-  const t='cab,KODE,PLU,DESKRIPSI,pb_final,KETR'+CR+NL+'GRS,KODE1,20078878,Choco Topping Pie,0,TURUN SESUAI TOKO'+CR+NL+'MLG,KODE2,20078886,Choco Stripe,0,TURUN DI TOKO KODE3 - NAMA TOKO'+CR+NL;
+  const t='cab,KODE,PLU,DESKRIPSI,pb_final,KETR'+CR+NL+'GRESIK,KODE1,20078878,Choco Topping Pie,0,TURUN SESUAI TOKO'+CR+NL+'MALANG,KODE2,20078886,Choco Stripe,0,TURUN DI TOKO KODE3 - NAMA TOKO'+CR+NL;
   save(new Blob([BOM+t],{type:'text/csv;charset=utf-8'}),'template_PB_cabang.csv');
 };
 </script>
@@ -3346,7 +3352,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   /* cabang: dropdown, hanya 1 pilihan. Area BAS & cabang tambahan ditentukan administrator saat menyetujui */
   function drawArea(){var c=$('rc'),v=c.value;
     if(!OPS){c.innerHTML='<option value="">Memuat cabang…</option>';return}
-    c.innerHTML='<option value="">Pilih cabang…</option>'+(OPS.cabs||[]).map(function(x){return '<option value="'+esc(x)+'"'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
+    c.innerHTML='<option value="">Pilih cabang…</option>'+cabOpts(OPS.cabs).map(function(x){return '<option value="'+esc(x)+'"'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
+  /* daftar cabang pendaftaran = nama cabang standar (tanpa dobel); bila kosong pakai master */
+  function cabOpts(a){var P=window.PBCAB,l=(a||[]).map(function(x){return P?P.norm(x):String(x||'').toUpperCase()}).filter(Boolean);l=l.filter(function(x,i){return l.indexOf(x)===i});if(!l.length&&P)l=P.list();return l.sort(function(a,b){return a.localeCompare(b,'id')})}
   /* nama lengkap selalu huruf kapital */
   $('rm').addEventListener('input',function(){var a=this.selectionStart,b=this.selectionEnd,u=this.value.toUpperCase();if(u!==this.value){this.value=u;try{this.setSelectionRange(a,b)}catch(_){}}});
   /* ikon mata pada password */

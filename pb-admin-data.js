@@ -13,6 +13,10 @@
     if ((m = s.match(/^(\d{4})-(\d\d)-(\d\d)(?:[ T].*)?$/))) return { v: MON[Number(m[2]) - 1] + Number(m[3]), fix: 1 };
     return { v: s };
   }
+  // standar kolom cabang (pb-cabang.js / tabel master_cabang)
+  const cabNorm = v => window.PBCAB ? PBCAB.norm(v) : String(v == null ? '' : v).trim().toUpperCase();
+  const cabKnown = v => !window.PBCAB || PBCAB.known(v);
+  const cabList = () => window.PBCAB ? PBCAB.list() : [];
   let NF = 'auto';   // format angka: auto | id (1.234,56) | en (1,234.56)
   function angka(v) {
     let s = String(v == null ? '' : v).trim().replace(/\s/g, '');
@@ -42,14 +46,14 @@
   const T = {
     stock:         { n: 'STOCK',         tgl: true,  c: [{k:'kode',a:'kode',t:'kode',r:1},{k:'toko',a:'toko'},{k:'plu',a:'plu',t:'plu'},{k:'deskripsi',a:'deskripsi,description,item',r:1},{k:'jenis',a:'jenis'},{k:'stock_qty',a:'stockqty,stock,qty,stok',t:'num',r:1}] },
     sales:         { n: 'SALES',         tgl: true,  c: [{k:'kode',a:'kode',t:'kode',r:1},{k:'deskripsi',a:'deskripsi,description,item',r:1},{k:'sales_qty',a:'salesqty,sales,qty',t:'num',r:1},{k:'qpd',a:'qpd',t:'num'}] },
-    toko_zona:     { n: 'TOKO PER ZONA', c: [{k:'kode',a:'kode',t:'kode',r:1,u:1},{k:'toko',a:'toko'},{k:'cab',a:'cab',t:'upper',r:1},{k:'zona',a:'zona'},{k:'ket',a:'ket,keterangan',p:1}] },
+    toko_zona:     { n: 'TOKO PER ZONA', c: [{k:'kode',a:'kode',t:'kode',r:1,u:1},{k:'toko',a:'toko'},{k:'cab',a:'cab,cabang',t:'cab',r:1},{k:'zona',a:'zona'},{k:'ket',a:'ket,keterangan',p:1}] },
     bas:           { n: 'BAS',           c: [{k:'kode',a:'kode',t:'kode',r:1,u:1},{k:'toko',a:'toko'},{k:'bas',a:'bas'}] },
-    toko_per_item: { n: 'TOKO PER ITEM', c: [{k:'cab',a:'cab',t:'upper',r:1},{k:'kode',a:'kode',t:'kode',r:1},{k:'toko',a:'toko'},{k:'deskripsi',a:'deskripsi,item',r:1},{k:'frac',a:'frac',t:'num',r:1}] },
+    toko_per_item: { n: 'TOKO PER ITEM', c: [{k:'cab',a:'cab,cabang',t:'cab',r:1},{k:'kode',a:'kode',t:'kode',r:1},{k:'toko',a:'toko'},{k:'deskripsi',a:'deskripsi,item',r:1},{k:'frac',a:'frac',t:'num',r:1}] },
     item:          { n: 'ITEM',          c: [{k:'plu',a:'plu',t:'plu',r:1,u:1},{k:'deskripsi',a:'deskripsi',r:1},{k:'jenis',a:'jenis'},{k:'frc',a:'frc,frac',t:'num'}] },
     zona:          { n: 'ZONA',          c: [{k:'zona',a:'zona',r:1,u:1},{k:'nama_zona',a:'namazona'},{k:'area',a:'area'},{k:'tipe_kiriman',a:'tipekiriman'}] },
     jadwal:        { n: 'JADWAL',        c: [{k:'zona',a:'zona',r:1},{k:'minggu',a:'minggu',t:'upper',r:1},{k:'tanggal',a:'jadwal,tanggal,tgl',t:'tgl',r:1},{k:'mobil',a:'mobil',t:'int'}] },
     // PB zona T & toko kirim mingguan (setting toko_mingguan) yang sudah dikirim (per toko per item) -> ditambahkan ke stok toko. Diarsipkan otomatis; unggah di sini bila perlu mengisi/memperbaiki.
-    arsip_pb_toko_item: { n: 'PB ZONA T (KIRIMAN)', c: [{k:'tgl_kirim',a:'jadwalkirim,tglkirim,tanggalkirim,tanggal,jadwal,tgl',t:'tgl',r:1},{k:'zona',a:'zona',t:'upper'},{k:'cab',a:'cab,cabang',t:'upper'},{k:'kode',a:'kode',t:'kode',r:1},{k:'toko',a:'toko'},{k:'plu',a:'plu',t:'plu'},{k:'deskripsi',a:'deskripsi,description,desc,item',r:1},{k:'pb_final',a:'pbfinal,pb',t:'num',r:1}] }
+    arsip_pb_toko_item: { n: 'PB ZONA T (KIRIMAN)', c: [{k:'tgl_kirim',a:'jadwalkirim,tglkirim,tanggalkirim,tanggal,jadwal,tgl',t:'tgl',r:1},{k:'zona',a:'zona',t:'upper'},{k:'cab',a:'cab,cabang',t:'cab'},{k:'kode',a:'kode',t:'kode',r:1},{k:'toko',a:'toko'},{k:'plu',a:'plu',t:'plu'},{k:'deskripsi',a:'deskripsi,description,desc,item',r:1},{k:'pb_final',a:'pbfinal,pb',t:'num',r:1}] }
   };
 
   function parse(t) {
@@ -71,7 +75,7 @@
   }
 
   function analisa(tabel, text) {
-    const cfg = T[tabel], rs = parse(text), out = { rows: [], err: [], fix: 0, dup: 0, skip: 0 };
+    const cfg = T[tabel], rs = parse(text), out = { rows: [], err: [], fix: 0, dup: 0, skip: 0, cabFix: {} };
     if (rs.length < 2) { out.err.push('Tidak ada data. Baris pertama harus judul kolom, lalu datanya.'); return out; }
     const H = rs[0].map(nk), idx = {};
     for (const c of cfg.c) {
@@ -87,6 +91,11 @@
         let v = raw;
         if (c.t === 'kode') { const x = kodeToko(raw); v = x.v; if (x.fix) out.fix++; }
         else if (c.t === 'plu') { v = plu(raw); if (/^\d(\.\d+)?E\+?\d+$/i.test(v)) bad = bad || ln + 'PLU "' + v + '" berformat ilmiah (format kolom PLU di Excel harus Text).'; }
+        else if (c.t === 'cab') {   // standar kolom cabang: SBY / G301 / SIDOARJO (G301) -> SURABAYA
+          v = cabNorm(raw);
+          if (raw && !cabKnown(v)) bad = bad || ln + 'cabang "' + raw + '" tidak dikenal (pilihan: ' + cabList().join(', ') + ').';
+          else if (raw && raw.toUpperCase() !== v) { const k = raw.toUpperCase() + ' \u2192 ' + v; out.cabFix[k] = (out.cabFix[k] || 0) + 1; }
+        }
         else if (c.t === 'upper') v = raw.toUpperCase();
         else if (c.t === 'num') { v = angka(raw); if (isNaN(v)) bad = bad || ln + c.k + ' "' + raw + '" bukan angka.'; }
         else if (c.t === 'int') { v = raw === '' ? null : Math.round(angka(raw)); if (v !== null && isNaN(v)) bad = bad || ln + 'mobil "' + raw + '" bukan angka.'; }
@@ -117,13 +126,13 @@
   const V = {
     stock:         { pk: 'id', kc: 'kode', q: ['kode','toko','plu','deskripsi'], o: ['kode','deskripsi'], c: [{k:'kode',h:'KODE',t:'kode',r:1},{k:'toko',h:'TOKO'},{k:'plu',h:'PLU'},{k:'deskripsi',h:'DESKRIPSI',r:1},{k:'jenis',h:'JENIS'},{k:'stock_qty',h:'STOCK QTY',t:'num'}] },
     sales:         { pk: 'id', kc: 'kode', q: ['kode','deskripsi'], o: ['kode','deskripsi'], c: [{k:'kode',h:'KODE',t:'kode',r:1},{k:'deskripsi',h:'DESKRIPSI',r:1},{k:'sales_qty',h:'SALES QTY',t:'num'},{k:'qpd',h:'QPD',t:'num',nul:1}] },
-    toko_zona:     { pk: 'kode', pkText: 1, kc: 'kode', q: ['kode','toko','cab','zona','ket'], o: ['cab','kode'], c: [{k:'kode',h:'KODE',t:'kode',r:1},{k:'toko',h:'TOKO'},{k:'cab',h:'CAB',t:'upper',r:1},{k:'zona',h:'ZONA'},{k:'ket',h:'KET'}] },
+    toko_zona:     { pk: 'kode', pkText: 1, kc: 'kode', q: ['kode','toko','cab','zona','ket'], o: ['cab','kode'], c: [{k:'kode',h:'KODE',t:'kode',r:1},{k:'toko',h:'TOKO'},{k:'cab',h:'CAB',t:'cab',r:1},{k:'zona',h:'ZONA'},{k:'ket',h:'KET'}] },
     bas:           { pk: 'kode', pkText: 1, kc: 'kode', q: ['kode','toko','bas'], o: ['kode'], c: [{k:'kode',h:'KODE',t:'kode',r:1},{k:'toko',h:'TOKO'},{k:'bas',h:'BAS'}] },
-    toko_per_item: { pk: 'id', kc: 'kode', q: ['cab','kode','toko','deskripsi'], o: ['cab','kode','deskripsi'], c: [{k:'cab',h:'CAB',t:'upper'},{k:'kode',h:'KODE',t:'kode',r:1},{k:'toko',h:'TOKO'},{k:'deskripsi',h:'DESKRIPSI',r:1},{k:'frac',h:'FRAC',t:'num',nul:1}] },
+    toko_per_item: { pk: 'id', kc: 'kode', q: ['cab','kode','toko','deskripsi'], o: ['cab','kode','deskripsi'], c: [{k:'cab',h:'CAB',t:'cab'},{k:'kode',h:'KODE',t:'kode',r:1},{k:'toko',h:'TOKO'},{k:'deskripsi',h:'DESKRIPSI',r:1},{k:'frac',h:'FRAC',t:'num',nul:1}] },
     item:          { pk: 'id', kc: null, q: ['plu','deskripsi','jenis'], o: ['deskripsi'], c: [{k:'plu',h:'PLU',t:'plu',nul:1},{k:'deskripsi',h:'DESKRIPSI',r:1},{k:'jenis',h:'JENIS'},{k:'frc',h:'FRC',t:'num'},{k:'aktif',h:'AKTIF',t:'bool'},{k:'manual',h:'MANUAL',t:'bool'}] },
     zona:          { pk: 'zona', pkText: 1, kc: null, q: ['zona','nama_zona','area','tipe_kiriman'], o: ['zona'], c: [{k:'zona',h:'ZONA',r:1},{k:'nama_zona',h:'NAMA ZONA'},{k:'area',h:'AREA'},{k:'tipe_kiriman',h:'TIPE KIRIMAN'}] },
     jadwal:        { pk: 'id', kc: null, q: ['zona','minggu'], o: ['zona','tanggal'], c: [{k:'zona',h:'ZONA',r:1},{k:'minggu',h:'MINGGU',t:'upper',r:1},{k:'tanggal',h:'TANGGAL',t:'date',r:1},{k:'mobil',h:'MOBIL',t:'int',nul:1}] },
-    arsip_pb_toko_item: { pk: 'id', kc: 'kode', q: ['kode','toko','plu','deskripsi'], o: ['tgl_kirim','kode','deskripsi'], c: [{k:'tgl_kirim',h:'TGL KIRIM',t:'date',r:1},{k:'zona',h:'ZONA',t:'upper'},{k:'cab',h:'CAB',t:'upper'},{k:'kode',h:'KODE',t:'kode',r:1},{k:'toko',h:'TOKO'},{k:'plu',h:'PLU',t:'plu',nul:1},{k:'deskripsi',h:'DESKRIPSI',r:1},{k:'pb_final',h:'PB FINAL',t:'num'}] }
+    arsip_pb_toko_item: { pk: 'id', kc: 'kode', q: ['kode','toko','plu','deskripsi'], o: ['tgl_kirim','kode','deskripsi'], c: [{k:'tgl_kirim',h:'TGL KIRIM',t:'date',r:1},{k:'zona',h:'ZONA',t:'upper'},{k:'cab',h:'CAB',t:'cab'},{k:'kode',h:'KODE',t:'kode',r:1},{k:'toko',h:'TOKO'},{k:'plu',h:'PLU',t:'plu',nul:1},{k:'deskripsi',h:'DESKRIPSI',r:1},{k:'pb_final',h:'PB FINAL',t:'num'}] }
   };
   const WARN = { item: 'Pengaturan item (aktif / manual) ikut kembali ke bawaan.' };
 
@@ -132,6 +141,7 @@
     const need = () => (c.r && raw === '') ? c.h + ' wajib diisi.' : null;
     let er = need(); if (er) return { er };
     if (c.t === 'kode') return { v: kodeToko(raw).v };
+    if (c.t === 'cab') { const v = cabNorm(raw); return (raw && !cabKnown(v)) ? { er: c.h + ' "' + raw + '" tidak dikenal (pilihan: ' + cabList().join(', ') + ').' } : { v }; }
     if (c.t === 'upper') return { v: raw.toUpperCase() };
     if (c.t === 'plu') { if (raw === '' && c.nul) return { v: null }; return { v: plu(raw) }; }
     if (c.t === 'num') { if (raw === '') return { v: c.nul ? null : 0 }; const n = angka(raw); return isNaN(n) ? { er: c.h + ' "' + raw + '" bukan angka.' } : { v: n }; }
@@ -316,6 +326,8 @@
           h += '<div class="note"><b>' + e(lastName || 'Data tempelan') + '</b>: ' + fmt(rows.length) + ' baris siap diunggah ke ' + T[t].n + '.</div>';
           if (skipK) h += '<div class="note">' + ic('info') + skipK + ' baris dilewati karena kode tokonya tidak ada di filter.</div>';
           if (a.fix) h += '<div class="note">' + ic('check') + a.fix + ' kode toko yang berubah jadi tanggal sudah dikembalikan (mis. 7-Feb menjadi FEB7).</div>';
+          const cf = Object.keys(a.cabFix || {});
+          if (cf.length) h += '<div class="note">' + ic('check') + 'Kolom cabang distandarkan ke nama cabang: ' + cf.map(k => e(k) + ' (' + fmt(a.cabFix[k]) + ' baris)').join(', ') + '.</div>';
           if (a.dup) h += '<div class="note">' + ic('info') + a.dup + ' baris dobel dilewati (baris pertama dipakai).</div>';
           if (a.skip) h += '<div class="note">' + ic('info') + a.skip + ' baris kosong dilewati.</div>';
           if (t === 'toko_zona' && !hasKet) h += '<div class="note">' + ic('info') + 'File tanpa kolom KET: isi KET yang sudah tersimpan dipertahankan.</div>';
@@ -383,6 +395,10 @@
     const vState = { page: 0, size: 50, q: '', total: 0, rows: [], sel: new Set(), edit: null, add: false, load: 0, dirty: true };
     const vOpt = () => { const t = tabel(), v = V[t]; return { t, pk: v.pk, cols: v.c.map(c => c.k), order: v.o, kodeCol: v.kc, kode: kodeList(), q: vState.q, qcols: v.q }; };
     const inputFor = (c, val, isNew) => {
+      if (c.t === 'cab') {   // pilihan cabang dari master
+        const L = cabList().slice(); if (val && L.indexOf(val) < 0) L.push(val);
+        return '<select class="in" data-k="' + c.k + '">' + (c.r ? '' : '<option value=""></option>') + L.map(x => '<option' + (x === val ? ' selected' : '') + '>' + e(x) + '</option>').join('') + '</select>';
+      }
       if (c.t === 'bool') return '<select class="in" data-k="' + c.k + '"><option value="true"' + (val ? ' selected' : '') + '>Ya</option><option value="false"' + (!val ? ' selected' : '') + '>Tidak</option></select>';
       return '<input class="in" data-k="' + c.k + '" ' + (c.t === 'date' ? 'type="date"' : '') + ' value="' + e(val == null ? '' : val) + '"' + (c.t === 'num' || c.t === 'int' ? ' style="text-align:right"' : '') + '>';
     };

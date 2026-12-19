@@ -7,6 +7,8 @@ Web PB (permintaan barang) SAY BREAD. Situs statis (tanpa build) dengan database
 |---|---|
 | `index.html` | Tampilan seluruh halaman |
 | `migrasi-daftar-cabang.sql` | Pendaftaran: pilih 1 cabang (dropdown); area BAS & cabang tambahan ditentukan admin. Jalankan sekali di SQL Editor |
+| `migrasi-master-cabang.sql` | **Standar kolom CABANG**: tabel `master_cabang` (KDCB, Branches Detail, CAB, CABANG), fungsi `norm_cab()`, penjaga otomatis di semua tabel berkolom `cab`, daftar pendaftaran. Jalankan sekali **sebelum** deploy |
+| `pb-cabang.js` | Penyeragam cabang di browser (SBY / G301 / SIDOARJO (G301) -> SURABAYA) untuk upload CSV, Kelola Data, dan daftar pilihan |
 | `pb-api.js` | Jembatan ke Supabase (`run('namaFungsi', ...)`) + pembuat file Excel di browser |
 | `pb-admin-data.js` | Menu Unggah Data (administrator) |
 | `pb-stokdcf.js` | Menu **Stock DCF** (administrator): sub halaman Stock & Data ED |
