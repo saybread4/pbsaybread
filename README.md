@@ -108,4 +108,4 @@ Di desktop (layar > 860px) sidebar menyusut menjadi deretan ikon (68px) dan memb
 (atau saat menu difokus dengan tombol Tab). Sidebar yang membesar menimpa konten, jadi tabel tidak bergeser.
 Di HP tetap bottom-bar. Perubahannya hanya di akhir `pb-theme.css` (blok "v7"); ubah lebar kecil lewat variabel `--sbc`.
 
-Tombol **Kunci sidebar** (ikon pin, di dasar sidebar) membuat sidebar tetap terbuka dan mendorong konten. Pilihan ini diingat di browser perangkat itu (kunci `pin` di `pb_pref`).
+Tombol **Kunci sidebar** (ikon pin, di dasar sidebar) membuat sidebar tetap terbuka dan mendorong konten. Pilihan ini diingat per user di browser perangkat itu (kunci `pb_pin:<nama user>`), jadi tiap user punya pengaturan sendiri.

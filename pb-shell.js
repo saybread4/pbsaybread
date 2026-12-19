@@ -15,26 +15,25 @@
     b.dataset.dens = p.dens || 'normal';
     b.dataset.fs = p.fs || 'm';
     b.dataset.motion = p.motion || 'on';
-    document.documentElement.classList.toggle('side-pin', p.pin === '1');
-    syncPin(p);
+    syncPin();
   }
-  /* ---------- tombol kunci sidebar (pin): sidebar tetap terbuka & mendorong konten ---------- */
-  function syncPin(p) {
+  /* ---------- tombol kunci sidebar (pin): sidebar tetap terbuka & mendorong konten ----------
+     Disimpan PER USER di browser perangkat ini (kunci pb_pin:<nama user>), jadi tiap user punya pengaturan sendiri. */
+  function pinKey() { const d = gD(), u = d && d.user; return u && u.name ? 'pb_pin:' + String(u.name).trim().toLowerCase() : null; }
+  function pinOn() { const k = pinKey(); if (!k) return false; try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }
+  function setPin(v) { const k = pinKey(); if (!k) return; try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) { /* abaikan */ } syncPin(); }
+  function syncPin() {
+    const on = pinOn();
+    document.documentElement.classList.toggle('side-pin', on);
     const b = Q('#spinBtn'); if (!b) return;
-    const on = (p || readPref()).pin === '1';
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.title = on ? 'Lepas kunci (sidebar kembali mengecil)' : 'Kunci sidebar tetap terbuka';
     const s = Q('.spt', b); if (s) s.textContent = on ? 'Sidebar terkunci' : 'Kunci sidebar';
   }
   function bindPin() {
     const b = Q('#spinBtn'); if (!b) return;
-    b.addEventListener('click', () => setPref('pin', readPref().pin === '1' ? '0' : '1'));
+    b.addEventListener('click', () => setPin(!pinOn()));
     syncPin();
-  }
-  function setPref(k, v) {
-    const p = readPref(); p[k] = v;
-    try { localStorage.setItem(PREF, JSON.stringify(p)); } catch (e) { /* abaikan */ }
-    applyPref(p);
   }
 
   /* ---------- judul halaman ---------- */
@@ -199,7 +198,7 @@
     let n = 0;
     const iv = setInterval(() => { wrapApplyView(); labels(); if (window.__shellWrapped || ++n > 50) clearInterval(iv); }, 120);
     // tombol Setting tampil bila sudah login
-    setInterval(() => { const d = gD(), b = Q('#nbS'); if (b) b.style.display = (d && d.user && d.user.admin) ? '' : 'none'; userMenu(); labels(); }, 1200);
+    setInterval(() => { const d = gD(), b = Q('#nbS'); if (b) b.style.display = (d && d.user && d.user.admin) ? '' : 'none'; userMenu(); syncPin(); labels(); }, 1200);
   }
   window.PBFX = { setPref, readPref, applyPref, countUp, hello, TITLES };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
