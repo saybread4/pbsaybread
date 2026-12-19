@@ -532,3 +532,30 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
   #side .sinfo-slot{margin-top:14px;padding-top:0}
   #side .sfoot{margin-top:auto}
 }
+
+
+/* ===== Input PB di HP: kolom tidak lagi terpotong =====
+   Tema baru memberi td padding 10px (!important) dan huruf 12.5px, sedangkan lebar kolom HP dibuat untuk huruf kecil,
+   sehingga semua isi jadi "T...". Padding/huruf dirapatkan, toko & deskripsi boleh turun baris, dan PB_FINAL tetap
+   terlihat di layar pertama (kolom lain bisa digeser ke kanan). */
+@media(max-width:640px){
+  #tbl td{padding:4px 3px!important;font-size:11px}
+  #tbl th{padding:5px 3px!important;font-size:8.5px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.15;vertical-align:middle}
+  #tbl tr.it td:nth-child(2),#tbl tr.it td:nth-child(3){white-space:normal;word-break:break-word;line-height:1.22;text-overflow:clip}
+  #tbl tr.it td:nth-child(1){padding-left:4px!important;font-weight:600;color:var(--ink2)}
+  #tbl th:nth-child(1){width:40px!important}
+  #tbl th:nth-child(2){width:68px!important}
+  #tbl th:nth-child(3){width:74px!important}
+  #tbl th:nth-child(4){width:36px!important}
+  #tbl th:nth-child(5){width:42px!important}
+  #tbl th:nth-child(6){width:46px!important}
+  #tbl th:nth-child(7){width:58px!important}
+  #tbl th:nth-child(8){width:52px!important}
+  #tbl th:nth-child(9){width:60px!important}
+  #tbl th:nth-child(10){width:62px!important}
+  #tbl th:nth-child(11){width:56px!important}
+  #tbl th:nth-child(12){width:44px!important}
+  #tbl th:nth-child(13){width:96px!important}
+  #tbl th:nth-child(6){padding-left:1px!important;padding-right:1px!important;font-size:8px!important;text-overflow:clip}
+  #tbl .pf{width:50px;padding:3px 4px;font-size:12px;border-radius:7px}
+}
