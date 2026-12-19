@@ -512,10 +512,12 @@
     },
     async logout() { await sb.auth.signOut(); return true; },
     async getStatus() { return { open: await isOpen() }; },
-    async getPublicStatus() {   // status Input PB untuk kartu Pengumuman di layar login (boleh dibaca sebelum login)
-      const { data, error } = await sb.rpc('status_web');
-      if (error || typeof data !== 'boolean') throw new Error('Status belum tersedia');
-      return { open: data };
+    async getPublicStatus() {   // status Input PB + teks pengumuman admin untuk kartu Pengumuman di layar login (boleh dibaca sebelum login)
+      const a = await sb.rpc('info_login');
+      if (!a.error && a.data && typeof a.data.open === 'boolean') return { open: a.data.open, teks: String(a.data.teks || '') };
+      const b = await sb.rpc('status_web');   // cadangan: migrasi lama (tanpa teks)
+      if (b.error || typeof b.data !== 'boolean') throw new Error('Status belum tersedia');
+      return { open: b.data, teks: '' };
     },
     async getData() { return rpc('get_data'); },
     async savePB(token, ed) {

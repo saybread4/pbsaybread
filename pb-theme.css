@@ -645,3 +645,10 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 #login .lpeng[data-s="unk"] .lph,#login .lpeng[data-s="unk"]>span:empty{display:none}
 #login .lpeng[data-s="unk"] b{font-size:12.5px;font-weight:600;color:var(--mu)}
 @media(prefers-reduced-motion:reduce){#login .lpeng,#login .lpeng *{animation:none!important}}
+
+/* ---- v8b: pesan pengumuman dari administrator (di dalam kartu Pengumuman) ---- */
+#login .lpeng .lpn{margin-top:8px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.72);border-left:3px solid var(--pri);
+  font-size:12.5px;font-weight:600;line-height:1.4;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere}
+#login .lpeng .lpn:empty{display:none}
+#login .lpeng[data-s="on"] .lpn{border-left-color:#10b981}
+#login .lpeng[data-s="off"] .lpn{border-left-color:#f59e0b}

@@ -1003,7 +1003,7 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
     <div style="color:var(--mu);line-height:1.5">Mohon maaf, akses ke web PB saat ini sedang ditutup.<br>Silakan hubungi Pemilik untuk informasi lebih lanjut.<br>Terima kasih.</div>
     <div id="adm" style="margin-top:18px"><a id="admL" style="color:var(--br2);cursor:pointer;text-decoration:underline;font-size:11.5px">Login Administrator</a></div>
   </div>
-  <div id="lsub" class="lpeng" data-s="load" role="status" aria-live="polite"><div class="lph"><svg class="ic o" aria-hidden="true"><use href="#i-megaphone"/></svg><span>Pengumuman</span><em id="lpst" class="lpp">Memeriksa</em></div><b id="lpt">Memeriksa status Input PB…</b><span id="lpd">Mohon tunggu sebentar.</span></div>
+  <div id="lsub" class="lpeng" data-s="load" role="status" aria-live="polite"><div class="lph"><svg class="ic o" aria-hidden="true"><use href="#i-megaphone"/></svg><span>Pengumuman</span><em id="lpst" class="lpp">Memeriksa</em></div><b id="lpt">Memeriksa status Input PB…</b><span id="lpd">Mohon tunggu sebentar.</span><div id="lpn" class="lpn"></div></div>
   <form id="lf" action="javascript:void(0)" onsubmit="return false">
     <div class="lfld"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><input class="in" id="lu" placeholder="Username" autocomplete="username" required></div>
     <div class="lfld" style="position:relative"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><input class="in" id="lp" type="password" placeholder="Password" autocomplete="current-password" required style="padding-right:42px"><button type="button" id="lpe" title="Tampilkan / sembunyikan sandi" aria-label="Tampilkan sandi" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:16px;opacity:.6;padding:5px 9px"><svg class="ic o" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
@@ -3209,11 +3209,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      Bila fungsi belum ada / gagal dibaca, kartu memakai kalimat netral lama. */
   var PT={on:['DIBUKA','Input PB sudah dibuka','Silakan masuk untuk mengisi PB, memeriksa jadwal kirim, dan melihat rekap cabang.'],
           off:['DITUTUP','Input PB sedang ditutup','Input PB & PB Manual dinonaktifkan oleh administrator. Anda tetap bisa masuk untuk melihat Jadwal Kirim, Rekap Cabang, dan Info.']};
-  function setPeng(s){var e=$('lsub');if(!e)return;e.setAttribute('data-s',s);var x=PT[s];
+  function setPeng(s,teks){var e=$('lsub');if(!e)return;e.setAttribute('data-s',s);var x=PT[s];$('lpn').textContent=(x&&teks)?String(teks).trim():'';
     if(x){$('lpst').textContent=x[0];$('lpt').textContent=x[1];$('lpd').textContent=x[2]}
     else if(s==='unk'){$('lpt').textContent='Masuk untuk input & rekap PB';$('lpd').textContent=''}}
   function cekPeng(){var e=$('lsub'),l=$('login');if(!e||document.hidden||(l&&l.style.display==='none')||!window.PBAPI)return;
-    PBAPI.call('getPublicStatus',[],function(r){setPeng(r.open?'on':'off')},function(){if(e.getAttribute('data-s')==='load')setPeng('unk')})}
+    PBAPI.call('getPublicStatus',[],function(r){setPeng(r.open?'on':'off',r.teks)},function(){if(e.getAttribute('data-s')==='load')setPeng('unk')})}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',cekPeng);else cekPeng();
   setInterval(cekPeng,20000);document.addEventListener('visibilitychange',cekPeng);
   try{var u=localStorage.getItem('pb_user');if(u){$('lu').value=u;$('lrm').checked=true}}catch(e){}

@@ -178,11 +178,26 @@
       + '<div class="row"><label>Peran</label><span class="sbadge">' + (u.admin ? 'Administrator' : 'Pengguna') + '</span></div>'
       + '<div class="row"><label>Cabang</label><b style="text-align:right">' + E(u.admin ? 'Semua cabang' : (u.cabs || []).join(', ') || '-') + '</b></div>'
       + '<div class="row"><label>Keluar</label><button class="b s" id="stOut">Keluar dari akun</button></div></div></div>'
+      + '<div class="sc" style="margin-top:14px"><h4>Pengumuman di halaman login</h4><p>Pesan tambahan yang tampil di kartu Pengumuman pada layar login, di bawah status Input PB. Contoh: <i>Input PB dibuka sampai Kamis 17.00.</i> Kosongkan lalu simpan untuk menghapusnya.</p><textarea class="in" id="stPg" rows="2" maxlength="200" placeholder="Tulis pengumuman…" style="width:100%;resize:vertical"></textarea><div class="row" style="border-top:0;margin-top:6px"><label><small id="stPgN">0/200</small></label><div style="display:flex;gap:8px"><button class="b s" id="stPgDel">Hapus</button><button class="b p" id="stPgSave">Simpan</button></div></div></div>'
       + '<div class="snote" style="margin-top:14px"><b>Kelola pengguna.</b> Menambah akun, mengatur cabang yang boleh diakses, dan reset password saat ini dilakukan di Supabase → Authentication / tabel pengguna. Fitur kelola pengguna langsung dari halaman ini bisa ditambahkan setelah fungsi database untuk itu dibuat.</div>';
     const sync = () => { const dd = gD(), o = !!(dd && dd.open), b = Q('#stOpen'); if (!b) return; b.classList.toggle('on', o); b.setAttribute('aria-checked', o); Q('#stOpenS').textContent = o ? 'Aktif — pengguna bisa input PB' : 'Nonaktif — input PB ditutup'; };
     sync();
     Q('#stOpen').onclick = () => { const w = Q('#webT'); if (w) w.click(); setTimeout(sync, 700); setTimeout(sync, 1800); };
     Q('#stOut').onclick = () => { const l = Q('#lo'); if (l) l.click(); };
+    /* pengumuman layar login (settings.pengumuman) — hanya administrator yang bisa menulis (dijaga RLS) */
+    const pg = Q('#stPg'), pn = Q('#stPgN');
+    const cnt = () => { pn.textContent = pg.value.length + '/200'; };
+    pg.oninput = cnt;
+    (async () => {
+      try { const r = await sbc().from('settings').select('value').eq('key', 'pengumuman').maybeSingle(); if (!r.error && r.data && typeof r.data.value === 'string') pg.value = r.data.value; } catch (e) { /* abaikan */ }
+      cnt();
+    })();
+    const savePg = async (txt, msg) => {
+      try { const r = await sbc().from('settings').upsert({ key: 'pengumuman', value: txt }); if (r.error) throw new Error(r.error.message); pg.value = txt; cnt(); say(msg); }
+      catch (e) { say('Gagal menyimpan: ' + e.message, true); }
+    };
+    Q('#stPgSave').onclick = () => savePg(pg.value.trim().slice(0, 200), pg.value.trim() ? 'Pengumuman disimpan' : 'Pengumuman dihapus');
+    Q('#stPgDel').onclick = () => savePg('', 'Pengumuman dihapus');
   }
 
   /* ---------------- Tampilan & Data ---------------- */
