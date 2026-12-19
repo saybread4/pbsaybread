@@ -1315,6 +1315,8 @@ const NL=String.fromCharCode(10),CR=String.fromCharCode(13),TB=String.fromCharCo
 const KEYS=['cab','bas','tk','ds','zn','jd'];   /* cab: filter Cabang, hanya tampil untuk administrator */
 const LABEL={cab:'CABANG',bas:'BAS',tk:'KODE / TOKO',ds:'DESKRIPSI',zn:'ZONA',jd:'JADWAL_KIRIM'};
 const COL={cab:14,bas:0,tk:1,ds:2,zn:3,jd:4};
+/* BAS: nilai di database tetap "NIK-NAMA" (kunci), tampilan di web hanya NAMA */
+const BN=b=>String(b==null?'':b).replace(/^\d+\s*-\s*/,'');
 let ALLOPEN=true,TOKEN=null,D=null,DL={},RK={},SEL={},OPT={},CUR=[],NODES=[],ROOT,ORD=[],PEND=new Map(),HZ=true,KT={},KB={},KZ={},MAN=[],MDESC=[],EID=null,VIEW='lap',ft,sv;
 let PRENDER=false,MAN_DIRTY=true,REK=null,REKSRV=null,JDW=null,JDW_BUSY=false,CABD=null,CAB_BUSY=false,BADD=null,PVD=null,PVB=false,PVW='next',SIM=null,SIMB=false,SIMW='next',SIMC={},STK=null,STKB=false,STKF=false;
 const $=s=>document.querySelector(s);
@@ -1563,7 +1565,7 @@ function baruBody(rows){
   const tr=rows.map(r=>{
     const opts=basOpts(r[0]),cur=BASIN[r[1]]||'';
     const sel=opts.length
-      ?`<select class="in bsin" data-k="${esc(r[1])}" style="width:100%;min-width:0;padding:4px 6px;font-size:12px"><option value="">Pilih BAS</option>${opts.map(b=>`<option value="${esc(b)}"${b===cur?' selected':''}>${esc(b)}</option>`).join('')}</select>`
+      ?`<select class="in bsin" data-k="${esc(r[1])}" style="width:100%;min-width:0;padding:4px 6px;font-size:12px"><option value="">Pilih BAS</option>${opts.map(b=>`<option value="${esc(b)}"${b===cur?' selected':''}>${esc(BN(b))}</option>`).join('')}</select>`
       :`<select class="in bsin" data-k="${esc(r[1])}" disabled style="width:100%;padding:5px 8px"><option value="">Belum ada BAS</option></select>`;
     return `<tr>${INFO_ADM()?`<td>${esc(r[0])}</td>`:''}<td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td class="r">${esc(r[4])}</td><td>${sel}</td><td><button class="b p bssave" data-k="${esc(r[1])}" style="padding:4px 8px;white-space:nowrap;display:inline-flex;flex-direction:row;align-items:center;gap:3px;font-size:12px">${ic('check')}Simpan</button></td></tr>`}).join('');
   return `<div class="note" style="background:#fffbe6;border:1px solid #f0d000;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12px;line-height:1.5"><b>Info untuk semua pengguna:</b> toko di bawah ini <b>sudah tampil di halaman Input PB</b> dan bisa langsung di-PB-kan, tetapi kolom BAS-nya masih kosong. Pilih nama BAS dari daftar (hanya BAS di cabang toko tersebut) lalu klik <b>Simpan</b>. Setelah disimpan, toko otomatis masuk ke data BAS dan nama BAS muncul di Input PB, PB Manual, dan rekap.</div>`+
@@ -1575,7 +1577,7 @@ function saveBas(ks){
   if(!items.length)return toast('Pilih BAS terlebih dahulu',true);
   const nm={};   // nama toko diambil dari baris tabel yang tampil
   document.querySelectorAll('#i_out .bssave').forEach(b=>{const tr=b.closest('tr');if(tr)nm[b.dataset.k]=tr.children[INFO_ADM()?2:1].textContent});
-  const MAXL=8,list=items.slice(0,MAXL).map(x=>'• '+x.kode+' '+(nm[x.kode]||'')+'  →  '+x.bas).join('\n')+(items.length>MAXL?'\n… dan '+(items.length-MAXL)+' toko lainnya':'');
+  const MAXL=8,list=items.slice(0,MAXL).map(x=>'• '+x.kode+' '+(nm[x.kode]||'')+'  →  '+BN(x.bas)).join('\n')+(items.length>MAXL?'\n… dan '+(items.length-MAXL)+' toko lainnya':'');
   pbConfirm('Periksa kembali sebelum menyimpan.\n\n'+list+'\n\nPastikan nama BAS di atas sudah benar untuk '+(items.length>1?'masing-masing toko':'toko ini')+'. Setelah disimpan, BAS akan langsung tampil di Input PB, PB Manual, dan rekap.\n\nSimpan sekarang?',()=>{
     run('daftarBas',[TOKEN,items],n=>{
       items.forEach(x=>delete BASIN[x.kode]);
@@ -1627,7 +1629,7 @@ function jSnapSoon(){if(Date.now()-JSNAP_T<600000)return;JSNAP_T=Date.now();setT
 function fillJBas(){
   const set={};Object.keys(JDW.zst||{}).forEach(k=>JDW.zst[k].forEach(s=>{s[5]=(s[0]+' '+s[1]).toLowerCase();if(s[2])set[s[2]]=1}));
   const arr=Object.keys(set).sort((a,b)=>a.localeCompare(b,'id',{numeric:true})),sel=$('#j_bas');
-  sel.innerHTML='<option value="">Semua BAS</option>'+arr.map(b=>`<option value="${esc(b)}">${esc(b)}</option>`).join('');
+  sel.innerHTML='<option value="">Semua BAS</option>'+arr.map(b=>`<option value="${esc(b)}">${esc(BN(b))}</option>`).join('');
   sel.value=arr.indexOf(JF.bas)>-1?JF.bas:'';JF.bas=sel.value;
 }
 function jStores(k){return(JDW.zst&&JDW.zst[k])||[]}
@@ -1856,7 +1858,7 @@ function init(d,keep,lazy){
   D.rows.forEach((r,i)=>r[13]=i);
   KT={};KB={};KZ={};ZSC={};
   KEYS.forEach(k=>{
-    DL[k]=D.d[k].map(x=>k==='tk'?(x[0]+' — '+x[1]):k==='jd'?fmtD(x):x);
+    DL[k]=D.d[k].map(x=>k==='tk'?(x[0]+' — '+x[1]):k==='jd'?fmtD(x):k==='bas'?BN(x):x);
     const idx=DL[k].map((_,i)=>i);
     if(k==='jd')idx.sort((a,b)=>{const x=D.d.jd[a],y=D.d.jd[b];return x===y?0:!x?1:!y?-1:x<y?-1:1});
     else idx.sort((a,b)=>(DL[k][a]===''?1:0)-(DL[k][b]===''?1:0)||DL[k][a].localeCompare(DL[k][b],'id',{numeric:true}));
@@ -2119,7 +2121,7 @@ window.__blk=15;
 function fillBas(sel,cab,cur){
   const list=((D.basByCab||{})[cab]||[]).slice();
   if(cur&&list.indexOf(cur)<0)list.unshift(cur);
-  $(sel).innerHTML='<option value="">— pilih BAS —</option>'+list.map(b=>`<option value="${esc(b)}"${b===cur?' selected':''}>${esc(b)}</option>`).join('');
+  $(sel).innerHTML='<option value="">— pilih BAS —</option>'+list.map(b=>`<option value="${esc(b)}"${b===cur?' selected':''}>${esc(BN(b))}</option>`).join('');
 }
 const basReq=sel=>$(sel).options.length>1;
 const tokoOf=k=>((KT[k]||'').replace(/\s*\(.*\)\s*$/,'')||KT[k]||'').toUpperCase();
@@ -2290,7 +2292,7 @@ function renderManual(){
   $('#e_cnt').textContent=list.length+' data';
   if(!list.length){$('#e_out').innerHTML='<div class="card empty" style="margin-top:12px"><div class="e">'+ic('inbox','o')+'</div><div>'+(MAN.length?'Tidak ada data yang cocok.':'Belum ada data PB manual. Klik tombol '+ic('plus')+'Tambah PB untuk menambah.')+'</div></div>';return}
   const ADM=!!(D&&D.user&&D.user.admin);
-  const MAXR=500,rows=list.slice(0,MAXR).map(r=>`<tr><td>${esc(r.kode)}</td><td>${esc(r.toko)}</td>${ADM?`<td>${esc(r.bas)}</td>`:''}<td>${esc(r.ds)}</td><td class="r">${f0(r.fn)}</td><td class="c">${esc(r.zona)}</td><td>${esc(manJd(r.zona))}</td><td>${esc(r.ket)}</td><td class="ac"><button class="ib e" data-a="edit" data-id="${esc(r.id)}" title="Edit">${ic('pencil','o')}</button><button class="ib d" data-a="del" data-id="${esc(r.id)}" title="Hapus">${ic('trash','o')}</button></td></tr>`).join('');
+  const MAXR=500,rows=list.slice(0,MAXR).map(r=>`<tr><td>${esc(r.kode)}</td><td>${esc(r.toko)}</td>${ADM?`<td>${esc(BN(r.bas))}</td>`:''}<td>${esc(r.ds)}</td><td class="r">${f0(r.fn)}</td><td class="c">${esc(r.zona)}</td><td>${esc(manJd(r.zona))}</td><td>${esc(r.ket)}</td><td class="ac"><button class="ib e" data-a="edit" data-id="${esc(r.id)}" title="Edit">${ic('pencil','o')}</button><button class="ib d" data-a="del" data-id="${esc(r.id)}" title="Hapus">${ic('trash','o')}</button></td></tr>`).join('');
   $('#e_out').innerHTML=`<div class="tw"><table class="mt" style="min-width:${ADM?960:860}px"><thead><tr><th>KODE</th><th>TOKO</th>${ADM?'<th>BAS</th>':''}<th>DESKRIPSI</th><th>PB_FINAL</th><th>ZONA</th><th>JADWAL KIRIM</th><th>KETERANGAN</th><th class="ac">AKSI</th></tr></thead><tbody>${rows}</tbody></table></div>`
    +(list.length>MAXR?`<div class="note">Menampilkan ${MAXR} data terbaru dari ${list.length} — gunakan pencarian untuk mempersempit.</div>`:'');
 }
@@ -2368,7 +2370,7 @@ function renderRekap(){
   const nm=D.cabNames||{};
   const cards=Object.keys(by).sort().map(c=>{
     const a=by[c],done=a.filter(x=>x.ok).length,pct=Math.round(done*100/a.length),rk=a.reduce((t,x)=>t+x.rk,0),fn=a.reduce((t,x)=>t+x.fn,0),nt=a.reduce((t,x)=>t+x.nt,0);
-    const rows=a.map(x=>`<tr><td style="text-align:left">${esc(x.bas)}</td><td class="n">${f0(x.nt)}</td><td class="n">${f0(x.rk)}</td><td class="n">${f0(x.fn)}</td><td class="n ${x.v>0?'vp':x.v<0?'vn':''}">${sg(x.v)}</td><td style="text-align:center"><span class="bdg ${x.ok?'ok':'cek'}">${x.ok?'SUDAH':'BELUM'}</span></td></tr>`).join('');
+    const rows=a.map(x=>`<tr><td style="text-align:left">${esc(BN(x.bas))}</td><td class="n">${f0(x.nt)}</td><td class="n">${f0(x.rk)}</td><td class="n">${f0(x.fn)}</td><td class="n ${x.v>0?'vp':x.v<0?'vn':''}">${sg(x.v)}</td><td style="text-align:center"><span class="bdg ${x.ok?'ok':'cek'}">${x.ok?'SUDAH':'BELUM'}</span></td></tr>`).join('');
     return `<div class="bcard"><div class="bh"><b>${esc(c)}</b><span class="bp"><i style="width:${pct}%"></i></span><span><b>${done}/${a.length}</b> BAS</span><button type="button" class="ib e bdl" data-cab="${esc(c)}" title="Unduh JPG cabang ${esc(c)}" aria-label="Unduh JPG cabang ${esc(c)}">${ic('down','o')}</button></div><table class="pvt bt"><thead><tr><th>BAS</th><th>JML TOKO</th><th>PB_REKOM</th><th>PB_FINAL</th><th>VARIAN</th><th>STATUS</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>TOTAL</td><td class="n">${f0(nt)}</td><td class="n">${f0(rk)}</td><td class="n">${f0(fn)}</td><td class="n">${sg(fn-rk)}</td><td></td></tr></tfoot></table></div>`;
   }).join('');
   $('#r_out').innerHTML=`<div class="note"><span class="blg"><span class="bdg ok">SUDAH</span> sudah mengisi / revisi PB Final</span><span class="blg"><span class="bdg cek">BELUM</span> belum mengisi / revisi PB Final</span></div><div class="bgrid" style="justify-content:center">${cards}</div>`;
@@ -2392,7 +2394,7 @@ function rekapCanvas(only){
   let wBas=mw('BAS',B),wNt=mw('JML TOKO',B),wRk=mw('PB_REKOM',B),wFn=mw('PB_FINAL',B),wV=mw('VARIAN',B);
   cards.forEach(k=>{
     wBas=Math.max(wBas,mw('TOTAL',B));wNt=Math.max(wNt,mw(f0(k.nt),B));wRk=Math.max(wRk,mw(f0(k.rk),B));wFn=Math.max(wFn,mw(f0(k.fn),B));wV=Math.max(wV,mw(sg(k.fn-k.rk),B));
-    k.a.forEach(x=>{wBas=Math.max(wBas,mw(x.bas,N));wNt=Math.max(wNt,mw(f0(x.nt),N));wRk=Math.max(wRk,mw(f0(x.rk),N));wFn=Math.max(wFn,mw(f0(x.fn),N));wV=Math.max(wV,mw(sg(x.v),N))});
+    k.a.forEach(x=>{wBas=Math.max(wBas,mw(BN(x.bas),N));wNt=Math.max(wNt,mw(f0(x.nt),N));wRk=Math.max(wRk,mw(f0(x.rk),N));wFn=Math.max(wFn,mw(f0(x.fn),N));wV=Math.max(wV,mw(sg(x.v),N))});
   });
   const wSt=Math.max(mw('STATUS',B),mw('SUDAH',BD),mw('BELUM',BD))+16;
   const cw=[wBas+pad*2,wNt+pad*2,wRk+pad*2,wFn+pad*2,wV+pad*2,wSt+pad*2];
@@ -2436,7 +2438,7 @@ function rekapCanvas(only){
     k.a.forEach((x,i)=>{
       g.fillStyle=i%2?'#fafbff':'#fff';g.fillRect(x0,y,CW,rh);
       g.fillStyle='#edf0f8';g.fillRect(x0,y+rh-1,CW,1);
-      g.font=N;g.fillStyle='#10261a';g.textAlign='left';g.fillText(x.bas,cx[0]+pad,y+rh/2);
+      g.font=N;g.fillStyle='#10261a';g.textAlign='left';g.fillText(BN(x.bas),cx[0]+pad,y+rh/2);
       g.textAlign='right';g.fillText(f0(x.nt),cx[1]+cw[1]-pad,y+rh/2);g.fillText(f0(x.rk),cx[2]+cw[2]-pad,y+rh/2);g.fillText(f0(x.fn),cx[3]+cw[3]-pad,y+rh/2);
       g.fillStyle=x.v>0?'#3730a3':x.v<0?'#b00020':'#10261a';g.fillText(sg(x.v),cx[4]+cw[4]-pad,y+rh/2);
       badge(x.ok?'SUDAH':'BELUM',x.ok,cx[5]+(cw[5]-wSt)/2,y,wSt);
