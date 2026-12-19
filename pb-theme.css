@@ -742,3 +742,27 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 .dg.a .dnut .dlg{gap:0}
 .dg.a .dnut .dlg div{padding:2px 6px}
 .znch{max-height:196px}
+
+/* ===== Baris chart: Kontribusi Cabang donut kiri + legenda kanan (nama tidak terpotong); chart lain lebih ringkas ===== */
+.dg.a{grid-template-columns:minmax(0,1fr) minmax(400px,.95fr) minmax(0,1fr)}
+.dg.a .dnut .dn{flex-direction:row;flex-wrap:nowrap;justify-content:center;gap:14px}
+.dg.a .dnut .dnw,.dg.a .dnut .dn svg{width:150px;height:150px}
+.dg.a .dnut .dlg{flex:1;width:auto;min-width:190px;gap:2px}
+.dg.a .dnut .dlg span{overflow:visible;text-overflow:clip;white-space:nowrap}
+.dnc b{font-size:21px}
+.dg.a .dcard svg.dsvg{max-height:210px}
+.znch{max-height:172px}
+@media(max-width:1500px){.dg.a{grid-template-columns:minmax(0,1fr) minmax(400px,1fr)}.dg.a #znc{grid-column:1/-1}}
+@media(max-width:1200px){.dg.a{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.dg.a .dnut .dn{flex-wrap:wrap}}
+/* kartu ringkasan atas diperkecil */
+.dk{gap:10px;margin:10px 0}
+.dkc{padding:9px 12px 8px;border-radius:13px}
+.dkc .ki{position:absolute;right:10px;top:9px;width:26px;height:26px;border-radius:8px;margin:0}
+.dkc .ki .ic{width:14px;height:14px}
+.dkc small,.dkc b{padding-right:30px}
+.dkc b{font-size:20px;margin-top:1px}
+.dkc b.t{font-size:14px;min-height:0;line-height:1.25}
+.dkc span.s{font-size:10.5px;margin-top:1px}
+.dkc .pg{height:3px;margin-top:6px}
+.dkc::before{width:80px;height:80px;right:-22px;top:-22px}
