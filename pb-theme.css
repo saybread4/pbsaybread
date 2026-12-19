@@ -526,3 +526,9 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
   #topbar .ctlh{display:none}
   #topbar #tbR{order:4;width:100%;margin-left:0;justify-content:flex-start;overflow:visible}
 }
+
+/* panel Kontrol admin langsung di bawah menu terakhir (PO TAKAKI); Setting tetap di dasar sidebar */
+@media(min-width:861px){
+  #side .sinfo-slot{margin-top:14px;padding-top:0}
+  #side .sfoot{margin-top:auto}
+}
