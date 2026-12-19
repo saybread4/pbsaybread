@@ -15,6 +15,21 @@
     b.dataset.dens = p.dens || 'normal';
     b.dataset.fs = p.fs || 'm';
     b.dataset.motion = p.motion || 'on';
+    document.documentElement.classList.toggle('side-pin', p.pin === '1');
+    syncPin(p);
+  }
+  /* ---------- tombol kunci sidebar (pin): sidebar tetap terbuka & mendorong konten ---------- */
+  function syncPin(p) {
+    const b = Q('#spin'); if (!b) return;
+    const on = (p || readPref()).pin === '1';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.title = on ? 'Lepas kunci (sidebar kembali mengecil)' : 'Kunci sidebar tetap terbuka';
+    const s = Q('.spt', b); if (s) s.textContent = on ? 'Sidebar terkunci' : 'Kunci sidebar';
+  }
+  function bindPin() {
+    const b = Q('#spin'); if (!b) return;
+    b.addEventListener('click', () => setPref('pin', readPref().pin === '1' ? '0' : '1'));
+    syncPin();
   }
   function setPref(k, v) {
     const p = readPref(); p[k] = v;
@@ -177,7 +192,7 @@
     o.classList.add('show'); setTimeout(() => Q('#pwN').focus(), 50);
   }
   function start() {
-    placeInfo(); bindUserMenu(); userMenu(); matchMedia('(max-width:860px)').addEventListener('change', placeInfo);
+    placeInfo(); bindPin(); bindUserMenu(); userMenu(); matchMedia('(max-width:860px)').addEventListener('change', placeInfo);
     applyPref();
     labels(); watch(); setTitle('lap');
     // applyView dibuat oleh skrip inline di index.html; modul lain membungkusnya juga, jadi bungkus paling akhir
