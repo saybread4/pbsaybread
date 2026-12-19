@@ -898,7 +898,17 @@ button.b:not(:disabled):active{transform:translateY(0) scale(.96)!important;tran
 #login .lrow{animation-delay:.40s}#login #lb{animation-delay:.46s}#login .lcred{animation-delay:.52s}
 #login .lhero{animation:lin .6s var(--ease) both}
 
-/* kartu PB tertinggi / perlu dicek, PB per zona */
+/* chart PB per zona */
+.znch{max-height:250px;overflow:auto;padding-right:4px}
+.znch .hrow{grid-template-columns:minmax(70px,110px) minmax(0,1fr) 40px;padding:2px}
+.znch .hv{white-space:nowrap}
+.znch .hl em{font-style:normal;color:var(--mu);font-weight:500;font-size:10.5px;margin-left:3px}
+.znch .hb{position:relative;overflow:visible;height:11px}
+.znch .hb i{border-radius:6px}
+.znch .hb u{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed #b91c1c;text-decoration:none}
+.znch .hv.hvo{color:#b91c1c;font-weight:900}
+.znch .zov .hl{color:#991b1b;font-weight:800}
+/* kartu PB tertinggi / perlu dicek */
 .sum .sumtop{cursor:pointer}
 .sum .sumtop .sd{display:block;font-size:10.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .sum .sumtop.warn{border-left-color:#ef4444;background:linear-gradient(180deg,#fff,#fef2f2)}
@@ -912,9 +922,6 @@ button.b:not(:disabled):active{transform:translateY(0) scale(.96)!important;tran
 .sumtopp .r{text-align:right}
 .sumtopp tr.sus td{background:#fef2f2;color:#991b1b}
 .pf.sus{background:#fee2e2!important;border-color:#ef4444!important;color:#991b1b;font-weight:800}
-.znt tr.zov td{background:#fef2f2}
-.znt .bdg.bad{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;display:inline-flex;gap:4px;align-items:center;font-weight:800}
-.znt .bdg.ok{background:#ecfdf5;color:#065f46;border:1px solid #b7ebd0}
 </style>
 <link rel="stylesheet" href="pb-theme.css">
 </head>
@@ -1056,7 +1063,6 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
     <button class="b p" id="rsb" style="width:100%;padding:11px">Kirim permintaan reset</button>
     <div class="lalt"><a id="rsk">← Kembali ke halaman masuk</a></div>
   </form>
-  <div class="lcred">Dikembangkan oleh <b>Fahrur Rozy</b></div>
 </div></div>
 
 <div id="app" style="display:none">
@@ -1081,7 +1087,6 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
   <button class="b s" id="mst_dl" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>Download Master</button><a id="lo" style="display:none">Keluar</a></div></div></div></div>
   <div class="spk"><button type="button" class="spb" id="spinBtn" aria-pressed="false" title="Kunci sidebar tetap terbuka"><svg class="ic o" aria-hidden="true"><use href="#i-pin"/></svg><span class="spt">Kunci sidebar</span></button></div>
   <div class="sfoot"><button class="nb" id="nbS" style="display:none"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="nt">Setting</span></button></div>
-  <div class="scr">Dikembangkan oleh <b>Fahrur Rozy</b></div>
 </aside>
 <div id="mainCol">
 <div id="topbar"><div class="tl"><svg class="mlg"><use href="#logoH"/></svg><div><h2 id="pgT">Input PB</h2><div id="pgS"></div></div></div>
@@ -1169,7 +1174,6 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
       </div>
     </div>
     <div id="pv_out"></div>
-    <div id="zn_out"></div>
     <div id="stk_out"></div>
     <div id="c_bad2"></div>
     <div class="sect" style="margin-top:18px"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Status PB per BAS</div>
@@ -1310,7 +1314,7 @@ const KEYS=['cab','bas','tk','ds','zn','jd'];   /* cab: filter Cabang, hanya tam
 const LABEL={cab:'CABANG',bas:'BAS',tk:'KODE / TOKO',ds:'DESKRIPSI',zn:'ZONA',jd:'JADWAL_KIRIM'};
 const COL={cab:14,bas:0,tk:1,ds:2,zn:3,jd:4};
 let ALLOPEN=true,TOKEN=null,D=null,DL={},RK={},SEL={},OPT={},CUR=[],NODES=[],ROOT,ORD=[],PEND=new Map(),HZ=true,KT={},KB={},KZ={},MAN=[],MDESC=[],EID=null,VIEW='lap',ft,sv;
-let PRENDER=false,MAN_DIRTY=true,REK=null,JDW=null,JDW_BUSY=false,CABD=null,CAB_BUSY=false,BADD=null,PVD=null,PVB=false,PVW='next',SIM=null,SIMB=false,SIMW='next',SIMC={},STK=null,STKB=false,STKF=false;
+let PRENDER=false,MAN_DIRTY=true,REK=null,REKSRV=null,JDW=null,JDW_BUSY=false,CABD=null,CAB_BUSY=false,BADD=null,PVD=null,PVB=false,PVW='next',SIM=null,SIMB=false,SIMW='next',SIMC={},STK=null,STKB=false,STKF=false;
 const $=s=>document.querySelector(s);
 const ic=(n,c)=>'<svg class="ic i-'+n+(c?' '+c:'')+'" aria-hidden="true"><use href="#i-'+n+'"/></svg>';   /* ikon SVG dari sprite */
 
@@ -1844,7 +1848,7 @@ function loadData(keep,quiet){
 function saveSel(){const o={};KEYS.forEach(k=>o[k]=[...SEL[k]].map(i=>D.d[k][i]).map(x=>k==='tk'?x[0]+SEP+x[1]:x));return o}
 function init(d,keep,lazy){
   const old=keep&&D?saveSel():null;
-  D=d;{const kb=$('#bKosong');if(kb)kb.style.display=INFO_ADM()?'':'none'}REK=null;MAN_DIRTY=true;INFO=null;JDW=null;CABD=null;PVD=null;SIM=null;SIMC={};STK=null;BADD=null;
+  D=d;REKSRV=null;{const kb=$('#bKosong');if(kb)kb.style.display=INFO_ADM()?'':'none'}REK=null;MAN_DIRTY=true;INFO=null;JDW=null;CABD=null;PVD=null;SIM=null;SIMC={};STK=null;BADD=null;
   // simpan data terakhir di browser agar pembukaan halaman berikutnya instan (diperbarui diam-diam setelahnya)
   (window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:6000}):f=>setTimeout(f,2500))(()=>{try{const j=JSON.stringify(d);if(j.length<2500000)localStorage.setItem('pb_data',j)}catch(e){}});
   D.rows.forEach((r,i)=>r[13]=i);
@@ -1883,6 +1887,8 @@ window.__blk=11;
 function dsiOf(r){const q=r[6];return q?(r[7]+r[9]*r[5])/q:0}
 function dsiRange(){const g=id=>{const e=document.getElementById(id);if(!e||e.value==='')return null;const v=parseFloat(e.value);return isNaN(v)?null:v};return{mn:g('f_dmin'),mx:g('f_dmax')}}
 function dsiOn(){const R=dsiRange();return R.mn!==null||R.mx!==null}
+/* mode datar (tanpa baris subtotal toko): filter DSI_AKHIR aktif, atau DESKRIPSI difilter tepat 1 item */
+function flatOn(){return dsiOn()||!!(SEL.ds&&SEL.ds.size===1)}
 function cascade(){
   let cur=D.rows.filter(r=>D.d.jd[r[4]]||r[9]>0||r[11]);   // toko tanpa jadwal kirim tidak ditampilkan
   {const R=dsiRange();if(R.mn!==null||R.mx!==null)cur=cur.filter(r=>{const d=Math.round(dsiOf(r));return(R.mn===null||d>=R.mn)&&(R.mx===null||d<=R.mx)})}   /* filter DSI_AKHIR (Min–Maks) */
@@ -2010,9 +2016,9 @@ function render(){
   buildTree();calcSum();
   OPENTK++;
   // Membuka ribuan baris sekaligus membuat halaman berat: buka otomatis hanya sampai OPEN_BUDGET baris
-  let used=0,stop=false;const anyF=KEYS.some(k=>SEL[k]&&SEL[k].size)||dsiOn(),basSel=!!(SEL.bas&&SEL.bas.size);   // BAS dipilih: semua toko dibuka otomatis
-  for(const n of ROOT.sk){if(anyF&&(basSel||(!stop&&(used===0||used+n.sk.length<=OPEN_BUDGET)))){n.open=true;used+=n.sk.length}else{n.open=false;stop=true}}
-  const FLAT=dsiOn();   /* filter DSI_AKHIR aktif: hanya baris item, tanpa baris subtotal per toko */
+  let used=0,stop=false;const anyF=KEYS.some(k=>SEL[k]&&SEL[k].size)||dsiOn(),basSel=!!(SEL.bas&&SEL.bas.size)||(!!D.user&&!D.user.admin&&D.user.jabatan==='BAS');   /* login BAS: semua toko otomatis terbuka */   // BAS dipilih: semua toko dibuka otomatis
+  for(const n of ROOT.sk){if((anyF||basSel)&&(basSel||(!stop&&(used===0||used+n.sk.length<=OPEN_BUDGET)))){n.open=true;used+=n.sk.length}else{n.open=false;stop=true}}
+  const FLAT=flatOn();   /* filter DSI_AKHIR aktif / 1 item dipilih: hanya baris item, tanpa baris subtotal per toko */
   if(FLAT)ROOT.sk.forEach(n=>n.open=true);
   ALLOPEN=ROOT.sk.every(n=>n.open);
   const note='';   // keterangan baris merah dihilangkan; legenda hanya tampil bila ada tambahan PB minggu lalu (zona T & toko mingguan)
@@ -2021,7 +2027,7 @@ function render(){
   $('#out').innerHTML=note+`<div class="tw"><table id="tbl" class="${HZ?'hz':''}" style="width:100%;min-width:${tblW()}px"><thead><tr><th style="width:80px">KODE</th><th style="width:150px">TOKO</th><th style="width:170px">DESKRIPSI</th><th class="r" style="width:58px">QPD</th><th class="r" style="width:62px">STOCK</th><th class="r" style="width:66px">DSI_AWAL</th><th class="r cf" style="width:80px">PB_FINAL ${ic('pencil','o')}</th><th class="r" style="width:62px">PB_PCS</th><th class="r" style="width:76px">STOCK+PB</th><th class="r sx" style="width:80px" title="MAX(0, STOCK − QPD × hari dari tanggal Data Update sampai JADWAL_KIRIM) + PB_PCS">STK SAAT KIRIM</th><th class="r" style="width:70px">DSI_AKHIR</th><th class="cz zn" style="width:60px">ZONA</th><th class="cz" style="width:140px">JADWAL_KIRIM</th></tr></thead><tbody id="tb">${FLAT?ROOT.sk.map(n=>n.sk.map(itemRow).join('')).join(''):ROOT.sk.map(n=>(n.open?n.sk.map(itemRow).join(''):'')+hdr(n)).join('')}</tbody></table></div>`;
 }
 $('#bOpen').onclick=()=>{
-  if(!ROOT||!CUR.length||dsiOn())return;   // mode DSI_AKHIR: semua item sudah tampil
+  if(!ROOT||!CUR.length||flatOn())return;   // mode datar: semua item sudah tampil
   const todo=ROOT.sk.filter(n=>!n.open),rows=todo.reduce((a,n)=>a+n.sk.length,0);
   if(!todo.length)return;
   if(rows>1500){pbConfirm('Membuka '+f0(rows)+' baris sekaligus bisa membuat halaman terasa berat.\nDisarankan mempersempit dengan filter lebih dulu.\n\nTetap buka semua?',openAll);return}
@@ -2046,7 +2052,7 @@ $('#bFill').onclick=()=>{
   REK=null;render();setStat('Menyimpan…');flush();
   });
 };
-$('#bClose').onclick=()=>{if(dsiOn())return;OPENTK++;ALLOPEN=false;if(ROOT)ROOT.sk.forEach(n=>{if(n.open)closeNode(n,trOf(n))})};
+$('#bClose').onclick=()=>{if(flatOn())return;OPENTK++;ALLOPEN=false;if(ROOT)ROOT.sk.forEach(n=>{if(n.open)closeNode(n,trOf(n))})};
 
 const out=$('#out');
 out.addEventListener('click',e=>{
@@ -2322,7 +2328,12 @@ $('#x_ok').onclick=()=>{
 <script>
 window.__blk=18;
 /* ---------- Rekap per BAS ---------- */
+/* Status PB per BAS dari server: semua BAS di cabang pengguna (akun BAS juga melihat BAS lain). Bila belum ada (migrasi-status-bas.sql belum dijalankan), pakai data lokal */
+function loadRekapSrv(){
+  run('getStatusBas',[],r=>{if(!Array.isArray(r))return;REKSRV=r.map(x=>({bas:x.bas,cab:x.cab,nt:+x.nt||0,rk:+x.rk||0,fn:+x.fn||0,v:(+x.fn||0)-(+x.rk||0),ok:!!x.ok}));REK=null;if(VIEW==='cab')renderRekap()},()=>{});
+}
 function rekapData(){
+  if(!REK&&REKSRV){REK=REKSRV.slice().sort((a,b)=>a.bas.localeCompare(b.bas,'id',{numeric:true}))}
   if(!REK){
     const m=new Map();
     for(const r of D.rows){if(!(D.d.jd[r[4]]||r[9]>0||r[11]))continue;   /* samakan dengan Input PB: toko tanpa JADWAL_KIRIM (dan tanpa PB) tidak dihitung */
@@ -2902,30 +2913,37 @@ function loadCab(force){
   /* tiap bagian dimuat terpisah: bila satu bagian error, bagian lain tetap tampil dan pesan error ditulis di tempatnya */
   const T=(box,f)=>{try{f()}catch(e){const el=$(box);if(el)el.innerHTML='<div class="card empty" style="color:#b00020;margin-top:10px">Gagal menampilkan bagian ini:<br>'+esc((e&&e.message)||e)+'</div>';try{console.error(e)}catch(_){}}};
   T('#pv_out',()=>loadPivot(force));
-  T('#zn_out',()=>renderZona());
   T('#stk_out',()=>loadStk(force));
   T('#c_bad2',()=>loadBad());
-  T('#r_out',()=>renderRekap());
+  T('#r_out',()=>{renderRekap();loadRekapSrv()});
 }
-/* ---------- PB per Zona (batas tonase 300 ctn per zona/kirim) ---------- */
-const ZONA_MAX=300;
-function renderZona(){
-  const el=$('#zn_out');if(!el||!D)return;
+/* ---------- PB per Zona: semua cabang, chart batang horizontal + garis batas tonase 300 ctn ---------- */
+const ZONA_MAX=300;let ZNC={};
+function zonaChartHTML(Z){
+  const L=Z.slice().sort((a,b)=>b.pb-a.pb),mx=Math.max(ZONA_MAX*1.1,...L.map(o=>o.pb)),lim=(ZONA_MAX/mx*100).toFixed(2),over=L.filter(o=>o.pb>ZONA_MAX).length;
+  const cn=[...new Set(L.map(o=>o.cab))].sort(),col=c=>PALD[cn.indexOf(c)%PALD.length];
+  return `<div class="dch"><b>PB per Zona</b><small>CTN · batas ${ZONA_MAX} · ${over?`<span style="color:#b91c1c;font-weight:800">${over} OVER TONASE</span>`:'aman'}</small></div>
+  <div class="hleg">${cn.map(c=>`<span><i style="background:${col(c)}"></i>${esc(c)}</span>`).join('')}<span><i style="background:#ef4444"></i>Over tonase</span></div>
+  <div class="znch">${L.map((o,r)=>{const ov=o.pb>ZONA_MAX,w=(o.pb/mx*100).toFixed(1);return `<div class="hrow zr${ov?' zov':''}" title="${esc(o.cab)} · ${esc(fmtD(o.jd))} · zona ${esc(o.zn)}: ${f0(o.pb)} ctn${ov?' (over tonase +'+f0(o.pb-ZONA_MAX)+')':''}"><span class="hl">${esc(o.cab)} · ${esc(o.zn)} <em>${esc(fmtD(o.jd).replace(/^\S+,\s*/,'').replace(/\s\d{4}$/,''))}</em></span><div class="hb"><i style="width:${w}%;background:${ov?'#ef4444':col(o.cab)};animation-delay:${Math.min(r,30)*.02}s"></i><u style="left:${lim}%"></u></div><span class="hv${ov?' hvo':''}">${f0(o.pb)}</span></div>`}).join('')}</div>`;
+}
+/* sumber: snapshot outbound (semua cabang). Bila gagal dimuat, pakai data lokal akun ini */
+function zonaLocal(){
   const g=new Map();
-  for(const r of D.rows){
-    if(!(r[9]>0))continue;const jd=D.d.jd[r[4]];if(!jd)continue;
-    const cab=D.d.cab[r[14]]||'',zn=D.d.zn[r[3]]||'-',key=cab+'|'+jd+'|'+zn;
-    let o=g.get(key);if(!o){o={cab:cab,jd:jd,zn:zn,pb:0,tk:new Set()};g.set(key,o)}
-    o.pb+=r[9];o.tk.add(r[1]);
-  }
-  const L=[...g.values()].sort((a,b)=>a.cab.localeCompare(b.cab,'id')||(a.jd<b.jd?-1:a.jd>b.jd?1:0)||a.zn.localeCompare(b.zn,'id',{numeric:true}));
-  if(!L.length){el.innerHTML='';return}
-  const over=L.filter(o=>o.pb>ZONA_MAX),multi=new Set(L.map(o=>o.cab)).size>1;
-  el.innerHTML=`<div class="sect" style="margin-top:18px">${ic('truck')}PB per Zona</div>
-  <div class="card"><div class="note" style="padding:0 0 8px">Total PB_FINAL (CTN) per zona kirim. Zona di atas <b>${ZONA_MAX} ctn</b> = <b style="color:#b91c1c">OVER TONASE</b>.${over.length?` <b style="color:#b91c1c">${over.length} zona over tonase.</b>`:' Semua zona masih aman.'}</div>
-  <div class="tw" style="max-height:none"><table class="znt" style="min-width:0"><thead><tr>${multi?'<th>CAB</th>':''}<th>TANGGAL KIRIM</th><th>ZONA</th><th class="r">JML TOKO PB</th><th class="r">PB (CTN)</th><th>STATUS</th></tr></thead><tbody>${L.map(o=>{const ov=o.pb>ZONA_MAX;return `<tr${ov?' class="zov"':''}>${multi?`<td>${esc(o.cab)}</td>`:''}<td>${esc(fmtD(o.jd))}</td><td><b>${esc(o.zn)}</b></td><td class="r">${f0(o.tk.size)}</td><td class="r"><b>${f0(o.pb)}</b></td><td>${ov?`<span class="bdg bad">${ic('warn')}OVER TONASE +${f0(o.pb-ZONA_MAX)}</span>`:'<span class="bdg ok">AMAN</span>'}</td></tr>`}).join('')}</tbody></table></div></div>`;
+  for(const r of D.rows){if(!(r[9]>0))continue;const jd=D.d.jd[r[4]];if(!jd)continue;const cab=D.d.cab[r[14]]||'',zn=D.d.zn[r[3]]||'-',k=cab+'|'+jd+'|'+zn;let o=g.get(k);if(!o){o={cab:cab,jd:jd,zn:zn,pb:0};g.set(k,o)}o.pb+=r[9]}
+  return [...g.values()];
+}
+function zonaFill(){
+  const el=$('#znc');if(!el)return;const w=PVW,Z=ZNC[w];
+  if(Z){el.innerHTML=Z.length?zonaChartHTML(Z):'<div class="dch"><b>PB per Zona</b></div><div class="note">Belum ada PB per zona.</div>';return}
+  el.innerHTML='<div class="dch"><b>PB per Zona</b></div><div class="card empty" style="box-shadow:none;border:0"><span class="spin"></span><div>Memuat…</div></div>';
+  run('getOutbound',[TOKEN,false,w],r=>{
+    ZNC[w]=(r&&r.zones?r.zones.filter(z=>!z.del&&z.pb>0).map(z=>({cab:String(z.nama||z.cab||''),jd:z.jd,zn:z.zn,pb:z.pb})):[]);
+    if(PVW===w)zonaFill()},
+   ()=>{if(w!=='next'){ZNC[w]=[];zonaFill();return}
+     run('getZonaCab',[],r=>{ZNC[w]=(r||[]).map(z=>({cab:z.cab,jd:z.jd,zn:z.zn,pb:+z.pb}));if(PVW===w)zonaFill()},()=>{ZNC[w]=zonaLocal();if(PVW===w)zonaFill()})});
 }
 function loadPivot(force){
+  if(force)ZNC={};
   if(PVD&&!force){renderPivot();return}
   if(PVB)return;PVB=true;
   $('#pv_out').innerHTML='<div class="card empty" style="margin-top:10px"><span class="spin"></span><div>Memuat rekap…</div></div>';
@@ -2984,8 +3002,9 @@ function renderPivot(){
     <div class="dkc k4"><span class="ki">${ic('star','o')}</span><small>Item terlaris</small><b class="t">${esc(P.items[0].ds)}</b><span class="s">${f0(P.items[0].t)} CTN · ${P.gt?Math.round(P.items[0].t*100/P.gt):0}%</span><div class="pg"><i style="--w:${Math.round(P.items[0].t*100/mx)}%"></i></div></div></div>`;
   const tbl=`<div class="dtw"><table class="dtb"><thead><tr><th>#</th><th>PLU</th><th>DESKRIPSI</th>${P.cabs.map(c=>'<th>'+esc(c.nama)+'</th>').join('')}<th>TOTAL</th></tr></thead><tbody>${P.items.map((it,i)=>`<tr style="--d:${Math.min(i,24)*.025}s"><td class="rk"><span>${i+1}</span></td><td class="pl">${esc(it.plu)}</td><td class="ds">${esc(it.ds)}</td>${it.v.map(v=>`<td class="n${v?'':' z'}">${f0(v)}</td>`).join('')}<td class="tb" style="--w:${(it.t/mx).toFixed(3)};--d:${(.15+Math.min(i,24)*.025).toFixed(2)}s"><span>${f0(it.t)}</span></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">TOTAL</td>${P.tot.map(v=>`<td class="n">${f0(v)}</td>`).join('')}<td>${f0(P.gt)}</td></tr></tfoot></table></div>`;
   $('#pv_out').innerHTML=kp
-   +`<div class="dg a"><div class="dcard"><div class="dch"><b>Total PB per Cabang</b><small>CTN · ${PVW==='next'?'minggu depan':'minggu berjalan'}</small></div>${chartCab(P)}</div><div class="dcard dnut"><div class="dch"><b>Kontribusi Cabang</b><small>% dari total</small></div>${chartDonut(P)}</div></div>`
+   +`<div class="dg a"><div class="dcard"><div class="dch"><b>Total PB per Cabang</b><small>CTN · ${PVW==='next'?'minggu depan':'minggu berjalan'}</small></div>${chartCab(P)}</div><div class="dcard dnut"><div class="dch"><b>Kontribusi Cabang</b><small>% dari total</small></div>${chartDonut(P)}</div><div class="dcard" id="znc"></div></div>`
    +`<div class="dg b"><div><div class="dch" style="padding:0 4px"><b style="font-size:13.5px">Rincian per Item</b><small>${P.items.length} item · urut terbesar</small></div>${tbl}</div><div class="dcard"><div class="dch"><b>10 Item Terbesar</b><small>komposisi per cabang</small></div>${chartItems(P)}</div></div>`;
+  zonaFill();
 }
 /* PB tidak sesuai jadwal minggu depan (semua pengguna, sesuai filter cabang pengguna) */
 function loadBad(){run('getBadPB',[TOKEN],r=>{

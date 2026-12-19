@@ -647,6 +647,8 @@
     async setManItems(token, list, news) { await rpc('set_man_items', { p_list: list || [], p_news: news || [] }); return true; },
     async getRekapCab(token, force) { return snap('rekap_cab', !!force, () => rpc('get_rekap_cab')); },
     async getBadPB() { return rpc('get_bad_pb'); },
+    async getStatusBas() { return rpc('get_status_bas'); },   // migrasi-status-bas.sql
+    async getZonaCab() { return rpc('get_zona_cab'); },       // migrasi-status-bas.sql
     async delCsvPB(token, cab) { await rpc('del_csv_pb', { p_cab: String(cab || '') }); return true; },
     async kosongkanPB(token) { return rpc('kosongkan_pb'); },
     async exportRekapCab(token, force) {

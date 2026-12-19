@@ -38,9 +38,6 @@ Database: project Supabase **PB SAY BREAD**. Kunci yang ada di `pb-api.js` adala
 - Supabase → **Authentication → URL Configuration**: isi *Site URL* dengan alamat Pages.
 - Tanpa Git: Pages → **Upload assets** → seret folder ini.
 
-## Pembuat
-Fahrur Rozy
-
 ## Catatan performa & keamanan
 - **Input PB**: hanya ±400 baris pertama yang dibuka otomatis; klik nama toko untuk membuka, atau pakai filter / tombol "Buka semua". Membuka ribuan baris sekaligus membuat browser berat.
 - `savePB` mengirim perubahan per 150 baris (batas waktu query Supabase ±8 detik).
