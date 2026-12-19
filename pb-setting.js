@@ -123,6 +123,20 @@
   function paneJadwal(el) {
     if (!window.PBJADWAL) { el.innerHTML = head('cal', 'Jadwal & Zona', 'Modul belum termuat') + '<div class="snote">Modul <code>pb-jadwal.js</code> belum termuat. Muat ulang halaman.</div>'; return; }
     window.PBJADWAL.render(el, { head: head, toko: paneToko });
+    const root = Q('#jbRoot', el);   // render() memasang kerangka secara sinkron; kartu filter ditaruh di atas tab
+    if (root) { const c = document.createElement('div'); c.className = 'sc wkc'; c.id = 'stWk'; root.parentNode.insertBefore(c, root); syncWk(); }
+  }
+  /* Filter jadwal kirim (Otomatis · MINGGU 1/2, PRIORITAS): dulu chip di sidebar, kini kartu di Setting > Jadwal & Zona */
+  function syncWk() {
+    const c = Q('#stWk'), d = gD(); if (!c || !d) return;
+    const w = d.weeks || [], auto = !!d.weekAuto;
+    const kirim = (auto && d.tgt && d.tgt[0] && typeof jMid === 'function') ? jMid(d.tgt[0]) : '';
+    c.innerHTML = '<span class="si2">' + ic('cal') + '</span><div class="wkb"><h4>Filter jadwal kirim</h4><p>Hanya toko dengan zona pada jadwal terpilih yang tampil untuk semua pengguna.</p><div class="wkv">'
+      + '<span class="wkp m">' + (auto ? 'Otomatis' : 'Manual') + '</span>'
+      + (w.length ? w.map(x => '<span class="wkp">' + E(x) + '</span>').join('') : '<span class="wkp">Semua jadwal</span>')
+      + (kirim ? '<span class="wkp d">' + ic('truck') + 'Kirim ' + E(kirim) + '</span>' : '') + '</div></div>'
+      + '<button class="b s" id="stWkE">' + ic('pen') + 'Ubah</button>';
+    Q('#stWkE', c).onclick = () => { if (typeof openWk === 'function') openWk(); };
   }
 
   /* ---------------- Toko mingguan (tab di Jadwal & Zona) ---------------- */
@@ -238,6 +252,6 @@
     setInterval(pingNow, 60000); setTimeout(pingNow, 8000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pingNow(); });
   }
-  window.PBSETTING = { open: id => { if (!adm()) return; goView('setting'); ST.pane = id || ST.pane; shell(); }, shell };
+  window.PBSETTING = { syncWk, open: id => { if (!adm()) return; goView('setting'); ST.pane = id || ST.pane; shell(); }, shell };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();
