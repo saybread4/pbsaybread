@@ -778,3 +778,30 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 
 /* ukuran donut Kontribusi Cabang mengikuti tinggi kartu (diatur fitDash di index.html) */
 .dg.a .dnut .dnw,.dg.a .dnut .dn svg{width:var(--dn,150px);height:var(--dn,150px)}
+
+/* ===== Halaman Info: kartu ringkasan yang bisa diklik + satu panel daftar ===== */
+.ik{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin:12px 0}
+.ikc{position:relative;display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;cursor:pointer;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:13px 15px 11px 18px;box-shadow:0 1px 2px rgba(16,24,64,.04),0 8px 22px rgba(16,24,64,.05);transition:transform .2s,box-shadow .2s,border-color .2s;color:var(--ink)}
+.ikc::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+.ikc:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(55,48,163,.13)}
+.ikc.on{border-color:var(--c);box-shadow:0 0 0 2px var(--c),0 12px 28px rgba(55,48,163,.12)}
+.ikc .ikh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ikc .ikh b{font-size:28px;font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ikc .iki{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,#fff);color:var(--c)}
+.ikc .iki .ic{width:17px;height:17px;margin:0;color:currentColor!important}
+.ikc small{font-size:12px;font-weight:750;color:var(--ink);line-height:1.3;letter-spacing:0}
+.ikc .ikd{font-size:11px;color:var(--mu);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.8em}
+.ikc .ikt{font-size:10.5px;font-weight:700;color:var(--c);margin-top:3px}
+.ikc.z{opacity:.72}.ikc.z .ikh b{color:var(--mu)}
+.ikc.ik0{cursor:default}.ikc.ik0:hover{transform:none;box-shadow:0 1px 2px rgba(16,24,64,.04),0 8px 22px rgba(16,24,64,.05)}
+.ipn{margin-top:0;border-top:3px solid var(--c)}
+.iph{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.iph>div:first-child b{font-size:15px}
+.ichips{display:flex;flex-wrap:wrap;gap:6px}
+.ichip{font:inherit;font-size:12px;font-weight:650;border:1px solid var(--ln);background:#fff;color:var(--ink2);border-radius:99px;padding:4px 11px;cursor:pointer;transition:.15s}
+.ichip i{font-style:normal;color:var(--mu);margin-left:3px;font-variant-numeric:tabular-nums}
+.ichip:hover{border-color:#c9cff3;background:var(--pris)}
+.ichip.on{background:var(--pri,#4f46e5);border-color:var(--pri,#4f46e5);color:#fff}.ichip.on i{color:#e0e7ff}
+
+/* menu Download Simulasi Outbound tidak boleh tertutup tabel di bawahnya */
+#j_sim>.card:first-child{position:relative;z-index:30;overflow:visible}
