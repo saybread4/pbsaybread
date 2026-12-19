@@ -2964,8 +2964,9 @@ function loadPivot(force){
 $('#pv_seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;PVW=b.dataset.w;renderPivot()};
 $('#c_rl').onclick=()=>{loadCab(true)};
 const PALD=['#6366f1','#8b5cf6','#0ea5e9','#10b981','#f59e0b','#ec4899','#14b8a6','#f97316'];
-function chartCab(P){
-  const n=P.cabs.length,W=640,H=250,L=42,B=30,T=24,pw=W-L-10,ph=H-B-T,mx=Math.max(1,...P.tot),st=pw/n,bw=Math.min(54,st*.62);
+function chartCab(P,H){
+  H=H||250;
+  const n=P.cabs.length,W=640,L=42,B=30,T=24,pw=W-L-10,ph=H-B-T,mx=Math.max(1,...P.tot),st=pw/n,bw=Math.min(54,st*.62);
   let g='<defs>'+P.cabs.map((c,i)=>`<linearGradient id="gb${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PALD[i%PALD.length]}"/><stop offset="1" stop-color="${PALD[i%PALD.length]}" stop-opacity=".55"/></linearGradient>`).join('')+'</defs>';
   for(let i=0;i<=4;i++){const y=T+ph-ph*i/4;g+=`<line class="cgrid" x1="${L}" x2="${W-6}" y1="${y}" y2="${y}"/><text x="${L-6}" y="${y+3}" text-anchor="end" font-size="9.5" fill="#8a92b0">${f0(mx*i/4)}</text>`}
   g+='<g class="cbars">';
@@ -2997,7 +2998,7 @@ function pluFill(P){
 }
 function renderPivot(){
   const R=PVD;if(!R)return;
-  const P=R[PVW];pluFill(P);
+  const P=R[PVW];PVD_P=P;pluFill(P);
   document.querySelectorAll('#pv_seg button').forEach(b=>b.classList.toggle('on',b.dataset.w===PVW));
   $('#pv_sub').textContent=(PVW==='next'?'Minggu depan · kirim ':'Minggu berjalan · kirim ')+(PVW==='next'?R.nextLbl:R.curLbl)+' · diperbarui '+R.updated;
   if(!P||!P.items.length){
@@ -3017,7 +3018,25 @@ function renderPivot(){
    +`<div class="dg a"><div class="dcard"><div class="dch"><b>Total PB per Cabang</b><small>CTN · ${PVW==='next'?'minggu depan':'minggu berjalan'}</small></div>${chartCab(P)}</div><div class="dcard dnut"><div class="dch"><b>Kontribusi Cabang</b><small>% dari total</small></div>${chartDonut(P)}</div><div class="dcard dit"><div class="dch"><b>10 Item Terbesar</b><small>komposisi per cabang</small></div>${chartItems(P)}</div></div>`
    +`<div class="dg b"><div><div class="dch" style="padding:0 4px"><b style="font-size:13.5px">Rincian per Item</b><small>${P.items.length} item · urut terbesar</small></div>${tbl}</div><div class="dcard" id="znc"></div></div>`;
   zonaFill();
+  fitDash();
 }
+/* Kartu chart baris atas: tinggi baris mengikuti kartu terpanjang (10 Item Terbesar); grafik batang & donut ikut membesar supaya tidak ada ruang kosong di bawahnya */
+function fitDash(){
+  const a=document.querySelector('#pv_out .dg.a');if(!a||!PVD)return;
+  const bar=a.children[0],nut=a.children[1],it=a.children[2];if(!bar||!nut||!it)return;
+  nut.style.removeProperty('--dn');
+  const old=bar.querySelector('.dsvg');if(old&&old.dataset.h){old.outerHTML=chartCab(PVD_P)}
+  if(bar.offsetTop!==it.offsetTop)return;   /* tersusun ke bawah (layar sempit): ukuran bawaan */
+  const pad=el=>{const c=getComputedStyle(el);return parseFloat(c.paddingTop)+parseFloat(c.paddingBottom)};
+  const head=el=>{const h=el.querySelector('.dch');return h?h.offsetHeight+parseFloat(getComputedStyle(h).marginBottom):0};
+  const sv=bar.querySelector('.dsvg');if(!sv)return;
+  const availB=bar.clientHeight-pad(bar)-head(bar),w=sv.clientWidth||sv.getBoundingClientRect().width;
+  if(w>0&&availB>0){const H=Math.max(220,Math.min(460,Math.floor((availB-4)*640/w)));if(Math.abs(H-250)>6){sv.outerHTML=chartCab(PVD_P,H);bar.querySelector('.dsvg').dataset.h=H}}
+  const availN=nut.clientHeight-pad(nut)-head(nut),wN=nut.clientWidth-pad(nut)-200;
+  if(availN>0){const d=Math.max(138,Math.min(230,Math.floor(availN-8),Math.floor(wN)));nut.style.setProperty('--dn',d+'px')}
+}
+let PVD_P=null;
+window.addEventListener('resize',()=>{clearTimeout(window.__fd);window.__fd=setTimeout(()=>{if(VIEW==='cab')fitDash()},150)});
 /* PB tidak sesuai jadwal minggu depan (semua pengguna, sesuai filter cabang pengguna) */
 function loadBad(){run('getBadPB',[TOKEN],r=>{
   /* urut: CAB, KODE, ZONA (lalu ITEM agar stabil) */

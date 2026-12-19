@@ -750,7 +750,7 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 .dg.a .dnut .dlg{flex:1;width:auto;min-width:190px;gap:2px}
 .dg.a .dnut .dlg span{overflow:visible;text-overflow:clip;white-space:nowrap}
 .dnc b{font-size:21px}
-.dg.a .dcard svg.dsvg{max-height:210px}
+.dg.a .dcard svg.dsvg:not([data-h]){max-height:210px}
 .znch{max-height:172px}
 @media(max-width:1500px){.dg.a{grid-template-columns:minmax(0,1fr) minmax(400px,1fr)}.dg.a .dit{grid-column:1/-1}}
 @media(max-width:1200px){.dg.a{grid-template-columns:minmax(0,1fr)}}
@@ -775,3 +775,6 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 .dg.b #znc{contain:size;min-height:340px;display:flex;flex-direction:column}
 .dg.b #znc .znch{flex:1;min-height:0;max-height:none}
 @media(max-width:1200px){.dg.b #znc{min-height:420px}}
+
+/* ukuran donut Kontribusi Cabang mengikuti tinggi kartu (diatur fitDash di index.html) */
+.dg.a .dnut .dnw,.dg.a .dnut .dn svg{width:var(--dn,150px);height:var(--dn,150px)}
