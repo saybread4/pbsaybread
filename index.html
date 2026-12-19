@@ -897,6 +897,24 @@ button.b:not(:disabled):active{transform:translateY(0) scale(.96)!important;tran
 #login .lfld:nth-of-type(1){animation-delay:.28s}#login .lfld:nth-of-type(2){animation-delay:.34s}
 #login .lrow{animation-delay:.40s}#login #lb{animation-delay:.46s}#login .lcred{animation-delay:.52s}
 #login .lhero{animation:lin .6s var(--ease) both}
+
+/* kartu PB tertinggi / perlu dicek, PB per zona */
+.sum .sumtop{cursor:pointer}
+.sum .sumtop .sd{display:block;font-size:10.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sum .sumtop.warn{border-left-color:#ef4444;background:linear-gradient(180deg,#fff,#fef2f2)}
+.sum .sumtop.warn b{color:#b91c1c}
+.sumtopp{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin:0 0 10px;overflow:auto}
+.sumtopp .stph{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;color:var(--br)}
+.sumtopp .stph a{cursor:pointer;color:var(--br2);text-decoration:underline;font-size:12px}
+.sumtopp table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:0}
+.sumtopp th{text-align:left;font-size:10.5px;color:var(--mu);padding:3px 6px;border-bottom:1px solid var(--bd)}
+.sumtopp td{padding:4px 6px;border-top:1px solid #eef0f8}
+.sumtopp .r{text-align:right}
+.sumtopp tr.sus td{background:#fef2f2;color:#991b1b}
+.pf.sus{background:#fee2e2!important;border-color:#ef4444!important;color:#991b1b;font-weight:800}
+.znt tr.zov td{background:#fef2f2}
+.znt .bdg.bad{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;display:inline-flex;gap:4px;align-items:center;font-weight:800}
+.znt .bdg.ok{background:#ecfdf5;color:#065f46;border:1px solid #b7ebd0}
 </style>
 <link rel="stylesheet" href="pb-theme.css">
 </head>
@@ -1089,7 +1107,7 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
           <div class="dmn"><a data-f="xls"><svg class="ic" aria-hidden="true"><use href="#i-sheet"/></svg>Excel (.xls)</a><a data-f="csv"><svg class="ic" aria-hidden="true"><use href="#i-filetext"/></svg>CSV (.csv)</a><a data-f="jpg"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg>JPG</a></div></div>
       </div>
     </div>
-    <div id="sum" class="sum" style="display:none"></div>
+    <div id="sum" class="sum" style="display:none"></div><div id="sumTop" class="sumtopp" style="display:none"></div>
     <div id="out"><div class="card empty" style="margin-top:12px"><span class="spin"></span><div>Memuat data…</div></div></div>
   </div>
 
@@ -1151,6 +1169,7 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
       </div>
     </div>
     <div id="pv_out"></div>
+    <div id="zn_out"></div>
     <div id="stk_out"></div>
     <div id="c_bad2"></div>
     <div class="sect" style="margin-top:18px"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Status PB per BAS</div>
@@ -1501,6 +1520,8 @@ window.__blk=8;
 /* ---------- Halaman Info ---------- */
 let INFO=null,INFO_BUSY=false;
 const INFO_ADM=()=>!!(D&&D.user&&D.user.admin);
+/* pengguna BAS dengan 1 area: data sudah terfilter saat login, filter BAS tidak perlu ditampilkan */
+const HIDE_BAS=()=>!!(D&&D.user&&!D.user.admin&&D.user.jabatan==='BAS'&&(D.user.bas||[]).length<=1);
 function loadInfo(force){
   if(INFO&&!force){renderInfo();return}
   if(INFO_BUSY)return;INFO_BUSY=true;
@@ -1844,7 +1865,7 @@ function init(d,keep,lazy){
   updWeb();applyAccess();updNoBas();
   {const ad=!!(D.user&&D.user.admin);$('#m_items').style.display=ad?'':'none';$('#j_adm').style.display=ad?'':'none';$('#j_seg').style.display=ad?'':'none';if(!ad)jTab('jd')}
   if(!$('#filters').children.length)buildFilters();
-  {const cf=document.querySelector('.field[data-k=cab]');if(cf)cf.style.display=INFO_ADM()?'':'none'}   /* filter CABANG hanya untuk administrator */
+  {const cf=document.querySelector('.field[data-k=cab]');if(cf)cf.style.display=INFO_ADM()?'':'none';const bf=document.querySelector('.field[data-k=bas]');if(bf)bf.style.display=HIDE_BAS()?'none':''}   /* filter CABANG hanya untuk administrator */
   KEYS.forEach(k=>SEL[k]=new Set());
   if(old)KEYS.forEach(k=>{const m=new Map(D.d[k].map((x,i)=>[k==='tk'?x[0]+SEP+x[1]:x,i]));old[k].forEach(v=>{if(m.has(v)&&!(k==='bas'&&SEL[k].size))SEL[k].add(m.get(v))})});
   cascade();updBtns();
@@ -1876,7 +1897,7 @@ function cascade(){
 }
 function onSel(){cascade();updBtns();clearTimeout(ft);ft=setTimeout(render,150)}
 function buildFilters(){
-  $('#filters').innerHTML=KEYS.map(k=>`<div class="field" data-k="${k}"${k==='cab'&&!INFO_ADM()?' style="display:none"':''}><label>${LABEL[k]}</label>
+  $('#filters').innerHTML=KEYS.map(k=>`<div class="field" data-k="${k}"${(k==='cab'&&!INFO_ADM())||(k==='bas'&&HIDE_BAS())?' style="display:none"':''}><label>${LABEL[k]}</label>
   <button type="button" class="dd-btn"><span>Semua</span><i>${ic('chev','r')}</i></button>
   <div class="dd-panel"><input class="dd-search" placeholder="Cari…">
   <div class="dd-act">${k==='bas'?'':'<a data-a="all">Pilih semua hasil</a>'}<a data-a="none">Kosongkan</a></div>
@@ -1940,7 +1961,7 @@ function itemRow(r){
   const t=D.d.tk[r[1]],pc=r[9]*r[5],q=r[6],pz=r[20]||0;
   const man=r[11]?` <span class="mb" title="Manual: ${esc(r[12])}">${ic('plus','o')}</span><a class="del" data-id="${esc(r[11])}" title="Hapus data manual">${ic('trash','o')}</a>`:(r[15]>0?` <span class="mb" title="Sudah termasuk PB manual ${r[15]}${r[16]?' — '+esc(r[16]):''}">${ic('plus','o')}${r[15]}</span>`:'');
   const xr=r[18]===1;   /* baris tambahan: ada di sales/stock tapi tidak ada di toko per item */
-  return `<tr class="it${xr?' xr':''}" data-d="2" data-i="${r[13]}"${xr?' title="Tidak ada di daftar toko per item — hanya untuk melihat QPD & stock asli (PB final tidak bisa diedit)"':''}><td>${esc(t[0])}</td><td title="${esc(t[1])}">${esc(t[1])}${man}</td><td title="${esc(D.d.ds[r[2]])}">${esc(D.d.ds[r[2]])}</td><td class="r">${f1(q)}</td><td class="r${pz>0?' pzc':''}">${pz>0?`<sup class="pzt" title="Stock sudah termasuk tambahan PB minggu lalu (zona T & toko kirim mingguan): ${f0(r[19]||0)} ctn = ${f0(pz)} pcs${r[21]?' (kirim '+esc(fmtD(r[21]))+')':''}">+${f0(pz)}</sup> `:''}${f0(r[7])}</td><td class="r">${f0(q?r[7]/q:0)}</td><td class="r cf"><input class="pf${!r[11]&&r[8]>0?' rk':''}${!r[11]&&r[9]&&r[9]!==r[8]?' ed':''}" type="number" min="0" step="1" placeholder="${!r[11]&&r[8]>0?r[8]:'-'}" title="${!r[11]?'Rekomendasi: '+r[8]:''}" value="${xr?'0':fq(r[9])}" data-i="${r[13]}"${xr?' disabled':''}></td><td class="r pc">${f0(pc)}</td><td class="r sp">${f0(r[7]+pc)}</td><td class="r sx kr">${(()=>{const k=kr(r);return k===null?'-':f0(k)})()}</td><td class="r da">${f0(q?(r[7]+pc)/q:0)}</td><td class="cz zn">${esc(D.d.zn[r[3]])}</td><td class="cz">${esc(D.d.jd[r[4]]?DL.jd[r[4]]:'')}</td></tr>`;
+  return `<tr class="it${xr?' xr':''}" data-d="2" data-i="${r[13]}"${xr?' title="Tidak ada di daftar toko per item — hanya untuk melihat QPD & stock asli (PB final tidak bisa diedit)"':''}><td>${esc(t[0])}</td><td title="${esc(t[1])}">${esc(t[1])}${man}</td><td title="${esc(D.d.ds[r[2]])}">${esc(D.d.ds[r[2]])}</td><td class="r">${f1(q)}</td><td class="r${pz>0?' pzc':''}">${pz>0?`<sup class="pzt" title="Stock sudah termasuk tambahan PB minggu lalu (zona T & toko kirim mingguan): ${f0(r[19]||0)} ctn = ${f0(pz)} pcs${r[21]?' (kirim '+esc(fmtD(r[21]))+')':''}">+${f0(pz)}</sup> `:''}${f0(r[7])}</td><td class="r">${f0(q?r[7]/q:0)}</td><td class="r cf"><input class="pf${isSus(r)?' sus':''}${!r[11]&&r[8]>0?' rk':''}${!r[11]&&r[9]&&r[9]!==r[8]?' ed':''}" type="number" min="0" step="1" placeholder="${!r[11]&&r[8]>0?r[8]:'-'}" title="${!r[11]?'Rekomendasi: '+r[8]:''}" value="${xr?'0':fq(r[9])}" data-i="${r[13]}"${xr?' disabled':''}></td><td class="r pc">${f0(pc)}</td><td class="r sp">${f0(r[7]+pc)}</td><td class="r sx kr">${(()=>{const k=kr(r);return k===null?'-':f0(k)})()}</td><td class="r da">${f0(q?(r[7]+pc)/q:0)}</td><td class="cz zn">${esc(D.d.zn[r[3]])}</td><td class="cz">${esc(D.d.jd[r[4]]?DL.jd[r[4]]:'')}</td></tr>`;
 }
 function trOf(n){return document.querySelector('tr.gh[data-n="'+n.id+'"]')}
 function openNode(n,tr){tr.insertAdjacentHTML('beforebegin',n.sk.map(itemRow).join(''));n.open=true;tr.classList.add('op')}
@@ -1960,11 +1981,30 @@ const WB=[80,150,170,58,62,66,80,62,76,80,70],WZ=[60,140];
 const WBm=[40,68,74,36,42,46,58,52,60,62,56],WZm=[44,96];   /* lebar kolom HP (sinkron dengan CSS #tbl di pb-theme.css) */
 const isMob=()=>window.matchMedia('(max-width:640px)').matches;
 const tblW=()=>{const b=isMob()?WBm:WB,z=isMob()?WZm:WZ;return b.reduce((a,c)=>a+c,0)+(HZ?0:z.reduce((a,c)=>a+c,0))};
+/* deteksi PB janggal (kemungkinan salah ketik, mis. 2 jadi 22): PB_FINAL >= 3x rekomendasi dan selisih >= 10 ctn, atau tanpa rekomendasi tapi >= 20 ctn */
+const SUS_X=3,SUS_D=10,SUS_Z=20;
+const isSus=r=>{const f=r[9],k=r[8]||0;return f>0&&!r[11]&&(k>0?(f>=k*SUS_X&&f-k>=SUS_D):f>=SUS_Z)};
+let TOPOPEN=false;
 function calcSum(){
-  let fn=0,rk=0;const t=new Set();
-  for(const r of CUR){fn+=r[9];rk+=r[8];t.add(r[1])}
+  let fn=0,rk=0;const t=new Set();let top=null,sus=0;
+  for(const r of CUR){fn+=r[9];rk+=r[8];t.add(r[1]);if(r[9]>0&&(!top||r[9]>top[9]))top=r;if(isSus(r))sus++}
   const s=$('#sum');s.style.display=CUR.length?'grid':'none';
-  s.innerHTML=`<div><small>${ic('store')}Jumlah Toko</small><b>${f0(t.size)}</b></div><div><small title="(QPD × 30 − STOCK) ÷ FRC, dibulatkan ke atas">${ic('package')}Total PB_REKOM</small><b>${f0(rk)}</b></div><div><small>${ic('checkc')}Total PB_FINAL</small><b>${f0(fn)}</b></div>`;
+  const tn=r=>{const k=D.d.tk[r[1]];return k[1]+' ('+k[0]+')'};
+  s.innerHTML=`<div><small>${ic('store')}Jumlah Toko</small><b>${f0(t.size)}</b></div><div><small title="(QPD × 30 − STOCK) ÷ FRC, dibulatkan ke atas">${ic('package')}Total PB_REKOM</small><b>${f0(rk)}</b></div><div><small>${ic('checkc')}Total PB_FINAL</small><b>${f0(fn)}</b></div>`
+   +(top?`<div class="sumtop" id="sumTopB" title="Klik untuk melihat 10 PB tertinggi"><small>${ic('zap')}PB Tertinggi</small><b>${f0(top[9])} <span style="font-size:11px;font-weight:600;color:var(--mu)">ctn</span></b><span class="sd">${esc(D.d.ds[top[2]])} · ${esc(tn(top))}</span></div>`:'')
+   +`<div class="sumtop${sus?' warn':''}" id="sumSusB" title="PB_FINAL jauh di atas rekomendasi (>= ${SUS_X}x dan selisih >= ${SUS_D} ctn). Klik untuk melihat"><small>${ic('warn')}Perlu dicek</small><b>${f0(sus)} <span style="font-size:11px;font-weight:600;color:var(--mu)">baris</span></b><span class="sd">${sus?'kemungkinan salah ketik':'tidak ada PB janggal'}</span></div>`;
+  const tb=$('#sumTopB'),sb=$('#sumSusB');if(tb)tb.onclick=()=>{TOPOPEN=TOPOPEN==='top'?false:'top';drawTop()};if(sb)sb.onclick=()=>{TOPOPEN=TOPOPEN==='sus'?false:'sus';drawTop()};
+  drawTop();
+}
+function drawTop(){
+  const el=$('#sumTop');if(!el)return;
+  if(!TOPOPEN||!CUR.length){el.style.display='none';el.innerHTML='';return}
+  const sus=TOPOPEN==='sus',L=(sus?CUR.filter(isSus):CUR.filter(r=>r[9]>0)).sort((a,b)=>b[9]-a[9]).slice(0,sus?30:10);
+  el.style.display='block';
+  el.innerHTML=`<div class="stph"><b>${sus?'PB perlu dicek (jauh di atas rekomendasi)':'10 PB tertinggi'}</b><a id="stpX">Tutup</a></div>`
+   +(L.length?`<table><thead><tr><th>TOKO</th><th>ITEM</th><th class="r">REKOM</th><th class="r">PB_FINAL</th><th class="r">x REKOM</th></tr></thead><tbody>${L.map(r=>{const k=D.d.tk[r[1]],x=r[8]>0?(r[9]/r[8]).toFixed(1)+'x':'-';return `<tr${isSus(r)?' class="sus"':''}><td>${esc(k[1])} <small>${esc(k[0])}</small></td><td>${esc(D.d.ds[r[2]])}</td><td class="r">${f0(r[8])}</td><td class="r"><b>${f0(r[9])}</b></td><td class="r">${x}</td></tr>`}).join('')}</tbody></table>`:'<div class="note">Tidak ada data.</div>')
+   +'<div class="note" style="padding:4px 2px 0">Baris berwarna merah = PB_FINAL jauh di atas rekomendasi. Periksa kembali bila ada salah ketik (mis. 2 menjadi 22).</div>';
+  $('#stpX').onclick=()=>{TOPOPEN=false;drawTop()};
 }
 function render(){
   buildTree();calcSum();
@@ -2036,7 +2076,7 @@ function onEdit(inp){
   if(v===''){if(r[9]===0&&!manual){inp.value='';return}if(manual)nv=0;else{nv=mq;restore=true}}
   else{nv=Math.max(0,Math.round(Number(v.replace(',','.'))));if(isNaN(nv)){inp.value=fq(r[9]);return}if(nv<mq)nv=mq}
   const delta=nv-r[9];r[9]=nv;inp.value=fq(nv);REK=null;r[17]=(manual||!restore)?1:0;
-  inp.classList.toggle('ed',!manual&&nv>0&&nv!==r[8]);
+  inp.classList.toggle('ed',!manual&&nv>0&&nv!==r[8]);inp.classList.toggle('sus',isSus(r));
   const tr=inp.closest('tr'),pc=nv*r[5],q=r[6];
   tr.querySelector('.pc').textContent=f0(pc);
   tr.querySelector('.sp').textContent=f0(r[7]+pc);
@@ -2862,9 +2902,28 @@ function loadCab(force){
   /* tiap bagian dimuat terpisah: bila satu bagian error, bagian lain tetap tampil dan pesan error ditulis di tempatnya */
   const T=(box,f)=>{try{f()}catch(e){const el=$(box);if(el)el.innerHTML='<div class="card empty" style="color:#b00020;margin-top:10px">Gagal menampilkan bagian ini:<br>'+esc((e&&e.message)||e)+'</div>';try{console.error(e)}catch(_){}}};
   T('#pv_out',()=>loadPivot(force));
+  T('#zn_out',()=>renderZona());
   T('#stk_out',()=>loadStk(force));
   T('#c_bad2',()=>loadBad());
   T('#r_out',()=>renderRekap());
+}
+/* ---------- PB per Zona (batas tonase 300 ctn per zona/kirim) ---------- */
+const ZONA_MAX=300;
+function renderZona(){
+  const el=$('#zn_out');if(!el||!D)return;
+  const g=new Map();
+  for(const r of D.rows){
+    if(!(r[9]>0))continue;const jd=D.d.jd[r[4]];if(!jd)continue;
+    const cab=D.d.cab[r[14]]||'',zn=D.d.zn[r[3]]||'-',key=cab+'|'+jd+'|'+zn;
+    let o=g.get(key);if(!o){o={cab:cab,jd:jd,zn:zn,pb:0,tk:new Set()};g.set(key,o)}
+    o.pb+=r[9];o.tk.add(r[1]);
+  }
+  const L=[...g.values()].sort((a,b)=>a.cab.localeCompare(b.cab,'id')||(a.jd<b.jd?-1:a.jd>b.jd?1:0)||a.zn.localeCompare(b.zn,'id',{numeric:true}));
+  if(!L.length){el.innerHTML='';return}
+  const over=L.filter(o=>o.pb>ZONA_MAX),multi=new Set(L.map(o=>o.cab)).size>1;
+  el.innerHTML=`<div class="sect" style="margin-top:18px">${ic('truck')}PB per Zona</div>
+  <div class="card"><div class="note" style="padding:0 0 8px">Total PB_FINAL (CTN) per zona kirim. Zona di atas <b>${ZONA_MAX} ctn</b> = <b style="color:#b91c1c">OVER TONASE</b>.${over.length?` <b style="color:#b91c1c">${over.length} zona over tonase.</b>`:' Semua zona masih aman.'}</div>
+  <div class="tw" style="max-height:none"><table class="znt" style="min-width:0"><thead><tr>${multi?'<th>CAB</th>':''}<th>TANGGAL KIRIM</th><th>ZONA</th><th class="r">JML TOKO PB</th><th class="r">PB (CTN)</th><th>STATUS</th></tr></thead><tbody>${L.map(o=>{const ov=o.pb>ZONA_MAX;return `<tr${ov?' class="zov"':''}>${multi?`<td>${esc(o.cab)}</td>`:''}<td>${esc(fmtD(o.jd))}</td><td><b>${esc(o.zn)}</b></td><td class="r">${f0(o.tk.size)}</td><td class="r"><b>${f0(o.pb)}</b></td><td>${ov?`<span class="bdg bad">${ic('warn')}OVER TONASE +${f0(o.pb-ZONA_MAX)}</span>`:'<span class="bdg ok">AMAN</span>'}</td></tr>`}).join('')}</tbody></table></div></div>`;
 }
 function loadPivot(force){
   if(PVD&&!force){renderPivot();return}
