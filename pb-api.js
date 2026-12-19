@@ -36,17 +36,45 @@
     if (cur && cur.d) return cur.d;
     return fallback();
   }
+  // sama seperti rpc(), tetapi memberi petunjuk bila migrasi-user.sql belum dijalankan
+  async function rpcU(fn, args) {
+    const { data, error } = await sb.rpc(fn, args || {});
+    if (error) {
+      if (error.code === 'PGRST202' || /Could not find the function/i.test(error.message || ''))
+        throw new Error('Fitur user belum aktif di database. Jalankan migrasi-user.sql di Supabase SQL Editor.');
+      throw err(error);
+    }
+    return data;
+  }
   async function setSetting(k, v) {
     const { error } = await sb.from('settings').upsert({ key: k, value: v });
     if (error) throw new Error(/row-level security/i.test(error.message) ? 'Hanya administrator yang boleh mengubah pengaturan ini.' : error.message);
   }
+  // nama bagian BAS tanpa awalan NIK ("2004007098-RUDI ERWANTO" -> "RUDI ERWANTO")
+  const basNama = b => String(b || '').replace(/^\d+\s*-\s*/, '');
+  const JAB = { ADMIN: 'Administrator', BAS: 'BAS', TEAM8: 'Team 8', BAM: 'BAM' };
+  window.PBU = {
+    jab: u => !u ? '' : (u.admin ? 'Administrator' : (JAB[u.jabatan] || 'Pengguna')),
+    basNama: basNama,
+    // teks lingkup akses: SEMUA CAB / nama BAS (cabang) / daftar cabang
+    scope: u => {
+      if (!u) return '';
+      if (u.admin) return 'SEMUA CAB';
+      const cabs = (u.cabs || []).join(', ');
+      if (u.jabatan === 'BAS') return (u.bas || []).map(basNama).join(', ') + (cabs ? ' (' + cabs + ')' : '');
+      return cabs || '-';
+    }
+  };
   async function me() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) throw new Error(SESI);
-    const { data, error } = await sb.from('users').select('username,nama,cab,aktif').eq('id', session.user.id).maybeSingle();
-    if (error || !data || !data.aktif) throw new Error(SESI);
+    let q = await sb.from('users').select('username,nama,cab,aktif,jabatan,area_bas,wajib_ganti').eq('id', session.user.id).maybeSingle();
+    if (q.error) q = await sb.from('users').select('username,nama,cab,aktif').eq('id', session.user.id).maybeSingle();   // database belum dimigrasi (migrasi-user.sql)
+    const data = q.data;
+    if (q.error || !data || !data.aktif) throw new Error(SESI);
     const cabs = String(data.cab).split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
-    return { name: data.nama || data.username, cabs: cabs, admin: cabs.includes('ALL') };
+    return { name: data.nama || data.username, nik: data.username, cabs: cabs, admin: cabs.includes('ALL'),
+             jabatan: data.jabatan || null, bas: data.area_bas || [], wajib: !!data.wajib_ganti };
   }
   async function isOpen() {
     const { data } = await sb.from('settings').select('value').eq('key', 'web_open').maybeSingle();
@@ -504,12 +532,45 @@
   const API = {
     async login(u, p) {
       u = String(u || '').trim().toLowerCase();
-      if (!u) throw new Error('Username atau password salah.');
+      if (!u) throw new Error('Masukkan NIK Anda.');
       const { error } = await sb.auth.signInWithPassword({ email: u + MAIL, password: String(p || '') });
-      if (error) throw new Error('Username atau password salah.');
+      if (error) {
+        if (error.code === 'user_banned' || /banned/i.test(error.message || ''))   // hanya muncul bila password benar
+          throw new Error('Akun Anda belum aktif. Bila baru mendaftar, tunggu persetujuan administrator; bila sebelumnya aktif, hubungi administrator.');
+        throw new Error('NIK atau password salah.');
+      }
       const user = await me();
       return { token: 'sb', user: user, open: await isOpen() };
     },
+    // ---- Daftar akun / lupa password (sebelum login) ----
+    async opsiDaftar() { return (await rpcU('opsi_daftar')) || { cabs: [], bas: [] }; },
+    async daftarAkun(f) {
+      return rpcU('daftar_akun', { p_nik: f.nik, p_nama: f.nama, p_password: f.password, p_jabatan: f.jabatan, p_cab: f.cab || [], p_bas: f.bas || [] });
+    },
+    async mintaReset(nik) { await rpcU('minta_reset', { p_nik: nik }); return true; },
+    // ---- Ganti password (sudah login): password lama diperiksa dulu ----
+    async gantiPassword(token, lama, baru) {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) throw new Error(SESI);
+      const v = await sb.auth.signInWithPassword({ email: session.user.email, password: String(lama || '') });
+      if (v.error) throw new Error('Password lama salah.');
+      const x = await sb.auth.updateUser({ password: String(baru || '') });
+      if (x.error) throw new Error(/different from the old/i.test(x.error.message || '') ? 'Password baru harus berbeda dari password lama.' : x.error.message);
+      try { await sb.rpc('selesai_ganti_password'); } catch (e) { /* tidak fatal */ }
+      return true;
+    },
+    // ---- Pengelola User (administrator) ----
+    async userList() {
+      const { data, error } = await sb.from('users')
+        .select('id,username,nama,cab,aktif,status,jabatan,area_bas,minta_reset,wajib_ganti,dibuat,disetujui_oleh,disetujui_pada')
+        .order('dibuat', { ascending: false });
+      if (error) throw new Error(/column .* does not exist|42703/i.test((error.code || '') + (error.message || '')) ? 'MIGRASI' : error.message);
+      return data || [];
+    },
+    async userSimpan(token, o) { return rpcU('admin_simpan_user', { p_id: o.id, p_nama: o.nama, p_jabatan: o.jabatan, p_cab: o.cab || [], p_bas: o.bas || [] }); },
+    async userStatus(token, id, st) { return rpcU('admin_status_user', { p_id: id, p_status: st }); },
+    async userReset(token, id, pw) { return rpcU('admin_reset_password', { p_id: id, p_password: pw || null }); },
+    async userHapus(token, id) { return rpcU('admin_hapus_user', { p_id: id }); },
     async logout() { await sb.auth.signOut(); return true; },
     async getStatus() { return { open: await isOpen() }; },
     async getPublicStatus() {   // status Input PB + teks pengumuman admin untuk kartu Pengumuman di layar login (boleh dibaca sebelum login)

@@ -141,12 +141,16 @@
   function userMenu() {
     const d = gD(), u = d && d.user, b = Q('#ubtn'); if (!b) return;
     const m = Q('#umenu'); if (m) m.style.display = u ? '' : 'none';
-    if (!u) return;
+    if (!u) { if (PW.forced) { PW.forced = false; const o = Q('#ovPw'); if (o) o.classList.remove('show', 'forced'); } return; }
     const nm = u.name || '-';
     Q('#unm').textContent = nm; Q('#upn').textContent = nm;
     Q('#uav').textContent = nm.trim().charAt(0).toUpperCase() || '?';
-    Q('#urole').textContent = u.admin ? 'Administrator' : 'Pengguna';
-    Q('#upr').textContent = (u.admin ? 'Administrator' : 'Pengguna') + ' · ' + (u.admin ? 'Semua cabang' : ((u.cabs || []).join(', ') || '-'));
+    const U = window.PBU;
+    Q('#urole').textContent = U ? U.jab(u) : (u.admin ? 'Administrator' : 'Pengguna');
+    Q('#upr').textContent = (U ? U.jab(u) + ' · ' + (u.admin ? 'Semua cabang' : U.scope(u)) : (u.admin ? 'Administrator' : 'Pengguna'));
+    if (u.nik) Q('#upn').title = 'NIK ' + String(u.nik).toUpperCase();
+    // setelah password direset administrator: wajib ganti password
+    if (u.wajib && !PW.forced) { PW.forced = true; openPw(true); }
   }
   function closeUM() { const p = Q('#upop'), b = Q('#ubtn'); if (p) p.classList.remove('on'); if (b) b.setAttribute('aria-expanded', 'false'); }
   function bindUserMenu() {
@@ -159,12 +163,14 @@
   }
 
   /* ---------- ganti password ---------- */
-  function closePw() { const o = Q('#ovPw'); if (o) o.classList.remove('show'); }
-  function openPw() {
+  const PW = { forced: false };
+  function closePw() { if (PW.forced) return; const o = Q('#ovPw'); if (o) o.classList.remove('show'); }
+  function openPw(forced) {
     let o = Q('#ovPw');
     if (!o) {
       o = document.createElement('div'); o.className = 'ov'; o.id = 'ovPw';
-      o.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-labelledby="pwT"><h3 id="pwT">Ganti password</h3><div class="note" style="padding:0 0 4px">Gunakan minimal 6 karakter. Anda tetap login di perangkat ini.</div>'
+      o.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-labelledby="pwT"><h3 id="pwT">Ganti password</h3><div class="note" id="pwNote" style="padding:0 0 4px">Gunakan minimal 6 karakter. Anda tetap login di perangkat ini.</div>'
+        + '<label for="pwO">Password lama</label><input class="in" id="pwO" type="password" autocomplete="current-password">'
         + '<label for="pwN">Password baru</label><input class="in" id="pwN" type="password" autocomplete="new-password">'
         + '<label for="pwR">Ulangi password baru</label><input class="in" id="pwR" type="password" autocomplete="new-password">'
         + '<div class="pe" id="pwE" role="alert"></div>'
@@ -173,23 +179,29 @@
       o.addEventListener('click', e => { if (e.target === o) closePw(); });
       Q('#pwX').onclick = closePw;
       const go = async () => {
-        const a = Q('#pwN').value, r = Q('#pwR').value, er = Q('#pwE'), sv = Q('#pwS'); er.textContent = '';
-        if (a.length < 6) { er.textContent = 'Password minimal 6 karakter.'; return; }
+        const l = Q('#pwO').value, a = Q('#pwN').value, r = Q('#pwR').value, er = Q('#pwE'), sv = Q('#pwS'); er.textContent = '';
+        if (!l) { er.textContent = 'Isi password lama (password sementara dari administrator bila baru direset).'; return; }
+        if (a.length < 6) { er.textContent = 'Password baru minimal 6 karakter.'; return; }
         if (a !== r) { er.textContent = 'Pengulangan password tidak sama.'; return; }
-        const sb = window.PBAPI && window.PBAPI.sb; if (!sb) { er.textContent = 'Koneksi belum siap, coba lagi.'; return; }
+        if (a === l) { er.textContent = 'Password baru harus berbeda dari password lama.'; return; }
+        const api = window.PBAPI; if (!api) { er.textContent = 'Koneksi belum siap, coba lagi.'; return; }
         sv.disabled = true; sv.textContent = 'Menyimpan…';
-        try {
-          const x = await sb.auth.updateUser({ password: a });
-          if (x.error) throw new Error(x.error.message);
-          closePw(); try { toast('Password berhasil diganti'); } catch (e) { /* abaikan */ }
-        } catch (e) { er.textContent = 'Gagal: ' + (e.message || e); }
-        sv.disabled = false; sv.textContent = 'Simpan';
+        api.call('gantiPassword', [null, l, a], () => {
+          PW.forced = false; const d = gD(); if (d && d.user) d.user.wajib = false;
+          o.classList.remove('forced'); o.classList.remove('show'); sv.disabled = false; sv.textContent = 'Simpan';
+          try { toast('Password berhasil diganti'); } catch (e) { /* abaikan */ }
+        }, e => { er.textContent = (e && e.message) || String(e); sv.disabled = false; sv.textContent = 'Simpan'; });
       };
       Q('#pwS').onclick = go;
       o.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
     }
-    Q('#pwN').value = ''; Q('#pwR').value = ''; Q('#pwE').textContent = '';
-    o.classList.add('show'); setTimeout(() => Q('#pwN').focus(), 50);
+    if (forced === true) PW.forced = true;
+    const f = PW.forced;
+    o.classList.toggle('forced', f);
+    Q('#pwNote').className = f ? 'note warn' : 'note';
+    Q('#pwNote').textContent = f ? 'Password Anda baru direset administrator. Demi keamanan, ganti dengan password pribadi sekarang (minimal 6 karakter). Password lama = password sementara dari administrator.' : 'Gunakan minimal 6 karakter. Anda tetap login di perangkat ini.';
+    Q('#pwO').value = ''; Q('#pwN').value = ''; Q('#pwR').value = ''; Q('#pwE').textContent = '';
+    o.classList.add('show'); setTimeout(() => Q('#pwO').focus(), 50);
   }
   function start() {
     placeInfo(); bindPin(); bindUserMenu(); userMenu(); matchMedia('(max-width:860px)').addEventListener('change', placeInfo);
@@ -201,6 +213,6 @@
     // tombol Setting tampil bila sudah login
     setInterval(() => { const d = gD(), b = Q('#nbS'); if (b) b.style.display = (d && d.user && d.user.admin) ? '' : 'none'; userMenu(); labels(); }, 1200);
   }
-  window.PBFX = { setPref, readPref, applyPref, countUp, hello, TITLES };
+  window.PBFX = { setPref, readPref, applyPref, countUp, hello, TITLES, openPw };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

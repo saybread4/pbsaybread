@@ -19,6 +19,7 @@
     { id: 'po', t: 'PO TAKAKI', s: 'Target DSI, kendaraan', ic: 'truck', admin: true },
     { id: 'jadwal', t: 'Jadwal & Zona', s: 'Geser, hapus, libur, area', ic: 'cal', admin: true },
     { id: 'akses', t: 'Akses & Pengguna', s: 'Buka/tutup, sesi', ic: 'lock', admin: true },
+    { id: 'user', t: 'Pengelola User', s: 'Setujui, area, reset password', ic: 'user', admin: true, badge: 'stBadgeU' },
     { id: 'tampil', t: 'Tampilan & Data', s: 'Kepadatan, huruf, cache', ic: 'gear', admin: true },
     { id: 'online', t: 'Sedang Online', s: 'Pengguna aktif', ic: 'user', admin: true, badge: true }
   ];
@@ -32,10 +33,10 @@
     const list = allowed();
     if (!ST.pane || !list.some(p => p.id === ST.pane)) ST.pane = list[0].id;
     v.innerHTML = '<div class="stg"><div class="stn" id="stNav">' + list.map(p =>
-      '<button data-p="' + p.id + '" class="' + (p.id === ST.pane ? 'on' : '') + '">' + ic(p.ic) + '<span>' + E(p.t) + '<small>' + E(p.s) + '</small></span>' + (p.badge ? '<span class="ba" id="stBadge" style="display:none"></span>' : '') + '</button>').join('')
+      '<button data-p="' + p.id + '" class="' + (p.id === ST.pane ? 'on' : '') + '">' + ic(p.ic) + '<span>' + E(p.t) + '<small>' + E(p.s) + '</small></span>' + (p.badge ? '<span class="ba" id="' + (p.badge === true ? 'stBadge' : p.badge) + '" style="display:none"></span>' : '') + '</button>').join('')
       + '</div><div class="stp" id="stPane"></div></div>';
     Q('#stNav').onclick = e => { const b = e.target.closest('button'); if (!b) return; open(b.dataset.p); };
-    pane();
+    pane(); refreshPend();
   }
   function head(icon, t, s, extra) {
     return '<div class="sth"><span class="si">' + ic(icon) + '</span><div><b>' + E(t) + '</b><span>' + E(s) + '</span></div><span style="flex:1"></span>' + (extra || '') + '</div>';
@@ -52,7 +53,7 @@
     clearInterval(ST.tmr); ST.tmr = 0;
     const el = Q('#stPane'); if (!el) return;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
-    ({ item: paneItem, po: panePo, jadwal: paneJadwal, akses: paneAkses, tampil: paneTampil, online: paneOnline }[ST.pane] || paneTampil)(el);
+    ({ item: paneItem, po: panePo, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, online: paneOnline }[ST.pane] || paneTampil)(el);
   }
 
   /* ---------------- Item (memakai pb-stokdcf.js) ---------------- */
@@ -175,15 +176,19 @@
       + '<div class="row"><label>Status<small id="stOpenS"></small></label><button class="sw2" id="stOpen" role="switch" aria-label="Input PB aktif"></button></div></div>'
       + '<div class="sc"><h4>Sesi saya</h4><p>Akun yang sedang dipakai di perangkat ini.</p>'
       + '<div class="row"><label>Nama</label><b>' + E(u.name || '-') + '</b></div>'
-      + '<div class="row"><label>Peran</label><span class="sbadge">' + (u.admin ? 'Administrator' : 'Pengguna') + '</span></div>'
-      + '<div class="row"><label>Cabang</label><b style="text-align:right">' + E(u.admin ? 'Semua cabang' : (u.cabs || []).join(', ') || '-') + '</b></div>'
+      + (u.nik ? '<div class="row"><label>NIK</label><b>' + E(String(u.nik).toUpperCase()) + '</b></div>' : '')
+      + '<div class="row"><label>Jabatan</label><span class="sbadge">' + E(window.PBU ? PBU.jab(u) : (u.admin ? 'Administrator' : 'Pengguna')) + '</span></div>'
+      + '<div class="row"><label>' + (u.jabatan === 'BAS' ? 'Area BAS' : 'Cabang') + '</label><b style="text-align:right">' + E(u.admin ? 'Semua cabang' : (window.PBU ? PBU.scope(u) : (u.cabs || []).join(', ')) || '-') + '</b></div>'
+      + '<div class="row"><label>Password</label><button class="b s" id="stPw">Ganti password</button></div>'
       + '<div class="row"><label>Keluar</label><button class="b s" id="stOut">Keluar dari akun</button></div></div></div>'
       + '<div class="sc" style="margin-top:14px"><h4>Pengumuman di halaman login</h4><p>Pesan tambahan yang tampil di kartu Pengumuman pada layar login, di bawah status Input PB. Contoh: <i>Input PB dibuka sampai Kamis 17.00.</i> Kosongkan lalu simpan untuk menghapusnya.</p><textarea class="in" id="stPg" rows="2" maxlength="200" placeholder="Tulis pengumuman…" style="width:100%;resize:vertical"></textarea><div class="row" style="border-top:0;margin-top:6px"><label><small id="stPgN">0/200</small></label><div style="display:flex;gap:8px"><button class="b s" id="stPgDel">Hapus</button><button class="b p" id="stPgSave">Simpan</button></div></div></div>'
-      + '<div class="snote" style="margin-top:14px"><b>Kelola pengguna.</b> Menambah akun, mengatur cabang yang boleh diakses, dan reset password saat ini dilakukan di Supabase → Authentication / tabel pengguna. Fitur kelola pengguna langsung dari halaman ini bisa ditambahkan setelah fungsi database untuk itu dibuat.</div>';
+      + '<div class="snote" style="margin-top:14px"><b>Kelola pengguna.</b> Setujui pendaftaran, atur area BAS / cabang, reset password, dan nonaktifkan akun di <b>Pengelola User</b>. <button class="b s" id="stGoU" style="margin-left:6px">Buka Pengelola User</button></div>';
     const sync = () => { const dd = gD(), o = !!(dd && dd.open), b = Q('#stOpen'); if (!b) return; b.classList.toggle('on', o); b.setAttribute('aria-checked', o); Q('#stOpenS').textContent = o ? 'Aktif — pengguna bisa input PB' : 'Nonaktif — input PB ditutup'; };
     sync();
     Q('#stOpen').onclick = () => { const w = Q('#webT'); if (w) w.click(); setTimeout(sync, 700); setTimeout(sync, 1800); };
     Q('#stOut').onclick = () => { const l = Q('#lo'); if (l) l.click(); };
+    Q('#stPw').onclick = () => { if (window.PBFX && PBFX.openPw) PBFX.openPw(); };
+    Q('#stGoU').onclick = () => open('user');
     /* pengumuman layar login (settings.pengumuman) — hanya administrator yang bisa menulis (dijaga RLS) */
     const pg = Q('#stPg'), pn = Q('#stPgN');
     const cnt = () => { pn.textContent = pg.value.length + '/200'; };
@@ -198,6 +203,176 @@
     };
     Q('#stPgSave').onclick = () => savePg(pg.value.trim().slice(0, 200), pg.value.trim() ? 'Pengumuman disimpan' : 'Pengumuman dihapus');
     Q('#stPgDel').onclick = () => savePg('', 'Pengumuman dihapus');
+  }
+
+
+  /* ---------------- Pengelola User ---------------- */
+  const JABL = { ADMIN: 'Administrator', BAS: 'BAS', TEAM8: 'Team 8', BAM: 'BAM' };
+  const STL = { AKTIF: 'Aktif', MENUNGGU: 'Menunggu persetujuan', DITOLAK: 'Ditolak', NONAKTIF: 'Nonaktif' };
+  const UX = { rows: null, ops: null, filter: null, q: '', err: null };
+  const callA = (fn, args) => new Promise((ok, no) => window.PBAPI.call(fn, args || [], ok, no));
+  const basNm = b => String(b || '').replace(/^\d+\s*-\s*/, '');
+  const myId = () => { const d = gD(); return d && d.user && d.user.nik ? String(d.user.nik).toLowerCase() : ''; };
+  const scopeTxt = r => r.jabatan === 'ADMIN' || String(r.cab).toUpperCase() === 'ALL' ? 'Semua cabang'
+    : r.jabatan === 'BAS' ? ((r.area_bas || []).map(basNm).join(', ') || '(area belum diisi)') + (r.cab ? ' · ' + r.cab : '')
+    : (r.cab || '(cabang belum diisi)').split(',').join(', ');
+  const nikCocok = r => r.jabatan === 'BAS' && (r.area_bas || []).some(b => String(b).toLowerCase().indexOf(String(r.username).toLowerCase() + '-') === 0);
+
+  function setPend(n) {
+    const b = Q('#stBadgeU'); if (b) { b.style.display = n ? '' : 'none'; b.textContent = n; b.style.background = '#fef3c7'; b.style.color = '#92400e'; }
+    let nb = Q('#nbSBadge');
+    const host = Q('#nbS');
+    if (host && !nb) { nb = document.createElement('span'); nb.id = 'nbSBadge'; nb.className = 'nbp'; nb.style.display = 'none'; host.appendChild(nb); }
+    if (nb) { nb.style.display = n ? '' : 'none'; nb.textContent = n; nb.title = n + ' pendaftaran menunggu persetujuan'; }
+  }
+  async function refreshPend() {
+    const s = sbc(); if (!s || !adm() || !gTok()) return;
+    try {
+      const r = await s.from('users').select('id', { count: 'exact', head: true }).eq('status', 'MENUNGGU');
+      if (!r.error) setPend(r.count || 0);
+    } catch (e) { /* abaikan */ }
+  }
+
+  async function loadUsers(force) {
+    const box = Q('#usBox'); if (!box) return;
+    if (force || !UX.rows) { box.innerHTML = '<div class="card empty"><span class="spin"></span><div>Memuat…</div></div>'; }
+    try {
+      UX.rows = await callA('userList');
+      if (!UX.ops) { try { UX.ops = await callA('opsiDaftar'); } catch (e) { UX.ops = { cabs: [], bas: [] }; } }
+      UX.err = null;
+    } catch (e) { UX.err = e.message || String(e); }
+    if (UX.rows && UX.filter === null) UX.filter = UX.rows.some(r => r.status === 'MENUNGGU') ? 'MENUNGGU' : 'ALL';
+    drawUsers();
+  }
+  function cnt(f) {
+    const R = UX.rows || [];
+    return f === 'ALL' ? R.length : f === 'RESET' ? R.filter(r => r.minta_reset).length
+      : f === 'NONAKTIF' ? R.filter(r => r.status === 'NONAKTIF' || r.status === 'DITOLAK').length : R.filter(r => r.status === f).length;
+  }
+  function drawUsers() {
+    const box = Q('#usBox'); if (!box) return;
+    if (UX.err === 'MIGRASI' || (UX.err && /does not exist|belum aktif/i.test(UX.err))) {
+      box.innerHTML = '<div class="snote warn"><b>Fitur user baru belum aktif di database.</b> Jalankan file <code>migrasi-user.sql</code> sekali di Supabase → SQL Editor, lalu muat ulang halaman ini.</div>'; return;
+    }
+    if (UX.err) { box.innerHTML = '<div class="snote">Gagal memuat: ' + E(UX.err) + '</div>'; return; }
+    setPend(cnt('MENUNGGU'));
+    const F = [['ALL', 'Semua'], ['MENUNGGU', 'Menunggu'], ['AKTIF', 'Aktif'], ['NONAKTIF', 'Nonaktif / ditolak'], ['RESET', 'Minta reset']];
+    const q = UX.q.trim().toLowerCase();
+    const rows = (UX.rows || []).filter(r => {
+      if (UX.filter === 'RESET' ? !r.minta_reset : UX.filter === 'NONAKTIF' ? !(r.status === 'NONAKTIF' || r.status === 'DITOLAK') : UX.filter !== 'ALL' && r.status !== UX.filter) return false;
+      return !q || (r.username + ' ' + (r.nama || '') + ' ' + scopeTxt(r)).toLowerCase().indexOf(q) >= 0;
+    });
+    const me_ = myId();
+    box.innerHTML = '<div class="sc"><div class="ufil" id="usF">' + F.map(f => '<button data-f="' + f[0] + '" class="' + (UX.filter === f[0] ? 'on ' : '') + ((f[0] === 'MENUNGGU' || f[0] === 'RESET') && cnt(f[0]) ? 'hot' : '') + '">' + f[1] + '<b>' + cnt(f[0]) + '</b></button>').join('') + '</div>'
+      + '<input class="in" id="usQ" placeholder="Cari NIK, nama, cabang, atau BAS…" value="' + E(UX.q) + '" style="margin-bottom:6px">'
+      + '<div class="ul" id="usL">' + (rows.length ? rows.map((r, i) => {
+        const self = String(r.username).toLowerCase() === me_, st = r.status || (r.aktif ? 'AKTIF' : 'NONAKTIF');
+        let act = '';
+        if (st === 'MENUNGGU') act = '<button class="b p" data-a="ok" data-id="' + r.id + '">Setujui</button><button class="b s" data-a="edit" data-id="' + r.id + '">Edit area</button><button class="b s" data-a="no" data-id="' + r.id + '">Tolak</button>';
+        else if (st === 'AKTIF') act = '<button class="b s" data-a="edit" data-id="' + r.id + '">Edit area</button>' + (self ? '' : '<button class="b s" data-a="rs" data-id="' + r.id + '">Reset password</button><button class="b s" data-a="off" data-id="' + r.id + '">Nonaktifkan</button>');
+        else act = '<button class="b p" data-a="on" data-id="' + r.id + '">Aktifkan</button><button class="b s" data-a="edit" data-id="' + r.id + '">Edit</button>' + (r.jabatan === 'ADMIN' ? '' : '<button class="b s" data-a="del" data-id="' + r.id + '">Hapus</button>');
+        const hint = st === 'MENUNGGU' && r.jabatan === 'BAS' ? (nikCocok(r) ? '<div class="hint ok">✓ NIK cocok dengan BAS yang dipilih</div>' : '<div class="hint no">⚠ NIK tidak sama dengan NIK pada nama BAS yang dipilih. Periksa sebelum menyetujui.</div>') : '';
+        return '<div class="ur" style="animation-delay:' + Math.min(i, 12) * 30 + 'ms"><span class="av">' + E((r.nama || r.username || '?').trim().charAt(0).toUpperCase()) + '</span>'
+          + '<div class="im"><b>' + E(r.nama || '-') + (self ? ' <small style="display:inline">(Anda)</small>' : '') + '</b><small>NIK ' + E(String(r.username).toUpperCase()) + ' · ' + E(JABL[r.jabatan] || 'Akun lama') + '</small><small>' + E(scopeTxt(r)) + '</small>'
+          + '<div class="tg"><span class="ub st-' + st + '">' + E(STL[st] || st) + '</span>' + (r.minta_reset ? '<span class="ub rs">Minta reset password</span>' : '') + (r.wajib_ganti ? '<span class="ub wg">Wajib ganti password</span>' : '') + '</div>' + hint + '</div>'
+          + '<div class="act">' + act + '</div></div>';
+      }).join('') : '<div class="empty" style="padding:26px 0"><div class="e">' + ic('user', 'o') + '</div>Tidak ada user pada filter ini.</div>') + '</div></div>';
+    Q('#usF').onclick = e => { const b = e.target.closest('button'); if (!b) return; UX.filter = b.dataset.f; drawUsers(); };
+    const qi = Q('#usQ'); qi.oninput = () => { UX.q = qi.value; const p = qi.selectionStart; drawUsers(); const n = Q('#usQ'); n.focus(); try { n.setSelectionRange(p, p); } catch (e) { /* abaikan */ } };
+    Q('#usL').onclick = e => { const b = e.target.closest('button[data-a]'); if (!b) return; userAct(b.dataset.a, (UX.rows || []).find(r => r.id === b.dataset.id)); };
+  }
+
+  /* dialog */
+  function modal(html) {
+    let o = Q('#ovUsr');
+    if (!o) { o = document.createElement('div'); o.className = 'ov'; o.id = 'ovUsr'; document.body.appendChild(o); o.addEventListener('click', e => { if (e.target === o) closeM(); }); }
+    o.innerHTML = '<div class="card" role="dialog" aria-modal="true">' + html + '</div>'; o.classList.add('show'); return o;
+  }
+  function closeM() { const o = Q('#ovUsr'); if (o) o.classList.remove('show'); }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeM(); });
+  const ask = (text, fn, okText) => { if (window.pbConfirm) window.pbConfirm(text, fn, okText); else { /* tanpa dialog bawaan: lanjut langsung */ fn(); } };
+  async function doStatus(r, st, msg) {
+    try { await callA('userStatus', [null, r.id, st]); say(msg); await loadUsers(true); } catch (e) { say(e.message || String(e), true); }
+  }
+  function userAct(a, r) {
+    if (!r) return;
+    const nm = (r.nama || r.username);
+    if (a === 'ok') doStatus(r, 'AKTIF', 'Akun ' + nm + ' disetujui');
+    else if (a === 'on') doStatus(r, 'AKTIF', 'Akun ' + nm + ' diaktifkan');
+    else if (a === 'no') ask('Tolak pendaftaran ' + nm + '? Yang bersangkutan masih bisa mendaftar ulang.', () => doStatus(r, 'DITOLAK', 'Pendaftaran ' + nm + ' ditolak'), 'Tolak');
+    else if (a === 'off') ask('Nonaktifkan akun ' + nm + '? Ia langsung keluar dan tidak bisa masuk lagi sampai diaktifkan.', () => doStatus(r, 'NONAKTIF', 'Akun ' + nm + ' dinonaktifkan'), 'Nonaktifkan');
+    else if (a === 'del') ask('Hapus akun ' + nm + ' secara permanen? Data PB yang pernah ia input tidak ikut terhapus.', async () => { try { await callA('userHapus', [null, r.id]); say('Akun dihapus'); await loadUsers(true); } catch (e) { say(e.message || String(e), true); } }, 'Hapus');
+    else if (a === 'rs') resetDlg(r);
+    else if (a === 'edit') editDlg(r);
+  }
+
+  function editDlg(r) {
+    const self = String(r.username).toLowerCase() === myId(), O = UX.ops || { cabs: [], bas: [] };
+    let jab = r.jabatan || (String(r.cab).toUpperCase() === 'ALL' ? 'ADMIN' : 'BAM');
+    const selB = new Set((r.area_bas || []).map(String)), selC = new Set(String(r.cab || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean));
+    const o = modal('<h3>Edit user</h3><div class="note" style="padding:0 0 4px">NIK <b>' + E(String(r.username).toUpperCase()) + '</b>' + (r.jabatan ? '' : ' · akun lama (belum punya jabatan)') + '</div>'
+      + '<label for="ueN">Nama</label><input class="in" id="ueN" maxlength="60" value="' + E(r.nama || '') + '">'
+      + '<label for="ueJ">Jabatan</label><select class="in" id="ueJ"' + (self ? ' disabled' : '') + '><option value="BAS">BAS</option><option value="TEAM8">Team 8</option><option value="BAM">BAM</option><option value="ADMIN">Administrator</option></select>'
+      + '<div id="ueA"></div><div class="pe" id="ueE" role="alert"></div>'
+      + '<div class="bar" style="justify-content:flex-end"><button type="button" class="b s" id="ueX">Batal</button><button type="button" class="b p" id="ueS">Simpan</button></div>');
+    Q('#ueJ', o).value = jab;
+    const area = () => {
+      const A = Q('#ueA', o); jab = Q('#ueJ', o).value;
+      if (jab === 'ADMIN') { A.innerHTML = '<div class="snote" style="margin-top:8px">Administrator dapat mengakses semua cabang dan semua menu Setting.</div>'; return; }
+      if (jab === 'BAS') {
+        A.innerHTML = '<label>Area BAS <small style="font-weight:500;color:var(--mu)">(boleh lebih dari satu)</small></label><input class="in" id="ueQ" placeholder="Cari nama / NIK BAS…" autocomplete="off"><div class="alist" id="ueL">'
+          + (O.bas || []).map(x => '<label class="aopt" data-q="' + E(String(x.bas).toLowerCase()) + '"><input type="checkbox" data-b="' + E(x.bas) + '"' + (selB.has(x.bas) ? ' checked' : '') + '><span>' + E(basNm(x.bas)) + '<small>' + E((String(x.bas).match(/^\d+/) || [''])[0]) + (x.cab ? ' · ' + E(x.cab) : '') + '</small></span></label>').join('') + '</div>';
+        Q('#ueQ', o).oninput = ev => { const q = ev.target.value.trim().toLowerCase(); QA('#ueL .aopt', o).forEach(e => { e.style.display = (!q || e.dataset.q.indexOf(q) >= 0) ? '' : 'none'; }); };
+        Q('#ueL', o).onchange = ev => { const c = ev.target; if (c.dataset.b) { c.checked ? selB.add(c.dataset.b) : selB.delete(c.dataset.b); } };
+      } else {
+        A.innerHTML = '<label>Cabang <small style="font-weight:500;color:var(--mu)">(boleh lebih dari satu)</small></label><div class="alist">'
+          + (O.cabs || []).map(c => '<label class="aopt"><input type="checkbox" data-c="' + E(c) + '"' + (selC.has(c) ? ' checked' : '') + '><span>' + E(c) + '</span></label>').join('') + '</div>';
+        Q('.alist', A).onchange = ev => { const c = ev.target; if (c.dataset.c) { c.checked ? selC.add(c.dataset.c) : selC.delete(c.dataset.c); } };
+      }
+    };
+    Q('#ueJ', o).onchange = area; area();
+    Q('#ueX', o).onclick = closeM;
+    Q('#ueS', o).onclick = async () => {
+      const er = Q('#ueE', o), b = Q('#ueS', o); er.textContent = '';
+      b.disabled = true; b.textContent = 'Menyimpan…';
+      try {
+        await callA('userSimpan', [null, { id: r.id, nama: Q('#ueN', o).value, jabatan: jab, cab: jab === 'ADMIN' ? [] : Array.from(selC), bas: jab === 'BAS' ? Array.from(selB) : [] }]);
+        closeM(); say('Data user disimpan'); await loadUsers(true);
+      } catch (e) { er.textContent = e.message || String(e); b.disabled = false; b.textContent = 'Simpan'; }
+    };
+  }
+
+  function resetDlg(r) {
+    const nm = r.nama || r.username;
+    const o = modal('<h3>Reset password</h3><div class="note" style="padding:0 0 6px">Untuk <b>' + E(nm) + '</b> (NIK ' + E(String(r.username).toUpperCase()) + ').</div>'
+      + '<label class="aopt" style="border:0;padding:6px 0"><input type="radio" name="rsm" value="auto" checked><span>Buatkan password sementara <small>disarankan, 8 karakter acak</small></span></label>'
+      + '<label class="aopt" style="border:0;padding:6px 0"><input type="radio" name="rsm" value="man"><span>Tentukan sendiri</span></label>'
+      + '<input class="in" id="rsP" placeholder="Password sementara (min. 6 karakter)" style="display:none" maxlength="72" autocomplete="off">'
+      + '<div class="snote" style="margin-top:10px">Saat masuk berikutnya, user diminta mengganti password ini dengan password pribadinya. Sesi lamanya akan berakhir.</div>'
+      + '<div class="pe" id="rsE" role="alert"></div><div class="bar" style="justify-content:flex-end"><button type="button" class="b s" id="rsX">Batal</button><button type="button" class="b p" id="rsS">Reset password</button></div>');
+    QA('input[name=rsm]', o).forEach(x => x.onchange = () => { Q('#rsP', o).style.display = Q('input[name=rsm]:checked', o).value === 'man' ? '' : 'none'; });
+    Q('#rsX', o).onclick = closeM;
+    Q('#rsS', o).onclick = async () => {
+      const er = Q('#rsE', o), b = Q('#rsS', o), man = Q('input[name=rsm]:checked', o).value === 'man', pw = Q('#rsP', o).value.trim();
+      er.textContent = ''; if (man && pw.length < 6) { er.textContent = 'Password minimal 6 karakter.'; return; }
+      b.disabled = true; b.textContent = 'Memproses…';
+      try {
+        const res = await callA('userReset', [null, r.id, man ? pw : null]);
+        modal('<h3>Password sementara</h3><div class="note" style="padding:0 0 4px">Untuk <b>' + E(nm) + '</b> (NIK ' + E(String(r.username).toUpperCase()) + '). Berikan ke yang bersangkutan.</div>'
+          + '<div class="pwbox" id="rsR">' + E(res) + '</div>'
+          + '<div class="snote warn">Password ini <b>hanya tampil sekarang</b> dan tidak tersimpan. Bila tertutup, lakukan reset ulang.</div>'
+          + '<div class="bar" style="justify-content:flex-end;margin-top:10px"><button type="button" class="b s" id="rsC">Salin</button><button type="button" class="b p" id="rsD">Selesai</button></div>');
+        Q('#rsD').onclick = closeM;
+        Q('#rsC').onclick = () => { const t = Q('#rsR').textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('Password disalin'), () => { const rg = document.createRange(); rg.selectNodeContents(Q('#rsR')); const se = getSelection(); se.removeAllRanges(); se.addRange(rg); say('Tekan Ctrl+C untuk menyalin'); }); };
+        loadUsers(true);
+      } catch (e) { er.textContent = e.message || String(e); b.disabled = false; b.textContent = 'Reset password'; }
+    };
+  }
+  function paneUser(el) {
+    el.innerHTML = head('user', 'Pengelola User', 'Setujui pendaftaran, atur area BAS / cabang, reset password', '<button class="b s" id="usRl">' + ic('refresh') + 'Muat ulang</button>')
+      + '<div id="usBox"><div class="card empty"><span class="spin"></span><div>Memuat…</div></div></div>';
+    Q('#usRl').onclick = () => loadUsers(true);
+    loadUsers(true);
   }
 
   /* ---------------- Tampilan & Data ---------------- */
@@ -226,7 +401,7 @@
     const d = gD(), s = sbc();
     if (!PR.ok || !s || !d || !d.user || !gTok() || document.hidden) return;
     const v = (typeof VIEW !== 'undefined' ? VIEW : '') || '';
-    s.rpc('presence_ping', { p_nama: d.user.name || '', p_peran: d.user.admin ? 'admin' : 'user', p_cabang: d.user.admin ? 'SEMUA' : (d.user.cabs || []).join(','), p_page: (window.PBFX && window.PBFX.TITLES[v] ? window.PBFX.TITLES[v][0] : v) })
+    s.rpc('presence_ping', { p_nama: d.user.name || '', p_peran: d.user.admin ? 'admin' : (d.user.jabatan || 'user'), p_cabang: d.user.admin ? 'SEMUA' : (window.PBU ? PBU.scope(d.user) : (d.user.cabs || []).join(',')), p_page: (window.PBFX && window.PBFX.TITLES[v] ? window.PBFX.TITLES[v][0] : v) })
       .then(r => { if (r && r.error && (r.error.code === 'PGRST202' || r.error.code === '42883' || /presence_ping/i.test(r.error.message || ''))) PR.ok = false; });
   }
   function ago(t) {
@@ -244,7 +419,7 @@
     const box = Q('#stOl'); if (!box) return;
     if (ST.onlineErr === 'missing') { box.innerHTML = '<div class="snote"><b>Fitur belum aktif di database.</b> Jalankan file <code>migrasi-online.sql</code> sekali di Supabase → SQL Editor. Setelah itu daftar pengguna yang sedang membuka web ini muncul di sini (diperbarui tiap 20 detik).</div>'; return; }
     if (ST.onlineErr) { box.innerHTML = '<div class="snote">Gagal memuat: ' + E(ST.onlineErr) + '</div>'; return; }
-    box.innerHTML = ST.online.length ? '<div class="ol">' + ST.online.map((o, i) => '<div class="olr" style="animation-delay:' + Math.min(i, 12) * 40 + 'ms"><span class="av">' + E((o.nama || '?').trim().charAt(0).toUpperCase()) + '</span><div class="nm">' + E(o.nama || '-') + '<small>' + E(o.peran === 'admin' ? 'Administrator' : 'Cabang ' + (o.cabang || '-')) + '</small></div><div class="pg"><b>' + E(o.page || '-') + '</b>' + ago(o.last_seen) + '</div></div>').join('') + '</div>' : '<div class="empty" style="padding:26px 0"><div class="e">' + ic('user', 'o') + '</div>Belum ada pengguna lain yang aktif.</div>';
+    box.innerHTML = ST.online.length ? '<div class="ol">' + ST.online.map((o, i) => '<div class="olr" style="animation-delay:' + Math.min(i, 12) * 40 + 'ms"><span class="av">' + E((o.nama || '?').trim().charAt(0).toUpperCase()) + '</span><div class="nm">' + E(o.nama || '-') + '<small>' + E(o.peran === 'admin' ? 'Administrator' : (JABL[o.peran] ? JABL[o.peran] + ' · ' : 'Cabang ') + (o.cabang || '-')) + '</small></div><div class="pg"><b>' + E(o.page || '-') + '</b>' + ago(o.last_seen) + '</div></div>').join('') + '</div>' : '<div class="empty" style="padding:26px 0"><div class="e">' + ic('user', 'o') + '</div>Belum ada pengguna lain yang aktif.</div>';
     const c = Q('#stOc'); if (c) c.textContent = ST.online.length + ' online';
   }
   function paneOnline(el) {
@@ -265,8 +440,9 @@
     if (b) b.onclick = e => { e.stopPropagation(); if (!adm()) return; goView('setting'); shell(); };
     // heartbeat pengguna online
     setInterval(pingNow, 60000); setTimeout(pingNow, 8000);
+    setInterval(refreshPend, 60000); setTimeout(refreshPend, 6000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pingNow(); });
   }
-  window.PBSETTING = { syncWk, open: id => { if (!adm()) return; goView('setting'); ST.pane = id || ST.pane; shell(); }, shell };
+  window.PBSETTING = { syncWk, refreshPend, open: id => { if (!adm()) return; goView('setting'); ST.pane = id || ST.pane; shell(); }, shell };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

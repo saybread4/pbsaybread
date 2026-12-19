@@ -16,6 +16,7 @@ Web PB (permintaan barang) SAY BREAD. Situs statis (tanpa build) dengan database
 | `pb-setting.js` | Halaman **Setting** (Item, PO TAKAKI, Toko/Zona/Jadwal, Akses, Tampilan & Data, Sedang Online) |
 | `pb-jadwal.js` | Setting > **Jadwal & Zona**: papan jadwal minggu (geser, urutan mobil, hapus, libur, keterangan), pola tetap, zona & area |
 | `migrasi-jadwal.sql` | **Jalankan sekali di Supabase SQL Editor** sebelum memakai Jadwal & Zona (tabel `jadwal_ovr`, `jadwal_libur`, view `v_jadwal`, dst.) |
+| `migrasi-user.sql` | **Sistem User baru** (NIK, daftar akun, jabatan BAS / Team 8 / BAM, Pengelola User). Jalankan sekali di Supabase SQL Editor **sebelum** deploy versi ini |
 | `migrasi-online.sql` | Tabel & fungsi "Sedang Online" (jalankan sekali di Supabase SQL Editor) |
 | `fonts/` | Font Inter (variabel, latin) agar tidak bergantung CDN |
 | `_headers` | Header keamanan & anti-cache untuk Cloudflare Pages |
@@ -87,7 +88,7 @@ Menu di kanan Stock DCF, isi mengikuti Excel *EST. PO TAKAKI JATIM*. Satuan CTN;
 
 ## Tampilan v5 & halaman Setting
 - Navigasi: **sidebar** di komputer, **bottom-bar** di HP. Menu dikelompokkan: Operasional · Analisis · Stok & PO; **Setting** di bawah.
-- **Setting** (tombol di bawah sidebar): *Item* (dulu sub halaman Pengaturan Item di Stock DCF), *PO TAKAKI* (target DSI, ctn/pallet, tonase kendaraan), *Toko, Zona & Jadwal* (toko kirim mingguan + pintasan), *Akses & Pengguna* (buka/tutup Input PB, sesi), *Tampilan & Data* (kepadatan tabel, ukuran huruf, animasi, cache lokal; tersimpan di browser), *Sedang Online* (admin).
+- **Setting** (tombol di bawah sidebar): *Item* (dulu sub halaman Pengaturan Item di Stock DCF), *PO TAKAKI* (target DSI, ctn/pallet, tonase kendaraan), *Toko, Zona & Jadwal* (toko kirim mingguan + pintasan), *Akses & Pengguna* (buka/tutup Input PB, sesi), *Pengelola User*, *Tampilan & Data* (kepadatan tabel, ukuran huruf, animasi, cache lokal; tersimpan di browser), *Sedang Online* (admin).
 - **Sedang Online** butuh `migrasi-online.sql`. Sebelum dijalankan, halaman menampilkan petunjuk dan tidak ada permintaan berulang ke database.
 - Font Inter diambil dari folder `fonts/` (tanpa CDN), sesuai CSP `font-src 'self'`.
 
@@ -109,6 +110,24 @@ Di desktop (layar > 860px) sidebar menyusut menjadi deretan ikon (68px) dan memb
 Di HP tetap bottom-bar. Perubahannya hanya di akhir `pb-theme.css` (blok "v7"); ubah lebar kecil lewat variabel `--sbc`.
 
 Tombol **Kunci sidebar** (ikon pin, di dasar sidebar) membuat sidebar tetap terbuka dan mendorong konten. Pilihan ini diingat di browser perangkat itu (kunci `pin` di `pb_pref`).
+
+## User, login NIK & Pengelola User (v25)
+**Jalankan `migrasi-user.sql` di Supabase dulu** (aman diulang, tidak menghapus data PB), lalu deploy file web.
+- **Login** memakai **NIK + password**. Akun lama (`admin`, `grs`, `jbg`, `jbr`, `mlg`, `sby`) tetap bisa masuk: NIK = username lama, password tidak berubah.
+- **Daftar Akun** (di layar login): NIK, nama, jabatan, password. Akun berstatus *Menunggu* dan baru bisa masuk setelah **disetujui administrator**. NIK yang sama dengan NIK pada nama BAS (mis. `2004007098-RUDI ERWANTO`) otomatis dipilihkan dan ditandai ✓ di Pengelola User.
+- **Jabatan & lingkup data**
+  | Jabatan | Pilihan saat daftar | Data yang terlihat / bisa diubah |
+  |---|---|---|
+  | BAS | satu BAS (area) | hanya toko di area BAS-nya (Input PB, PB Manual); dijaga di database |
+  | Team 8 | satu/lebih cabang | semua toko di cabang itu |
+  | BAM | satu/lebih cabang | semua toko di cabang itu |
+  | Administrator | - | semua cabang + menu Setting |
+  Akun lama tanpa jabatan tetap bekerja per cabang seperti sebelumnya; atur jabatannya lewat Edit di Pengelola User.
+- **Ganti password**: menu nama pengguna (kiri bawah / kanan atas) atau Setting > Akses & Pengguna; wajib mengisi password lama.
+- **Lupa password**: di layar login user mengisi NIK, permintaannya muncul di Pengelola User (tanda *Minta reset password*). Administrator memberi **password sementara**; saat masuk, user wajib menggantinya.
+- **Setting > Pengelola User** (hanya administrator; lencana oranye di tombol Setting = jumlah pendaftar menunggu): Setujui / Tolak pendaftaran, **Edit area** (BAS boleh lebih dari satu, Team 8/BAM per cabang, ubah jabatan), **Reset password** (otomatis atau ditentukan sendiri; password sementara tampil sekali), Nonaktifkan / Aktifkan, Hapus (hanya akun non-aktif).
+- Keamanan: password baru **tidak disimpan** di tabel `users` (langsung ke Supabase Auth lalu kolomnya dikosongkan). Sisa password teks-biasa akun lama bisa dikosongkan dengan perintah opsional di akhir `migrasi-user.sql`. Akun admin yang lupa password dan satu-satunya admin direset lewat Supabase (Authentication) / SQL Editor.
+- Dijaga di database untuk BAS: `get_data_core`, `data_core_c` (cache per area), `simpan_pb`, `man_check` (tambah/ubah PB manual), `del_manual`, `update_manual_group`, `get_manual`, `daftar_bas`. Halaman rekap tingkat cabang (Rekap Cabang, Jadwal Kirim, Info) tetap tingkat cabang.
 
 ## Pengumuman di kartu login
 Sapaan "Selamat pagi" di kartu login diganti kartu **Pengumuman** yang mengikuti saklar *Input PB* milik administrator

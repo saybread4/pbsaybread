@@ -652,3 +652,64 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 #login .lpeng .lpn:empty{display:none}
 #login .lpeng[data-s="on"] .lpn{border-left-color:#10b981}
 #login .lpeng[data-s="off"] .lpn{border-left-color:#f59e0b}
+
+/* ===== v8: login NIK, daftar akun, lupa password, ganti password, Pengelola User ===== */
+#login .lalt{margin-top:12px;font-size:12.5px;color:var(--mu)}
+#login .lalt a,#login #lfg{color:var(--pri);font-weight:650;cursor:pointer}
+#login .lalt a:hover,#login #lfg:hover{text-decoration:underline}
+#login .lpan{text-align:left;max-height:min(70vh,640px);overflow:auto;padding:2px 2px 4px}
+#login .lpan label{display:block;font-size:12px;font-weight:650;color:var(--ink2);margin:10px 0 0}
+#login .lpan label small{font-weight:500;color:var(--mu)}
+#login .lpan .in{margin:5px 0 4px}
+#login select.in{appearance:auto;cursor:pointer}
+#login .lsubt{font-size:16px;font-weight:750;color:var(--ink);margin:0 0 4px;text-align:center}
+#login .lnote{font-size:12px;line-height:1.5;color:var(--ink2);background:#f4f5ff;border:1px dashed #c7ccf3;border-radius:11px;padding:9px 11px;margin:6px 0 4px}
+#login .lnote.ok{background:#ecfdf5;border:1px solid #b7ebd0;color:#065f46}
+#login .lerr2{color:#b42318;font-size:12.5px;min-height:18px;margin:6px 0 6px}
+#login .larea{max-height:176px;overflow:auto;border:1px solid var(--ln);border-radius:11px;background:#fbfcff;margin-top:4px;position:relative}
+#login .lopt{display:flex;align-items:center;gap:9px;margin:0!important;padding:8px 10px;font-weight:600!important;cursor:pointer;border-top:1px solid var(--ln2);font-size:12.5px}
+#login .lopt:first-child{border-top:0}
+#login .lopt:hover{background:#f1f3ff}
+#login .lopt input{flex:none;margin:0}
+#login .lopt small{display:block;font-weight:500;color:var(--mu);font-size:11px}
+#login .lcabs{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+#login .lchip{margin:0!important;display:inline-flex!important;align-items:center;gap:6px;border:1px solid var(--ln);border-radius:99px;padding:6px 12px;cursor:pointer;font-weight:650!important;background:#fbfcff}
+#login .lchip:has(input:checked){background:var(--pris);border-color:#c7ccf3;color:var(--prid)}
+#login .lchip input{margin:0}
+
+/* ganti password: mode wajib (setelah reset admin) */
+#ovPw.forced .bar #pwX{display:none}
+#ovPw .note.warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:8px 10px;margin:6px 0}
+
+/* Pengelola User */
+.ufil{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 10px}
+.ufil button{border:1px solid var(--ln);background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:12px;font-weight:650;color:var(--ink2);cursor:pointer}
+.ufil button b{margin-left:5px;font-weight:800;color:var(--mu)}
+.ufil button.on{background:var(--pris);border-color:#c7ccf3;color:var(--prid)}
+.ufil button.on b{color:var(--prid)}
+.ufil button.hot b{color:#b45309}
+.ul{display:flex;flex-direction:column}
+.ur{display:flex;align-items:flex-start;gap:12px;padding:12px 4px;border-top:1px solid var(--ln2);animation:rowin .4s var(--ease) both;flex-wrap:wrap}
+.ur:first-child{border-top:0}
+.ur .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;flex:none;background:linear-gradient(135deg,#6366f1,#a78bfa)}
+.ur .im{flex:1;min-width:210px}
+.ur .im b{display:block;color:var(--ink);font-weight:700}
+.ur .im small{display:block;color:var(--mu);font-size:11.5px;margin-top:1px;line-height:1.45}
+.ur .tg{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.ur .act{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.ur .act .b{padding:5px 10px;font-size:12px}
+.ub{display:inline-block;border-radius:99px;padding:2px 9px;font-size:10.5px;font-weight:750;background:#eef0ff;color:#3730a3}
+.ub.st-AKTIF{background:#dcfce7;color:#166534}.ub.st-MENUNGGU{background:#fef3c7;color:#92400e}
+.ub.st-DITOLAK,.ub.st-NONAKTIF{background:#fee2e2;color:#991b1b}.ub.rs{background:#ffedd5;color:#9a3412}.ub.wg{background:#e5e7eb;color:#374151}
+.ur .hint{font-size:11.5px;margin-top:4px}.ur .hint.ok{color:#047857}.ur .hint.no{color:#b45309}
+#ovUsr .card{max-width:460px}
+#ovUsr h3{margin:0 0 6px}
+#ovUsr .pe{color:#b42318;font-size:12px;min-height:18px;margin:6px 0 0}
+#ovUsr .alist{max-height:210px;overflow:auto;border:1px solid var(--ln);border-radius:11px;margin-top:4px}
+#ovUsr .aopt{display:flex;align-items:center;gap:9px;margin:0;padding:7px 10px;border-top:1px solid var(--ln2);font-weight:600;cursor:pointer;font-size:12.5px;color:var(--ink)}
+#ovUsr .aopt:first-child{border-top:0}
+#ovUsr .aopt small{display:block;color:var(--mu);font-weight:500;font-size:11px}
+#ovUsr .aopt input{margin:0;flex:none}
+#ovUsr .pwbox{font:700 22px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.08em;background:#f4f5ff;border:1px dashed #a5b4fc;border-radius:12px;padding:14px;text-align:center;margin:10px 0;user-select:all;word-break:break-all}
+.snote.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+#nbS .nbp{margin-left:auto;background:#f59e0b;color:#fff;border-radius:99px;font-size:10px;font-weight:800;padding:1px 6px;line-height:1.5}
