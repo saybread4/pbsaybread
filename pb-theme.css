@@ -729,3 +729,16 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 .dg.a .dnut .dlg span{overflow:visible;text-overflow:clip;white-space:normal}
 /* ruang di bawah halaman agar baris terakhir tidak tertutup tepi bawah / tombol edit Google Sites */
 #mainCol{padding-bottom:90px}
+
+/* ===== Scroll: halaman yang menggulir, bukan kotak di dalam halaman ===== */
+#out .tw{max-height:calc(100vh - 96px)}
+#out .tw.fit{overflow:visible;max-height:none}
+#out .tw.fit #tbl thead th{position:sticky;top:var(--tbh,62px);z-index:6;box-shadow:0 1px 0 var(--ln)}
+/* Rekap Cabang: tidak ada kotak scroll vertikal di dalam halaman (roda mouse tidak tertahan) */
+#vCab .dtw,#vCab .tw,#vCab .twx{max-height:none}
+/* chart baris atas dibuat lebih ringkas supaya tinggi kartu seragam */
+.dg.a .dnut .dn{gap:8px}
+.dg.a .dnut .dnw,.dg.a .dnut .dn svg{width:138px;height:138px}
+.dg.a .dnut .dlg{gap:0}
+.dg.a .dnut .dlg div{padding:2px 6px}
+.znch{max-height:196px}

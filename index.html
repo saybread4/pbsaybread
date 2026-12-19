@@ -1942,7 +1942,7 @@ $('#bKosong').onclick=()=>{
   });
 };
 $('#bZ').innerHTML=HZ?''+ic('eye')+'Tampilkan ZONA & JADWAL':''+ic('eyeoff')+'Sembunyikan ZONA & JADWAL';
-$('#bZ').onclick=()=>{HZ=!HZ;const t=$('#tbl');if(t){t.classList.toggle('hz',HZ);t.style.minWidth=tblW()+'px'}$('#bZ').innerHTML=HZ?''+ic('eye')+'Tampilkan ZONA & JADWAL':''+ic('eyeoff')+'Sembunyikan ZONA & JADWAL'};
+$('#bZ').onclick=()=>{HZ=!HZ;const t=$('#tbl');if(t){t.classList.toggle('hz',HZ);t.style.minWidth=tblW()+'px'}setTimeout(fitTw,0);$('#bZ').innerHTML=HZ?''+ic('eye')+'Tampilkan ZONA & JADWAL':''+ic('eyeoff')+'Sembunyikan ZONA & JADWAL'};
 </script>
 <script>
 window.__blk=12;
@@ -2013,6 +2013,13 @@ function drawTop(){
    +'<div class="note" style="padding:4px 2px 0">Baris berwarna merah = PB_FINAL jauh di atas rekomendasi. Periksa kembali bila ada salah ketik (mis. 2 menjadi 22).</div>';
   $('#stpX').onclick=()=>{TOPOPEN=false;drawTop()};
 }
+/* Tabel Input PB: bila lebar cukup, halaman yang menggulir (header menempel di bawah bar atas, tanpa ruang kosong & tanpa scroll ganda). Bila sempit, tabel menggulir sendiri. */
+function fitTw(){
+  const tb=document.getElementById('topbar');if(tb)document.documentElement.style.setProperty('--tbh',tb.offsetHeight+'px');
+  const w=document.querySelector('#out .tw');if(!w)return;
+  w.classList.remove('fit');if(w.clientWidth>=tblW()+4)w.classList.add('fit');
+}
+window.addEventListener('resize',()=>{clearTimeout(window.__fz);window.__fz=setTimeout(fitTw,120)});
 function render(){
   buildTree();calcSum();
   OPENTK++;
@@ -2026,6 +2033,7 @@ function render(){
   $('#bDl').disabled=!CUR.length;
   if(!CUR.length){$('#out').innerHTML='<div class="card empty" style="margin-top:12px"><div class="e">'+ic('search','o')+'</div><div>Tidak ada data untuk filter ini.</div></div>';return}
   $('#out').innerHTML=note+`<div class="tw"><table id="tbl" class="${HZ?'hz':''}" style="width:100%;min-width:${tblW()}px"><thead><tr><th style="width:80px">KODE</th><th style="width:150px">TOKO</th><th style="width:170px">DESKRIPSI</th><th class="r" style="width:58px">QPD</th><th class="r" style="width:62px">STOCK</th><th class="r" style="width:66px">DSI_AWAL</th><th class="r cf" style="width:80px">PB_FINAL ${ic('pencil','o')}</th><th class="r" style="width:62px">PB_PCS</th><th class="r" style="width:76px">STOCK+PB</th><th class="r sx" style="width:80px" title="MAX(0, STOCK − QPD × hari dari tanggal Data Update sampai JADWAL_KIRIM) + PB_PCS">STK SAAT KIRIM</th><th class="r" style="width:70px">DSI_AKHIR</th><th class="cz zn" style="width:60px">ZONA</th><th class="cz" style="width:140px">JADWAL_KIRIM</th></tr></thead><tbody id="tb">${FLAT?ROOT.sk.map(n=>n.sk.map(itemRow).join('')).join(''):ROOT.sk.map(n=>(n.open?n.sk.map(itemRow).join(''):'')+hdr(n)).join('')}</tbody></table></div>`;
+  fitTw();
 }
 $('#bOpen').onclick=()=>{
   if(!ROOT||!CUR.length||flatOn())return;   // mode datar: semua item sudah tampil
