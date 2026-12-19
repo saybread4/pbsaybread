@@ -302,7 +302,7 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 :root{--sk1:#e9ecf8;--sk2:#f7f8fd}
 
 /* ---------- Responsif ---------- */
-@media(max-width:1400px){.dg.a{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dg.a #znc{grid-column:1/-1}}
+@media(max-width:1400px){.dg.a{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dg.a .dit{grid-column:1/-1}}
 @media(max-width:1200px){.dk{grid-template-columns:repeat(2,minmax(0,1fr))}.dg.a,.dg.b{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){
   .stg{grid-template-columns:minmax(0,1fr)}
@@ -752,7 +752,7 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 .dnc b{font-size:21px}
 .dg.a .dcard svg.dsvg{max-height:210px}
 .znch{max-height:172px}
-@media(max-width:1500px){.dg.a{grid-template-columns:minmax(0,1fr) minmax(400px,1fr)}.dg.a #znc{grid-column:1/-1}}
+@media(max-width:1500px){.dg.a{grid-template-columns:minmax(0,1fr) minmax(400px,1fr)}.dg.a .dit{grid-column:1/-1}}
 @media(max-width:1200px){.dg.a{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.dg.a .dnut .dn{flex-wrap:wrap}}
 /* kartu ringkasan atas diperkecil */
@@ -766,3 +766,12 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 .dkc span.s{font-size:10.5px;margin-top:1px}
 .dkc .pg{height:3px;margin-top:6px}
 .dkc::before{width:80px;height:80px;right:-22px;top:-22px}
+
+/* ===== Tata letak dashboard: "10 Item Terbesar" di baris atas, "PB per Zona" di samping Rincian per Item ===== */
+.dg.a .dit .hrow{padding:2px}
+.dg.a .dit .hleg{margin-bottom:6px}
+/* kartu zona mengikuti tinggi tabel Rincian per Item (tanpa ruang kosong); isinya bisa digulir */
+.dg.b{align-items:stretch}
+.dg.b #znc{contain:size;min-height:340px;display:flex;flex-direction:column}
+.dg.b #znc .znch{flex:1;min-height:0;max-height:none}
+@media(max-width:1200px){.dg.b #znc{min-height:420px}}
