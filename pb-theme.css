@@ -602,9 +602,9 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 @media(prefers-reduced-motion:reduce){#side,#side .sbg,#side .sinfo-slot{transition:none!important}}
 
 /* ---- v7b: tombol kunci sidebar (pin) ---- */
-#side .spin{display:none}
+#side .spk{display:none}
 @media(min-width:861px){
-  #side .spin{display:block;margin-top:auto;padding:8px 10px 0;flex:none}
+  #side .spk{display:block;margin-top:auto;padding:8px 10px 0;flex:none}
   #side .sfoot{margin-top:0}
   #side .spb{display:flex;align-items:center;gap:11px;width:100%;padding:9px 15px;border:0;border-radius:10px;background:transparent;color:#8f97d6;font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;text-align:left;cursor:pointer;transition:background .15s,color .15s}
   #side .spb .ic{width:18px;height:18px;margin:0;flex:none;transition:transform .2s var(--ease)}

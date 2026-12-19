@@ -20,14 +20,14 @@
   }
   /* ---------- tombol kunci sidebar (pin): sidebar tetap terbuka & mendorong konten ---------- */
   function syncPin(p) {
-    const b = Q('#spin'); if (!b) return;
+    const b = Q('#spinBtn'); if (!b) return;
     const on = (p || readPref()).pin === '1';
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.title = on ? 'Lepas kunci (sidebar kembali mengecil)' : 'Kunci sidebar tetap terbuka';
     const s = Q('.spt', b); if (s) s.textContent = on ? 'Sidebar terkunci' : 'Kunci sidebar';
   }
   function bindPin() {
-    const b = Q('#spin'); if (!b) return;
+    const b = Q('#spinBtn'); if (!b) return;
     b.addEventListener('click', () => setPref('pin', readPref().pin === '1' ? '0' : '1'));
     syncPin();
   }
