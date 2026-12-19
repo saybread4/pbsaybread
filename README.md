@@ -6,6 +6,7 @@ Web PB (permintaan barang) SAY BREAD. Situs statis (tanpa build) dengan database
 | File | Fungsi |
 |---|---|
 | `index.html` | Tampilan seluruh halaman |
+| `migrasi-daftar-cabang.sql` | Pendaftaran: pilih 1 cabang (dropdown); area BAS & cabang tambahan ditentukan admin. Jalankan sekali di SQL Editor |
 | `pb-api.js` | Jembatan ke Supabase (`run('namaFungsi', ...)`) + pembuat file Excel di browser |
 | `pb-admin-data.js` | Menu Unggah Data (administrator) |
 | `pb-stokdcf.js` | Menu **Stock DCF** (administrator): sub halaman Stock & Data ED |

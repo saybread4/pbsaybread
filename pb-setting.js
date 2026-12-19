@@ -271,7 +271,7 @@
         if (st === 'MENUNGGU') act = '<button class="b p" data-a="ok" data-id="' + r.id + '">Setujui</button><button class="b s" data-a="edit" data-id="' + r.id + '">Edit area</button><button class="b s" data-a="no" data-id="' + r.id + '">Tolak</button>';
         else if (st === 'AKTIF') act = '<button class="b s" data-a="edit" data-id="' + r.id + '">Edit area</button>' + (self ? '' : '<button class="b s" data-a="rs" data-id="' + r.id + '">Reset password</button><button class="b s" data-a="off" data-id="' + r.id + '">Nonaktifkan</button>');
         else act = '<button class="b p" data-a="on" data-id="' + r.id + '">Aktifkan</button><button class="b s" data-a="edit" data-id="' + r.id + '">Edit</button>' + (r.jabatan === 'ADMIN' ? '' : '<button class="b s" data-a="del" data-id="' + r.id + '">Hapus</button>');
-        const hint = st === 'MENUNGGU' && r.jabatan === 'BAS' ? (nikCocok(r) ? '<div class="hint ok">✓ NIK cocok dengan BAS yang dipilih</div>' : '<div class="hint no">⚠ NIK tidak sama dengan NIK pada nama BAS yang dipilih. Periksa sebelum menyetujui.</div>') : '';
+        const hint = st === 'MENUNGGU' && r.jabatan === 'BAS' ? (!(r.area_bas || []).length ? '<div class="hint no">⚠ Area BAS belum ditentukan. Klik Edit area untuk memilih BAS' + (r.cab ? ' (cabang pilihan pendaftar: ' + E(r.cab) + ')' : '') + ' sebelum menyetujui.</div>' : nikCocok(r) ? '<div class="hint ok">✓ NIK cocok dengan BAS yang dipilih</div>' : '<div class="hint no">⚠ NIK tidak sama dengan NIK pada nama BAS yang dipilih. Periksa sebelum menyetujui.</div>') : '';
         return '<div class="ur" style="animation-delay:' + Math.min(i, 12) * 30 + 'ms"><span class="av">' + E((r.nama || r.username || '?').trim().charAt(0).toUpperCase()) + '</span>'
           + '<div class="im"><b>' + E(r.nama || '-') + (self ? ' <small style="display:inline">(Anda)</small>' : '') + '</b><small>NIK ' + E(String(r.username).toUpperCase()) + ' · ' + E(JABL[r.jabatan] || 'Akun lama') + '</small><small>' + E(scopeTxt(r)) + '</small>'
           + '<div class="tg"><span class="ub st-' + st + '">' + E(STL[st] || st) + '</span>' + (r.minta_reset ? '<span class="ub rs">Minta reset password</span>' : '') + (r.wajib_ganti ? '<span class="ub wg">Wajib ganti password</span>' : '') + '</div>' + hint + '</div>'
@@ -297,7 +297,8 @@
   function userAct(a, r) {
     if (!r) return;
     const nm = (r.nama || r.username);
-    if (a === 'ok') doStatus(r, 'AKTIF', 'Akun ' + nm + ' disetujui');
+    if (a === 'ok' && r.jabatan === 'BAS' && !(r.area_bas || []).length) { say('Tentukan Area BAS dulu, lalu setujui.', true); editDlg(r); }
+    else if (a === 'ok') doStatus(r, 'AKTIF', 'Akun ' + nm + ' disetujui');
     else if (a === 'on') doStatus(r, 'AKTIF', 'Akun ' + nm + ' diaktifkan');
     else if (a === 'no') ask('Tolak pendaftaran ' + nm + '? Yang bersangkutan masih bisa mendaftar ulang.', () => doStatus(r, 'DITOLAK', 'Pendaftaran ' + nm + ' ditolak'), 'Tolak');
     else if (a === 'off') ask('Nonaktifkan akun ' + nm + '? Ia langsung keluar dan tidak bisa masuk lagi sampai diaktifkan.', () => doStatus(r, 'NONAKTIF', 'Akun ' + nm + ' dinonaktifkan'), 'Nonaktifkan');
@@ -309,6 +310,7 @@
   function editDlg(r) {
     const self = String(r.username).toLowerCase() === myId(), O = UX.ops || { cabs: [], bas: [] };
     let jab = r.jabatan || (String(r.cab).toUpperCase() === 'ALL' ? 'ADMIN' : 'BAM');
+    const regC = String(r.cab || '').split(',')[0].trim().toUpperCase();
     const selB = new Set((r.area_bas || []).map(String)), selC = new Set(String(r.cab || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean));
     const o = modal('<h3>Edit user</h3><div class="note" style="padding:0 0 4px">NIK <b>' + E(String(r.username).toUpperCase()) + '</b>' + (r.jabatan ? '' : ' · akun lama (belum punya jabatan)') + '</div>'
       + '<label for="ueN">Nama</label><input class="in" id="ueN" maxlength="60" value="' + E(r.nama || '') + '">'
@@ -320,8 +322,8 @@
       const A = Q('#ueA', o); jab = Q('#ueJ', o).value;
       if (jab === 'ADMIN') { A.innerHTML = '<div class="snote" style="margin-top:8px">Administrator dapat mengakses semua cabang dan semua menu Setting.</div>'; return; }
       if (jab === 'BAS') {
-        A.innerHTML = '<label>Area BAS <small style="font-weight:500;color:var(--mu)">(boleh lebih dari satu)</small></label><input class="in" id="ueQ" placeholder="Cari nama / NIK BAS…" autocomplete="off"><div class="alist" id="ueL">'
-          + (O.bas || []).map(x => '<label class="aopt" data-q="' + E(String(x.bas).toLowerCase()) + '"><input type="checkbox" data-b="' + E(x.bas) + '"' + (selB.has(x.bas) ? ' checked' : '') + '><span>' + E(basNm(x.bas)) + '<small>' + E((String(x.bas).match(/^\d+/) || [''])[0]) + (x.cab ? ' · ' + E(x.cab) : '') + '</small></span></label>').join('') + '</div>';
+        A.innerHTML = (regC && !selB.size ? '<div class="snote" style="margin-top:8px">Cabang pilihan pendaftar: <b>' + E(regC) + '</b> (BAS cabang ini ditampilkan paling atas).</div>' : '') + '<label>Area BAS <small style="font-weight:500;color:var(--mu)">(boleh lebih dari satu)</small></label><input class="in" id="ueQ" placeholder="Cari nama / NIK BAS…" autocomplete="off"><div class="alist" id="ueL">'
+          + (O.bas || []).slice().sort((x, y) => (String(x.cab) === regC ? 0 : 1) - (String(y.cab) === regC ? 0 : 1)).map(x => '<label class="aopt" data-q="' + E(String(x.bas).toLowerCase()) + '"><input type="checkbox" data-b="' + E(x.bas) + '"' + (selB.has(x.bas) ? ' checked' : '') + '><span>' + E(basNm(x.bas)) + '<small>' + E((String(x.bas).match(/^\d+/) || [''])[0]) + (x.cab ? ' · ' + E(x.cab) : '') + '</small></span></label>').join('') + '</div>';
         Q('#ueQ', o).oninput = ev => { const q = ev.target.value.trim().toLowerCase(); QA('#ueL .aopt', o).forEach(e => { e.style.display = (!q || e.dataset.q.indexOf(q) >= 0) ? '' : 'none'; }); };
         Q('#ueL', o).onchange = ev => { const c = ev.target; if (c.dataset.b) { c.checked ? selB.add(c.dataset.b) : selB.delete(c.dataset.b); } };
       } else {

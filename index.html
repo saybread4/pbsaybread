@@ -1009,20 +1009,23 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
     <div class="lfld" style="position:relative"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><input class="in" id="lp" type="password" placeholder="Password" autocomplete="current-password" required style="padding-right:42px"><button type="button" id="lpe" title="Tampilkan / sembunyikan sandi" aria-label="Tampilkan sandi" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:16px;opacity:.6;padding:5px 9px"><svg class="ic o" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
     <div id="lcaps" class="lcaps" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg>Caps Lock aktif</div>
     <div id="lerr"></div>
-    <div class="lrow"><label class="lrem"><input type="checkbox" id="lrm"> Ingat NIK</label><a id="lfg">Lupa password?</a></div>
+    <div class="lrow"><label class="lrem"><input type="checkbox" id="lrm"> Ingat saya</label><a id="lfg">Lupa password?</a></div>
     <button class="b p" id="lb" style="width:100%;padding:11px">Masuk</button>
     <div class="lalt">Belum punya akun? <a id="ldf">Daftar akun</a></div>
   </form>
   <form id="rgf" class="lpan" action="javascript:void(0)" onsubmit="return false" style="display:none" autocomplete="off">
     <div class="lsubt">Daftar Akun</div>
-    <div class="lnote">Akun baru aktif setelah disetujui administrator.</div>
+    <div class="lnote">Akun baru aktif setelah disetujui administrator. Area BAS / cabang tambahan ditentukan administrator.</div>
     <label for="rn">NIK</label><input class="in" id="rn" placeholder="NIK Anda" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20">
-    <label for="rm">Nama lengkap</label><input class="in" id="rm" placeholder="Nama sesuai karyawan" autocomplete="name" maxlength="60">
+    <label for="rm">Nama lengkap</label><input class="in" id="rm" placeholder="Nama sesuai karyawan" autocomplete="name" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="60" style="text-transform:uppercase">
     <label for="rj">Jabatan</label>
     <select class="in" id="rj"><option value="">Pilih jabatan…</option><option value="BAS">BAS</option><option value="TEAM8">Team 8</option><option value="BAM">BAM</option></select>
-    <div id="rarea" style="display:none"></div>
-    <label for="rp1">Password</label><input class="in" id="rp1" type="password" placeholder="Minimal 6 karakter" autocomplete="new-password" maxlength="72">
-    <label for="rp2">Ulangi password</label><input class="in" id="rp2" type="password" placeholder="Ketik ulang password" autocomplete="new-password" maxlength="72">
+    <label for="rc">Cabang</label>
+    <select class="in" id="rc"><option value="">Memuat cabang…</option></select>
+    <label for="rp1">Password</label>
+    <div class="lpw"><input class="in" id="rp1" type="password" placeholder="Minimal 6 karakter" autocomplete="new-password" maxlength="72"><button type="button" class="lpe2" data-for="rp1" title="Tampilkan / sembunyikan password" aria-label="Tampilkan password"><svg class="ic o" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+    <label for="rp2">Ulangi password</label>
+    <div class="lpw"><input class="in" id="rp2" type="password" placeholder="Ketik ulang password" autocomplete="new-password" maxlength="72"><button type="button" class="lpe2" data-for="rp2" title="Tampilkan / sembunyikan password" aria-label="Tampilkan password"><svg class="ic o" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
     <div class="lerr2" id="rerr" role="alert"></div>
     <button class="b p" id="rb" style="width:100%;padding:11px">Kirim pendaftaran</button>
     <div class="lalt"><a id="rbk">← Kembali ke halaman masuk</a></div>
@@ -3253,39 +3256,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   $('lfg').onclick=function(){show('rs')};$('ldf').onclick=function(){show('rg')};$('rbk').onclick=function(){show('lf')};$('rsk').onclick=function(){show('lf')};
   function callA(fn,args,ok,bad){PBAPI.call(fn,args,ok,function(e){bad((e&&e.message)||String(e))})}
   function loadOps(){if(OPS||OPSL)return;OPSL=true;callA('opsiDaftar',[],function(o){OPS=o;OPSL=false;drawArea()},function(m){OPSL=false;$('rerr').textContent=m})}
-  function nikMatch(){return($('rn').value||'').trim().toLowerCase()}
-  /* area: BAS = pilih satu BAS (nama memuat NIK-nya); Team 8 / BAM = pilih cabang */
-  function drawArea(){var j=$('rj').value,box=$('rarea');if(!j){box.style.display='none';box.innerHTML='';return}
-    box.style.display='';
-    if(!OPS){box.innerHTML='<div class="lnote">Memuat pilihan…</div>';return}
-    if(j==='BAS'){
-      var nik=nikMatch(),sel=(box.querySelector('input[name=rbas]:checked')||{}).value||'';
-      var list=(OPS.bas||[]).slice(),hit=nik.length>=6?list.filter(function(x){return String(x.bas).toLowerCase().indexOf(nik+'-')===0})[0]:null;
-      if(!sel&&hit)sel=hit.bas;
-      box.innerHTML='<label>Area BAS Anda</label><input class="in" id="rbq" placeholder="Cari nama / NIK BAS…" autocomplete="off">'
-        +'<div class="larea" id="rbl">'+list.map(function(x){var nm=String(x.bas).replace(/^\d+\s*-\s*/,''),id=(String(x.bas).match(/^\d+/)||[''])[0];
-          return '<label class="lopt" data-q="'+esc(String(x.bas).toLowerCase())+'"><input type="radio" name="rbas" value="'+esc(x.bas)+'"'+(x.bas===sel?' checked':'')+'><span>'+esc(nm)+'<small>'+esc(id)+(x.cab?' · '+esc(x.cab):'')+'</small></span></label>'}).join('')+'</div>'
-        +(hit?'<div class="lnote ok">NIK Anda cocok dengan BAS <b>'+esc(String(hit.bas).replace(/^\d+\s*-\s*/,''))+'</b>.</div>':'');
-      $('rbq').oninput=function(){var q=this.value.trim().toLowerCase();Array.prototype.forEach.call($('rbl').children,function(e){e.style.display=(!q||e.getAttribute('data-q').indexOf(q)>=0)?'':'none'})};
-      var ch=box.querySelector('input[name=rbas]:checked');if(ch&&ch.scrollIntoView)try{ch.parentNode.parentNode.scrollTop=ch.parentNode.offsetTop-40}catch(e){}
-    }else{
-      var keep=Array.prototype.map.call(box.querySelectorAll('input[name=rcab]:checked'),function(e){return e.value});
-      box.innerHTML='<label>Cabang Anda <small>(boleh lebih dari satu)</small></label><div class="lcabs">'+(OPS.cabs||[]).map(function(c){
-        return '<label class="lchip"><input type="checkbox" name="rcab" value="'+esc(c)+'"'+(keep.indexOf(c)>=0?' checked':'')+'><span>'+esc(c)+'</span></label>'}).join('')+'</div>'}
-  }
-  $('rj').onchange=function(){$('rarea').innerHTML='';drawArea()};
-  $('rn').addEventListener('input',function(){if($('rj').value==='BAS'&&!document.querySelector('#rarea input[name=rbas]:checked'))drawArea()});
+  /* cabang: dropdown, hanya 1 pilihan. Area BAS & cabang tambahan ditentukan administrator saat menyetujui */
+  function drawArea(){var c=$('rc'),v=c.value;
+    if(!OPS){c.innerHTML='<option value="">Memuat cabang…</option>';return}
+    c.innerHTML='<option value="">Pilih cabang…</option>'+(OPS.cabs||[]).map(function(x){return '<option value="'+esc(x)+'"'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
+  /* nama lengkap selalu huruf kapital */
+  $('rm').addEventListener('input',function(){var a=this.selectionStart,b=this.selectionEnd,u=this.value.toUpperCase();if(u!==this.value){this.value=u;try{this.setSelectionRange(a,b)}catch(_){}}});
+  /* ikon mata pada password */
+  Array.prototype.forEach.call(document.querySelectorAll('.lpe2'),function(btn){btn.onclick=function(){var p=$(btn.getAttribute('data-for')),s=p.type==='password';p.type=s?'text':'password';
+    btn.innerHTML='<svg class="ic o" aria-hidden="true"><use href="#'+(s?'i-eyeoff':'i-eye')+'"/></svg>';btn.setAttribute('aria-label',s?'Sembunyikan password':'Tampilkan password');p.focus()}});
   $('rgf').addEventListener('submit',function(ev){ev.preventDefault();var er=$('rerr'),b=$('rb');er.textContent='';
-    var nik=$('rn').value.trim().toLowerCase(),nama=$('rm').value.trim(),j=$('rj').value,p1=$('rp1').value,p2=$('rp2').value,bas=[],cab=[];
+    var nik=$('rn').value.trim().toLowerCase(),nama=$('rm').value.trim().toUpperCase(),j=$('rj').value,c=$('rc').value,p1=$('rp1').value,p2=$('rp2').value;
     if(!/^[a-z0-9]{3,20}$/.test(nik)){er.textContent='NIK harus 3-20 huruf/angka tanpa spasi.';return}
     if(nama.length<2){er.textContent='Nama lengkap wajib diisi.';return}
     if(!j){er.textContent='Pilih jabatan.';return}
-    if(j==='BAS'){var r=document.querySelector('#rarea input[name=rbas]:checked');if(!r){er.textContent='Pilih Area BAS Anda.';return}bas=[r.value]}
-    else{cab=Array.prototype.map.call(document.querySelectorAll('#rarea input[name=rcab]:checked'),function(e){return e.value});if(!cab.length){er.textContent='Pilih minimal satu cabang.';return}}
+    if(!c){er.textContent='Pilih cabang.';return}
     if(p1.length<6){er.textContent='Password minimal 6 karakter.';return}
     if(p1!==p2){er.textContent='Pengulangan password tidak sama.';return}
     b.disabled=true;b.textContent='Mengirim…';
-    callA('daftarAkun',[{nik:nik,nama:nama,password:p1,jabatan:j,cab:cab,bas:bas}],function(){
+    callA('daftarAkun',[{nik:nik,nama:nama,password:p1,jabatan:j,cab:[c],bas:[]}],function(){
       b.disabled=false;b.textContent='Kirim pendaftaran';
       PAN.rg.innerHTML='<div class="lsubt">Pendaftaran terkirim</div><div class="lnote ok">Terima kasih, <b>'+esc(nama)+'</b>. Akun dengan NIK <b>'+esc(nik.toUpperCase())+'</b> akan aktif setelah disetujui administrator. Setelah itu masuk dengan NIK dan password yang baru Anda buat.</div><button type="button" class="b p" id="rdone" style="width:100%;padding:11px">Kembali ke halaman masuk</button>';
       $('rdone').onclick=function(){location.reload()};

@@ -713,3 +713,9 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 #ovUsr .pwbox{font:700 22px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.08em;background:#f4f5ff;border:1px dashed #a5b4fc;border-radius:12px;padding:14px;text-align:center;margin:10px 0;user-select:all;word-break:break-all}
 .snote.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
 #nbS .nbp{margin-left:auto;background:#f59e0b;color:#fff;border-radius:99px;font-size:10px;font-weight:800;padding:1px 6px;line-height:1.5}
+
+/* daftar akun: ikon mata pada password */
+#login .lpw{position:relative}
+#login .lpw .in{padding-right:42px!important;margin:5px 0 4px}
+#login .lpe2{position:absolute;right:4px;top:5px;height:calc(100% - 9px);border:0;background:none;cursor:pointer;opacity:.6;padding:0 10px;display:grid;place-items:center}
+#login .lpe2:hover{opacity:1}
