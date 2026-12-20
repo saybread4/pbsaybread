@@ -142,6 +142,15 @@
     return out;
   }
 
+  // skala daftar muatan (satuan 0,1 pallet) ke total tertentu: proporsional, sisa pembulatan ke pecahan terbesar (total tepat = totalUnits)
+  function scaleUnits(us, totalUnits) {
+    const sum = us.reduce((a, b) => a + b, 0); if (!(sum > 0)) return us.map(() => 0);
+    const f = totalUnits / sum, sc = us.map(u => u * f), base = sc.map(v => Math.floor(v + 1e-9));
+    let left = Math.round(totalUnits) - base.reduce((a, b) => a + b, 0);
+    sc.map((v, i) => [v - base[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (left > 0) { base[i]++; left--; } });
+    return base;
+  }
+
   // ---------------- status ----------------
   const P = { ready: false, loading: false, err: '', noTbl: false, run: 0, busy: false, mode: 'full',
     periode: null, tab: 'hitung', tglPO: '', reqCustom: '', all: [], hid: new Set(), estDate: null, reqFrom: null, reqTo: null, rows: [], pos: [], pal: new Map(), info: {}, nw: 0,
@@ -187,6 +196,21 @@
 #vPoTakaki .pt-tb td.rmc{padding:0 4px;text-align:center}
 #vPoTakaki .pt-rm{cursor:pointer;opacity:.35;font-size:14px;line-height:1;padding:0 3px;color:#b00020}#vPoTakaki tr:hover .pt-rm{opacity:.7}#vPoTakaki .pt-rm:hover{opacity:1}
 #vPoTakaki .pt-tb th.rs{vertical-align:middle}
+/* kolom kiri (NO, PLU DC, DESCRIPTION) menempel saat tabel digeser ke kanan; lebar kolom diukur JS -> --w0 / --w1 */
+#vPoTakaki .pt-tb .sk0,#vPoTakaki .pt-tb .sk1,#vPoTakaki .pt-tb .sk2,#vPoTakaki .pt-tb .skg{position:sticky}
+#vPoTakaki .pt-tb .sk0{left:0}
+#vPoTakaki .pt-tb .sk1{left:var(--w0,0px)}
+#vPoTakaki .pt-tb .sk2{left:calc(var(--w0,0px) + var(--w1,0px))}
+#vPoTakaki .pt-tb .skg{left:0}
+#vPoTakaki .pt-tb td.sk0,#vPoTakaki .pt-tb td.sk1,#vPoTakaki .pt-tb td.sk2,#vPoTakaki .pt-tb td.skg{z-index:3}
+#vPoTakaki .pt-tb th.sk0,#vPoTakaki .pt-tb th.sk1,#vPoTakaki .pt-tb th.sk2{z-index:5}
+#vPoTakaki .pt-tb .sk2,#vPoTakaki .pt-tb .skg{box-shadow:3px 0 4px -2px rgba(0,0,0,.28)}
+@media (max-width:640px){   /* layar sempit: hanya NO + DESCRIPTION yang menempel (PLU DC ikut tergeser) */
+  #vPoTakaki .pt-tb .sk1,#vPoTakaki .pt-tb .skg{position:static;z-index:auto;box-shadow:none}
+  #vPoTakaki .pt-tb .sk2{left:var(--w0,0px)}
+}
+#vPoTakaki input.pt-gd{width:54px;border:1px dashed #6f7c76;border-radius:4px;background:#fff;text-align:right;font:inherit;font-weight:800;padding:1px 3px;color:#1f4fd8}
+#vPoTakaki input.pt-gd:hover{background:#fffdf0}#vPoTakaki input.pt-gd:focus{outline:2px solid #34b96f;border-color:transparent}
 #vPoTakaki .pt-tb td{padding:1px 6px;border-right:1px solid #cfd6d3;border-bottom:1px solid #cfd6d3;white-space:nowrap;text-align:right;height:21px;background:#fff}
 #vPoTakaki .pt-tb td.l{text-align:left}#vPoTakaki .pt-tb td.c{text-align:center}
 #vPoTakaki .pt-tb td.core{background:#e3f5e8}
@@ -342,7 +366,7 @@
     const poh = pos.map((po, i) => '<th colspan="2" class="y"><div class="pt-poh1"><b>PO ' + (i + 1) + '</b><select class="pt-kd" data-po="' + po.id + '">' + kopt(po.kendaraan) + '</select><span class="pt-x" data-del="' + po.id + '" title="Hapus PO ini">×</span></div>'
       + '<div class="pt-poh2">Kirim <input type="date" class="pt-dt" data-po="' + po.id + '" value="' + E(po.tgl_kirim || '') + '"></div></th>').join('');
     let h = '<div class="pt-wrap"><table class="pt-tb"><thead>'
-      + '<tr class="h1"><th class="rs" rowspan="3">NO</th><th class="rs" rowspan="3">PLU DC</th><th class="rs" rowspan="3">DESCRIPTION</th><th class="rs" rowspan="3">FRC</th>'
+      + '<tr class="h1"><th class="rs sk0" rowspan="3">NO</th><th class="rs sk1" rowspan="3">PLU DC</th><th class="rs sk2" rowspan="3">DESCRIPTION</th><th class="rs" rowspan="3">FRC</th>'
       + '<th class="y" colspan="' + (np ? np * 2 : 2) + '">PO TAKAKI</th><th class="tp rs" rowspan="2">TOTAL<br>PO</th>'
       + '<th class="gr" colspan="2">EST. STOCK DCF ' + E(d1) + '</th><th class="gr rs" rowspan="3">BUFFER %</th><th class="bl" colspan="2">DSI DCF ' + E(d1) + '</th>'
       + '<th class="tn rs" rowspan="2">QPD<br>(Ctn)</th><th class="y rs" rowspan="2">JML TOKO<br>JUAL</th><th class="pc">AVERAGE</th></tr>'
@@ -352,14 +376,14 @@
       + '<th class="tp">CTN</th>'
       + '<th class="tn">per hari</th><th class="y">(toko)</th><th class="pc">PER WEEK</th></tr></thead><tbody>';
     P.rows.forEach((r, n) => {
-      h += '<tr data-p="' + E(r.plu) + '"' + (r.disc ? ' class="disc"' : '') + '><td class="c">' + (n + 1) + '</td><td class="l' + (r.core ? ' core' : '') + '">' + E(r.plu) + '</td><td class="l' + (r.core ? ' core' : '') + '">' + E(r.desk) + '</td><td class="c">' + (r.frc ? n0(r.frc) : '-') + '</td>'
+      h += '<tr data-p="' + E(r.plu) + '"' + (r.disc ? ' class="disc"' : '') + '><td class="c sk0">' + (n + 1) + '</td><td class="l sk1' + (r.core ? ' core' : '') + '">' + E(r.plu) + '</td><td class="l sk2' + (r.core ? ' core' : '') + '">' + E(r.desk) + '</td><td class="c">' + (r.frc ? n0(r.frc) : '-') + '</td>'
         + (np ? pos.map(po => '<td class="pl"><input class="pt-p" inputmode="decimal" placeholder="-"' + (r.disc ? ' disabled title="Item discontinue - tidak bisa diisi"' : '') + ' data-po="' + po.id + '" data-p="' + E(r.plu) + '" value="' + fmtP(palOf(po.id, r.plu)) + '"></td><td data-k="c|' + po.id + '|' + E(r.plu) + '"></td>').join('') : '<td class="pl"></td><td></td>')
         + '<td class="tot" data-k="t|' + E(r.plu) + '"></td><td data-k="s1|' + E(r.plu) + '"></td><td data-k="s2|' + E(r.plu) + '"></td><td class="bf" data-k="b2|' + E(r.plu) + '"></td>'
         + '<td data-k="d1|' + E(r.plu) + '"></td><td data-k="d2|' + E(r.plu) + '"></td><td>' + q1(r.qc) + '</td><td class="pt-jt">' + ((P.info[r.plu] || {}).toko ? n0(P.info[r.plu].toko) : '-') + '</td><td>' + ((P.info[r.plu] || {}).avg ? n0(P.info[r.plu].avg) : '-') + '</td></tr>';
     });
-    h += '<tr class="gt"><td class="l" colspan="4">Grand Total</td>' + (np ? pos.map(po => '<td data-k="gp|' + po.id + '"></td><td data-k="gc|' + po.id + '"></td>').join('') : '<td></td><td></td>')
-      + '<td data-k="gt"></td><td data-k="gs1"></td><td data-k="gs2"></td><td data-k="gb2"></td><td data-k="gd1"></td><td data-k="gd2"></td><td data-k="gq"></td><td></td><td data-k="ga"></td></tr>'
-      + '<tr class="cp"><td class="l" colspan="4">Muatan kendaraan</td>' + (np ? pos.map(po => '<td colspan="2" data-k="cap|' + po.id + '"></td>').join('') : '<td colspan="2"></td>') + '<td colspan="9"></td></tr>'
+    h += '<tr class="gt"><td class="l skg" colspan="3">Grand Total</td><td></td>' + (np ? pos.map(po => '<td data-k="gp|' + po.id + '"></td><td data-k="gc|' + po.id + '"></td>').join('') : '<td></td><td></td>')
+      + '<td data-k="gt"></td><td data-k="gs1"></td><td data-k="gs2"></td><td data-k="gb2"></td><td data-k="gd1"></td><td class="gdc"><input class="pt-gd" inputmode="decimal" title="Klik untuk mengatur DSI total akhir: pallet semua PO disesuaikan proporsional" value=""></td><td data-k="gq"></td><td></td><td data-k="ga"></td></tr>'
+      + '<tr class="cp"><td class="l skg" colspan="3">Muatan kendaraan</td><td></td>' + (np ? pos.map(po => '<td colspan="2" data-k="cap|' + po.id + '"></td>').join('') : '<td colspan="2"></td>') + '<td colspan="9"></td></tr>'
       + '</tbody></table></div>';
     return h;
   }
@@ -380,10 +404,13 @@
     if (P.tab === 'kirim') { el.innerHTML = head() + kirimPage(); bindHead(); return; }
     el.innerHTML = head() + '<div id="ptReco">' + recoHtml() + '</div>' + tableHtml() + tonHtml();
     bindHead(); recalc(); fixSticky();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fixSticky);   // ukur ulang setelah font Inter termuat
   }
   // header 3 baris menempel di atas saat tabel digulir: tinggi baris diukur setelah tampil
   function fixSticky() {
     const r1 = Q('#vPoTakaki tr.h1'), r2 = Q('#vPoTakaki tr.h2'), r3 = Q('#vPoTakaki tr.h3'); if (!r1 || !r2 || !r3) return;
+    const tb = Q('#vPoTakaki table.pt-tb'), k0 = r1.querySelector('th.sk0'), k1 = r1.querySelector('th.sk1');
+    if (tb && k0 && k1) { tb.style.setProperty('--w0', k0.getBoundingClientRect().width + 'px'); tb.style.setProperty('--w1', k1.getBoundingClientRect().width + 'px'); }
     const a = r1.getBoundingClientRect().height, b = r2.getBoundingClientRect().height;
     r2.querySelectorAll('th').forEach(t => { t.style.top = a + 'px'; });
     r3.querySelectorAll('th').forEach(t => { t.style.top = (a + b) + 'px'; });
@@ -414,7 +441,7 @@
     });
     setT('gt', T.tot ? n0(T.tot) : '-'); setT('gs1', n0(T.s1)); setT('gs2', n0(T.s2));
     const g2 = Q('#vPoTakaki [data-k="gb2"]'); if (g2) g2.textContent = n0(bt(T.s2) * 100) + '%';
-    setT('gd1', T.qc > 0 ? n0(T.s1 / T.qc) : '-'); setT('gd2', T.qc > 0 ? n0(T.s2 / T.qc) : '-'); setT('gq', q1(T.qc)); setT('ga', n0(T.avg));
+    setT('gd1', T.qc > 0 ? n0(T.s1 / T.qc) : '-'); { const gi = Q('#vPoTakaki input.pt-gd'); if (gi && document.activeElement !== gi) gi.value = T.qc > 0 ? n0(T.s2 / T.qc) : ''; } setT('gq', q1(T.qc)); setT('ga', n0(T.avg));
     const rc = Q('#ptReco'); if (rc && !rc.contains(document.activeElement)) rc.innerHTML = recoHtml();
   }
 
@@ -766,10 +793,26 @@
     const r = await sbc().from('potakaki_cfg').upsert({ key, value }, { onConflict: 'key' });
     if (r.error) throw new Error(r.error.message);
   }
+  // edit Grand Total DSI DCF AKHIR: semua pallet PO yang sudah terisi diskalakan proporsional agar DSI total akhir = angka yang diketik
+  async function setTotalDsi(t) {
+    const v = numIn(t.value), C = calc(), T = C.T;
+    if (isNaN(v) || v <= 0) { msg('Angka DSI tidak valid', true); return recalc(); }
+    if (!(T.qc > 0)) { msg('QPD belum terbaca - DSI total belum bisa diatur', true); return recalc(); }
+    if (!P.pos.length || !(T.tot > 0)) { msg('Isi pallet PO dulu (atau Terapkan rekomendasi), baru DSI total bisa diatur', true); return recalc(); }
+    const cp = P.cfg.cp, need = Math.max(0, v * T.qc - T.s1);
+    const ents = []; P.pos.forEach(po => P.rows.forEach(r => { const p = palOf(po.id, r.plu); if (p > 0) ents.push({ po, plu: r.plu, p }); }));
+    const nu = scaleUnits(ents.map(e => e.p * UP), Math.round(need / cp * UP));
+    const rows = []; ents.forEach((e, i) => { const np = nu[i] / UP; if (Math.abs(np - e.p) > 1e-9) rows.push({ po_id: e.po.id, plu_dc: e.plu, pallet: np }); });
+    if (rows.length) must(await sbc().from('potakaki_po_item').upsert(rows, { onConflict: 'po_id,plu_dc' }));
+    rows.forEach(r => P.pal.set(pk(r.po_id, r.plu_dc), r.pallet));
+    const C2 = calc(), over = P.pos.filter((po, k) => C2.T.ctn[k] > capOf(po)).length;
+    recalc();
+    msg('DSI total akhir diatur ke ±' + n0(v) + ' hari: total PO ' + n0(T.tot) + ' → ' + n0(C2.T.tot) + ' ctn' + (over ? ' · ' + over + ' PO melebihi tonase kendaraan' : ''), !!over);
+  }
   function bindBody() {
     const el = root(); if (!el || el.dataset.bound) return; el.dataset.bound = '1';
     document.addEventListener('click', () => { const w = Q('#ptDm'); if (w) w.classList.remove('open'); });
-    el.addEventListener('focusin', e => { if (e.target.classList && (e.target.classList.contains('pt-p') || e.target.id === 'ptCp')) e.target.select(); });
+    el.addEventListener('focusin', e => { if (e.target.classList && (e.target.classList.contains('pt-p') || e.target.classList.contains('pt-gd') || e.target.id === 'ptCp')) e.target.select(); });
     el.addEventListener('input', e => { if (e.target.id === 'ptRq') { e.target.size = rqSize(e.target.value); fitRq(e.target); } });
     el.addEventListener('keydown', e => { if (e.target.id === 'ptRq' && e.key === 'Enter') e.target.blur(); });
     el.addEventListener('click', e => {
@@ -791,6 +834,8 @@
           if (!po) return; if (isNaN(v)) { msg('Angka tidak valid', true); t.value = fmtP(palOf(po.id, plu)); return; }
           must(await sbc().from('potakaki_po_item').upsert({ po_id: po.id, plu_dc: plu, pallet: v }, { onConflict: 'po_id,plu_dc' }));
           P.pal.set(pk(po.id, plu), v); t.value = fmtP(v); recalc();
+        } else if (c.contains('pt-gd')) {                // grand total DSI akhir (bisa diedit)
+          await setTotalDsi(t);
         } else if (c.contains('pt-kd') && po) {          // kendaraan
           must(await sbc().from('potakaki_po').update({ kendaraan: t.value }).eq('id', po.id)); po.kendaraan = t.value; recalc();
         } else if (c.contains('pt-dt') && po) {          // tanggal kirim
@@ -828,5 +873,5 @@
       P.all = mapRows(C.rows); P.rows = P.all.filter(r => !P.hid.has(r.plu)); } catch (e) { /* pakai data sebelumnya */ } paint(); }
   }
   window.PBPOTAKAKI = { open, invalidate: () => { P.at = 0; },   // dipanggil dari Stock DCF > Pengaturan Item
-    downloadJpg, downloadXlsx, reload: () => load(true), _t: { tgtOf, recommend, pickVehicles, needCtn, unitsCap, toCtn, numIn } };
+    downloadJpg, downloadXlsx, reload: () => load(true), _t: { scaleUnits, tgtOf, recommend, pickVehicles, needCtn, unitsCap, toCtn, numIn } };
 })();
