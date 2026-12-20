@@ -291,6 +291,102 @@
     ensureItemModal(); IT.sel = formItems().map(i => i.ds); paintItems(); Q('#ovTI').classList.add('show');
   }
 
+  /* ---------- Setting > PB Titipan (dipasang oleh pb-setting.js) ---------- */
+  const CFG = { tonase: true, master: true };
+  async function loadCfg() {
+    try { const r = await sbc().from('settings').select('value').eq('key', 'titipan_cfg').maybeSingle(); const v = r && r.data && r.data.value; if (v && typeof v === 'object') { CFG.tonase = v.tonase !== false; CFG.master = v.master !== false; } } catch (e) { /* pakai bawaan: aktif */ }
+    return CFG;
+  }
+  async function putCfg() {
+    const r = await sbc().from('settings').upsert({ key: 'titipan_cfg', value: { tonase: CFG.tonase, master: CFG.master } });
+    if (r.error) throw new Error(/row-level security/i.test(r.error.message) ? 'Hanya administrator yang boleh mengubah pengaturan ini.' : r.error.message);
+    try { if (typeof SIMC !== 'undefined') Object.keys(SIMC).forEach(k => delete SIMC[k]); if (typeof ZNC !== 'undefined') Object.keys(ZNC).forEach(k => delete ZNC[k]); } catch (e) { /* abaikan */ }
+  }
+  const zonaTxt = z => (z && z.length ? z.join(', ') : 'bebas (sesuai jadwal)');
+  async function renderSetting(el, h) {
+    const head = h && h.head ? h.head('parcel', 'PB Titipan', 'Kode, item di form, perhitungan, dan riwayat') : '';
+    el.innerHTML = head + '<div class="card empty"><span class="spin"></span><div>Memuat…</div></div>';
+    T.mon = targetMon();
+    let err = '';
+    try {
+      const k = await sbc().from('pb_titipan_kode').select('*').order('urut'); if (k.error) throw k.error; T.kodes = k.data || [];
+      await loadCfg(); await loadItems().catch(() => {});
+    } catch (e) { err = (e && e.message) || String(e); }
+    if (!Q('#stPane') || !el.isConnected) return;
+    if (err) { el.innerHTML = head + '<div class="snote">Belum bisa membaca pengaturan PB Titipan: ' + E(err) + '<br>Pastikan <code>migrasi-pb-titipan.sql</code> sudah dijalankan.</div>'; return; }
+    const nItem = formItems().length;
+    el.innerHTML = head
+      + '<div class="sgrid">'
+      + '<div class="sc"><h4>Perhitungan</h4><p>Atur ke mana PB Titipan ikut dihitung. Stok tidak pernah berkurang oleh titipan.</p>'
+      + '<div class="row"><label>Tonase zona<small>Simulasi Outbound, PB per Zona, Download Master</small></label><button class="sw2" id="tsT" role="switch" aria-label="Hitung ke tonase"></button></div>'
+      + '<div class="row"><label>Download Master<small>Baris titipan di sheet FIX PB paling bawah</small></label><button class="sw2" id="tsM" role="switch" aria-label="Ikut Download Master"></button></div></div>'
+      + '<div class="sc"><h4>Item di form</h4><p>Daftar item yang tampil di form PB Titipan, diambil dari sheet ITEM (sama dengan PB Manual).</p>'
+      + '<div class="row"><label>Item tampil<small>' + (T.sel ? 'Daftar diatur manual' : 'Belum diatur: semua item master tampil') + '</small></label><b>' + nItem + ' item</b></div>'
+      + '<div class="row" style="justify-content:flex-start;gap:8px"><button class="b s" id="tsKI">' + ic('gear') + 'Kelola Item</button>' + (T.sel ? '<button class="b s" id="tsAll">Tampilkan semua item</button>' : '') + '</div></div></div>'
+      + '<div class="sc" style="margin-top:14px"><h4>Daftar Kode</h4><p>Hanya kode di daftar ini yang bisa dipilih di form PB Titipan. Cabang kosong = bisa dipilih saat input. Zona kosong = bebas (sesuai jadwal), satu zona = terkunci, beberapa zona (pisah koma) = pilihan terbatas.</p>'
+      + '<div id="tsK"></div>'
+      + '<div style="display:grid;grid-template-columns:110px 1.6fr 1fr 1fr;gap:6px;margin-top:10px"><input class="in" id="tkK" placeholder="KODE" maxlength="20" style="text-transform:uppercase"><input class="in" id="tkT" placeholder="TOKO"><select class="in" id="tkC"></select><input class="in" id="tkZ" placeholder="Zona, mis. K, Y"></div>'
+      + '<div class="bar" style="justify-content:flex-end"><button class="b s" id="tkX" style="display:none">Batal ubah</button><button class="b p" id="tkS">' + ic('plus') + 'Tambah kode</button></div></div>'
+      + '<div class="sc" style="margin-top:14px"><h4>Riwayat & pembersihan</h4><p>PB Titipan per minggu kirim. Data lama tidak tampil di halaman PB Titipan, tapi tetap tersimpan sampai dihapus di sini.</p><div id="tsR"><span class="note">Memuat…</span></div></div>';
+    // saklar
+    const sw = (id, key, lbl) => { const b = Q(id, el); const on = () => { b.classList.toggle('on', CFG[key]); b.setAttribute('aria-checked', CFG[key]); }; on(); b.onclick = async () => { CFG[key] = !CFG[key]; on(); try { await putCfg(); msg(lbl + (CFG[key] ? ' diaktifkan' : ' dimatikan')); } catch (e) { CFG[key] = !CFG[key]; on(); msg(e.message, true); } }; };
+    sw('#tsT', 'tonase', 'Hitung ke tonase'); sw('#tsM', 'master', 'Download Master');
+    // item
+    Q('#tsKI', el).onclick = openItems;
+    const all = Q('#tsAll', el); if (all) all.onclick = async () => { const r = await sbc().from('settings').delete().eq('key', 'titipan_items'); if (r.error) return msg(r.error.message, true); T.sel = null; msg('Semua item master tampil di form'); renderSetting(el, h); };
+    // kode
+    let editK = null;
+    const cs = Q('#tkC', el); cs.innerHTML = '<option value="">— cabang bisa dipilih —</option>' + cabList().map(c => '<option>' + E(c) + '</option>').join('');
+    const drawK = () => {
+      Q('#tsK', el).innerHTML = T.kodes.length ? '<div class="tw"><table class="mt" style="min-width:560px"><thead><tr><th>KODE</th><th>TOKO</th><th>CABANG</th><th>ZONA</th><th class="ac">AKSI</th></tr></thead><tbody>'
+        + T.kodes.map(x => '<tr><td><b>' + E(x.kode) + '</b></td><td>' + E(x.toko) + '</td><td>' + E(x.cabang || 'bisa dipilih') + '</td><td>' + E(zonaTxt(x.zona)) + '</td><td class="ac"><button class="ib e" data-ke="' + E(x.kode) + '" title="Ubah">' + icb('pencil') + '</button><button class="ib d" data-kd="' + E(x.kode) + '" title="Hapus">' + icb('trash') + '</button></td></tr>').join('') + '</tbody></table></div>'
+        : '<div class="snote">Belum ada kode. Tambahkan di bawah.</div>';
+    };
+    const resetK = () => { editK = null; ['#tkK', '#tkT', '#tkZ'].forEach(i => { Q(i, el).value = ''; }); cs.value = ''; Q('#tkK', el).disabled = false; Q('#tkX', el).style.display = 'none'; Q('#tkS', el).innerHTML = ic('plus') + 'Tambah kode'; };
+    drawK();
+    Q('#tsK', el).onclick = e => {
+      const ed = e.target.closest('[data-ke]'), dl = e.target.closest('[data-kd]');
+      if (ed) { const x = T.kodes.find(k => k.kode === ed.dataset.ke); if (!x) return; editK = x.kode; Q('#tkK', el).value = x.kode; Q('#tkK', el).disabled = true; Q('#tkT', el).value = x.toko; cs.value = x.cabang ? cabNorm(x.cabang) : ''; Q('#tkZ', el).value = (x.zona || []).join(', '); Q('#tkX', el).style.display = ''; Q('#tkS', el).innerHTML = ic('check') + 'Simpan perubahan'; Q('#tkT', el).focus(); }
+      if (dl) pbConfirm('Hapus kode ' + dl.dataset.kd + ' dari daftar?\nPB Titipan lama dengan kode ini tidak ikut terhapus.', async () => {
+        const r = await sbc().from('pb_titipan_kode').delete().eq('kode', dl.dataset.kd); if (r.error) return msg(r.error.message, true);
+        T.kodes = T.kodes.filter(k => k.kode !== dl.dataset.kd); drawK(); msg('Kode dihapus');
+      }, 'Hapus');
+    };
+    Q('#tkX', el).onclick = resetK;
+    Q('#tkS', el).onclick = async () => {
+      const kode = Q('#tkK', el).value.trim().toUpperCase(), toko = Q('#tkT', el).value.trim(), cab = cs.value;
+      const zona = [...new Set(Q('#tkZ', el).value.toUpperCase().split(/[,;\/]+/).map(z => z.trim()).filter(Boolean))];
+      if (!kode) return msg('KODE wajib diisi', true);
+      if (!toko) return msg('TOKO wajib diisi', true);
+      if (!editK && T.kodes.some(k => k.kode.toUpperCase() === kode)) return msg('Kode ' + kode + ' sudah ada, ubah lewat tombol pensil', true);
+      const old = T.kodes.find(k => k.kode === (editK || kode)), urut = old ? old.urut : (T.kodes.reduce((a, k) => Math.max(a, k.urut || 0), 0) + 1);
+      const row = { kode: editK || kode, toko: toko, cabang: cab || null, zona: zona.length ? zona : null, urut: urut };
+      const r = await sbc().from('pb_titipan_kode').upsert(row, { onConflict: 'kode' }); if (r.error) return msg(r.error.message, true);
+      T.kodes = T.kodes.filter(k => k.kode !== row.kode).concat([row]).sort((a, b) => (a.urut || 0) - (b.urut || 0));
+      drawK(); resetK(); msg('Kode disimpan');
+    };
+    // riwayat
+    const drawR = async () => {
+      const box = Q('#tsR', el); if (!box) return;
+      const q = await sbc().from('pb_titipan').select('minggu,pb_titipan_item(qty)').order('minggu', { ascending: false });
+      if (q.error) { box.innerHTML = '<div class="snote">' + E(q.error.message) + '</div>'; return; }
+      const g = {}; (q.data || []).forEach(t => { const o = g[t.minggu] || (g[t.minggu] = { n: 0, c: 0 }); o.n++; o.c += (t.pb_titipan_item || []).reduce((a, i) => a + Number(i.qty || 0), 0); });
+      const ws = Object.keys(g).sort().reverse(), old = addD(T.mon, -56);
+      box.innerHTML = ws.length ? '<div class="tw"><table class="mt" style="min-width:480px"><thead><tr><th>MINGGU KIRIM</th><th>JUMLAH TITIPAN</th><th>TOTAL CTN</th><th class="ac">AKSI</th></tr></thead><tbody>'
+        + ws.map(m => '<tr><td>' + E(fdm(m) + ' – ' + fdm(addD(m, 5)) + ' ' + pd(m).getUTCFullYear()) + (m === T.mon ? ' <span class="sbadge">minggu ini</span>' : '') + '</td><td class="r">' + g[m].n + '</td><td class="r">' + n0(g[m].c) + '</td><td class="ac"><button class="ib d" data-rw="' + E(m) + '" title="Hapus minggu ini">' + icb('trash') + '</button></td></tr>').join('')
+        + '</tbody></table></div>' + (ws.some(m => m < old) ? '<div class="bar" style="justify-content:flex-end"><button class="b s" id="tsOld">' + ic('trash') + 'Hapus yang lebih dari 8 minggu</button></div>' : '')
+        : '<div class="snote">Belum ada data PB Titipan.</div>';
+      box.onclick = e => {
+        const b = e.target.closest('[data-rw]'), o = e.target.closest('#tsOld');
+        const run = (fn, txt) => pbConfirm(txt, async () => { const r = await fn(); if (r.error) return msg(r.error.message, true); msg('Data dihapus'); afterChange(); drawR(); }, 'Hapus');
+        if (b) run(() => sbc().from('pb_titipan').delete().eq('minggu', b.dataset.rw), 'Hapus semua PB Titipan minggu ' + fdm(b.dataset.rw) + '?\nTidak bisa dikembalikan.');
+        if (o) run(() => sbc().from('pb_titipan').delete().lt('minggu', old), 'Hapus semua PB Titipan yang lebih lama dari 8 minggu?\nTidak bisa dikembalikan.');
+      };
+    };
+    drawR();
+  }
+  window.PBTITIPAN = { renderSetting, openItems, formItems, loadItems, cfg: CFG };
+
   /* ---------- menu ---------- */
   function mount() {
     const nbM = Q('#nbM'); if (!nbM || Q('#nbTT')) return;

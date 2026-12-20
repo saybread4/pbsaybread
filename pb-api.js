@@ -517,6 +517,8 @@
   async function titipanRows(ob) {
     try {
       if (!ob || !Array.isArray(ob.dates) || !ob.dates.length) return [];
+      const cf = await sb.from('settings').select('value').eq('key', 'titipan_cfg').maybeSingle();
+      if (cf && cf.data && cf.data.value && cf.data.value.master === false) return [];   // Setting > PB Titipan: tidak ikut Download Master
       const mon = monIso(ob.dates[0]);
       const q = await sb.from('pb_titipan').select('kode,penerima,cabang,zona,ket,pb_titipan_item(plu,deskripsi,qty)').eq('minggu', mon).order('dibuat_at', { ascending: true });
       if (q.error) return [];

@@ -73,6 +73,7 @@ as $$
     from public.pb_titipan t
     join public.pb_titipan_item i on i.titipan_id = t.id
    where t.minggu = p_minggu
+     and coalesce((select (value ->> 'tonase') <> 'false' from public.settings where key = 'titipan_cfg'), true)   -- Setting > PB Titipan > Tonase zona
    group by t.cabang, t.zona;
 $$;
 

@@ -1,5 +1,5 @@
 /* PB SAY BREAD — halaman Setting.
-   Satu tempat untuk: Item, PO TAKAKI, Toko/Zona/Jadwal, Akses, Tampilan & Data, dan pengguna yang sedang online.
+   Satu tempat untuk: Item, PO TAKAKI, PB Titipan, Toko/Zona/Jadwal, Akses, Tampilan & Data, dan pengguna yang sedang online.
    - Item memakai ulang halaman "Pengaturan Item" milik pb-stokdcf.js (dipindah ke sini, logikanya tidak berubah).
    - Pengguna online butuh migrasi-online.sql (tabel user_presence + fungsi presence_ping / presence_list). */
 (function () {
@@ -17,6 +17,7 @@
   const PANES = [
     { id: 'item', t: 'Item', s: 'PLU, CORE, DISC, aktif', ic: 'package', admin: true },
     { id: 'po', t: 'PO TAKAKI', s: 'Target DSI, kendaraan', ic: 'truck', admin: true },
+    { id: 'titipan', t: 'PB Titipan', s: 'Kode, item, perhitungan', ic: 'parcel', admin: true },
     { id: 'jadwal', t: 'Jadwal & Zona', s: 'Geser, hapus, libur, area', ic: 'cal', admin: true },
     { id: 'akses', t: 'Akses & Pengguna', s: 'Buka/tutup, sesi', ic: 'lock', admin: true },
     { id: 'user', t: 'Pengelola User', s: 'Setujui, area, reset password', ic: 'user', admin: true, badge: 'stBadgeU' },
@@ -53,7 +54,7 @@
     clearInterval(ST.tmr); ST.tmr = 0;
     const el = Q('#stPane'); if (!el) return;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
-    ({ item: paneItem, po: panePo, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, online: paneOnline }[ST.pane] || paneTampil)(el);
+    ({ item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, online: paneOnline }[ST.pane] || paneTampil)(el);
   }
 
   /* ---------------- Item (memakai pb-stokdcf.js) ---------------- */
@@ -118,6 +119,12 @@
     Q('#sTg').onchange = e => { const v = Math.round(Number(e.target.value)); if (!(v > 0)) { e.target.value = c.target; return; } c.target = v; save('target_dsi', v, 'Target DSI'); };
     Q('#sCp').onchange = e => { const v = Math.round(Number(e.target.value)); if (!(v > 0)) { e.target.value = c.cp; return; } c.cp = v; save('ctn_pallet', v, 'CTN per pallet'); };
     QA('[data-k]', el).forEach(i => i.onchange = e => { const v = Math.round(Number(e.target.value)); if (!(v > 0)) { e.target.value = c.kend[i.dataset.k]; return; } c.kend[i.dataset.k] = v; save('kendaraan', c.kend, 'Tonase ' + i.dataset.k); });
+  }
+
+  /* ---------------- PB Titipan (pb-titipan.js) ---------------- */
+  function paneTitipan(el) {
+    if (!window.PBTITIPAN) { el.innerHTML = head('parcel', 'PB Titipan', 'Modul belum termuat') + '<div class="snote">Modul <code>pb-titipan.js</code> belum termuat. Muat ulang halaman.</div>'; return; }
+    window.PBTITIPAN.renderSetting(el, { head: head });
   }
 
   /* ---------------- Jadwal & Zona (pb-jadwal.js) ---------------- */
