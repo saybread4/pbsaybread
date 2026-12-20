@@ -148,7 +148,7 @@
       ws.getCell(r, 8).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
       if (r > 1) {
         ws.getCell(r, 6).numFmt = 'dd/mm/yyyy'; ws.getCell(r, 8).numFmt = NUMFMT;
-        ws.getCell(r, 6).alignment = { vertical: 'middle', horizontal: 'center' }; ws.getCell(r, 7).alignment = { vertical: 'middle', horizontal: 'center' };
+        ws.getCell(r, 5).alignment = { vertical: 'middle', horizontal: 'center' }; ws.getCell(r, 6).alignment = { vertical: 'middle', horizontal: 'center' }; ws.getCell(r, 7).alignment = { vertical: 'middle', horizontal: 'center' };
       }
     }
     for (let c = 1; c <= 9; c++) ws.getCell(1, c).border = { bottom: { style: 'thin' } };
