@@ -776,6 +776,18 @@
       try { const u = await me(); who = u.name + ' \u00b7 ' + (u.admin ? 'SEMUA CAB' : u.cabs.join(', ')); } catch (e) { /* pakai teks bawaan */ }
       try { if (d.stock && d.stock.items && window.stkUseEst) await window.stkUseEst(d.stock, false); } catch (e) { /* tetap pakai stok bawaan */ }   // stok = Est. STOCK Stock DCF
       try { if (d.outbound && d.outbound.items && window.simUseEst) await window.simUseEst(d.outbound, 'next', false); } catch (e) { /* tetap pakai stok bawaan */ }   // STOCK AKHIR simulasi = Est. STOCK
+      // PLU & nama item mengacu ke Setting > Item (tabel stokdcf_item); dicocokkan lewat PLU, atau lewat nama yang spasinya sudah dirapikan
+      try {
+        const q = await sb.from('stokdcf_item').select('plu_dc,deskripsi');
+        if (q.error) throw new Error(q.error.message);
+        const nk = x => String(x == null ? '' : x).toUpperCase().replace(/\s+/g, ' ').trim(), byP = {}, byN = {};
+        (q.data || []).forEach(i => { const m = { plu: String(i.plu_dc || '').trim(), ds: nk(i.deskripsi) }; if (m.plu) byP[m.plu] = m; if (m.ds) byN[m.ds] = m; });
+        const fix = list => (list || []).forEach(it => {
+          const m = byP[String(it.plu || '').trim()] || byN[nk(it.ds)];
+          if (m) { if (m.plu) it.plu = m.plu; if (m.ds) it.ds = m.ds; }
+        });
+        fix((d.pivot || {}).items); fix((d.outbound || {}).items); fix((d.stock || {}).items); fix(d.rows);
+      } catch (e) { /* tetap pakai PLU & nama bawaan export */ }
       const m = await buildMasterBook(d, jw, who, today);
       return { name: 'Master PB ' + d.title + '.xlsx', b64: await toB64(m.wb), bad: m.bad };
     },
