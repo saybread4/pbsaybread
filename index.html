@@ -1557,7 +1557,7 @@ function renderInfo(){
   const rows=INFO_CAB&&ci>-1?all.filter(r=>r[ci]===INFO_CAB):all;
   const chips=cabs.length>1?`<div class="ichips"><button type="button" class="ichip${INFO_CAB?'':' on'}" data-c="">Semua <i>${all.length}</i></button>${cabs.map(c=>`<button type="button" class="ichip${INFO_CAB===c?' on':''}" data-c="${esc(c)}">${esc(c)} <i>${all.filter(r=>r[ci]===c).length}</i></button>`).join('')}</div>`:'';
   const num=s.cols.map(c=>c==='ITEM'||c==='SALES'),sh=i=>INFO_ADM()||s.cols[i]!=='CAB';   /* kolom CAB hanya untuk administrator */
-  const body=s.id==='baru'&&rows.length?baruBody(rows):rows.length?`<div class="tw" style="max-height:62vh"><table style="min-width:0;width:100%"><thead><tr>${s.cols.map((c,i)=>sh(i)?`<th${num[i]?' class="r"':''}>${esc(c)}</th>`:'').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map((v,i)=>sh(i)?`<td${num[i]?' class="r"':''}>${esc(v)}</td>`:'').join('')+'</tr>').join('')}</tbody></table></div>`:`<div class="note" style="padding:14px 4px">${q||INFO_CAB?'Tidak ada yang cocok.':ic('check')+'Tidak ada temuan.'}</div>`;
+  const body=s.id==='baru'&&rows.length?baruBody(rows):rows.length?`<div class="tw iwt"><table style="min-width:0;width:100%"><thead><tr>${s.cols.map((c,i)=>sh(i)?`<th${num[i]?' class="r"':''}>${esc(c)}</th>`:'').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map((v,i)=>sh(i)?`<td${num[i]?' class="r"':''}>${esc(v)}</td>`:'').join('')+'</tr>').join('')}</tbody></table></div>`:`<div class="note" style="padding:14px 4px">${q||INFO_CAB?'Tidak ada yang cocok.':ic('check')+'Tidak ada temuan.'}</div>`;
   $('#i_out').innerHTML=`<div class="ik">${cards}</div><div class="card ipn" style="--c:${k.c}"><div class="iph"><div><b>${esc(s.title)}</b> <span class="cnt">${rows.length}${rows.length!==s.rows.length?' / '+s.rows.length:''} data</span><div class="note" style="padding:2px 0 0">${esc(s.desc)}</div></div>${chips}</div>${body}</div>`;
   $('#i_cnt').textContent='Diperiksa: '+INFO.updated;
 }
@@ -1581,7 +1581,7 @@ function baruBody(rows){
     return `<tr>${INFO_ADM()?`<td>${esc(r[0])}</td>`:''}<td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td class="r">${esc(r[4])}</td><td>${sel}</td><td><button class="b p bssave" data-k="${esc(r[1])}" style="padding:4px 8px;white-space:nowrap;display:inline-flex;flex-direction:row;align-items:center;gap:3px;font-size:12px">${ic('check')}Simpan</button></td></tr>`}).join('');
   return `<div class="note" style="background:#fffbe6;border:1px solid #f0d000;border-radius:8px;padding:7px 10px;margin:8px 0;font-size:12px;line-height:1.5">Toko ini <b>sudah tampil di Input PB</b> dan bisa di-PB-kan, tetapi BAS-nya masih kosong. Pilih BAS (hanya BAS di cabang toko tersebut) lalu klik <b>Simpan</b>; toko otomatis masuk data BAS dan namanya muncul di Input PB, PB Manual, dan rekap.</div>`+
     `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><button class="b p" id="bsAll" ${filled?'':'disabled'}>${ic('check')}Simpan semua yang terisi (${filled})</button></div>`+
-    `<div class="tw" style="max-height:62vh;overflow-x:hidden"><table class="bstb" style="min-width:0;width:100%;table-layout:fixed">${INFO_ADM()?'<colgroup><col style="width:9%"><col style="width:11%"><col style="width:27%"><col style="width:9%"><col style="width:8%"><col style="width:20%"><col style="width:16%"></colgroup>':'<colgroup><col style="width:12%"><col style="width:32%"><col style="width:10%"><col style="width:9%"><col style="width:21%"><col style="width:16%"></colgroup>'}<thead><tr>${INFO_ADM()?'<th>CAB</th>':''}<th>KODE</th><th>TOKO</th><th>ZONA</th><th class="r">ITEM</th><th>BAS</th><th></th></tr></thead><tbody>${tr}</tbody></table></div>`;
+    `<div class="tw iwt"><table class="bstb" style="min-width:0;width:100%;table-layout:fixed">${INFO_ADM()?'<colgroup><col style="width:9%"><col style="width:11%"><col style="width:27%"><col style="width:9%"><col style="width:8%"><col style="width:20%"><col style="width:16%"></colgroup>':'<colgroup><col style="width:12%"><col style="width:32%"><col style="width:10%"><col style="width:9%"><col style="width:21%"><col style="width:16%"></colgroup>'}<thead><tr>${INFO_ADM()?'<th>CAB</th>':''}<th>KODE</th><th>TOKO</th><th>ZONA</th><th class="r">ITEM</th><th>BAS</th><th></th></tr></thead><tbody>${tr}</tbody></table></div>`;
 }
 function saveBas(ks){
   const items=ks.map(k=>({kode:k,bas:(BASIN[k]||'').trim()})).filter(x=>x.bas);
@@ -3242,8 +3242,63 @@ $('#sim_rl').onclick=()=>loadSim(true);
 $('#sim_dl').onclick=e=>{e.stopPropagation();const m=$('#sim_menu');m.style.display=m.style.display==='none'?'block':'none'};
 document.addEventListener('click',()=>{const m=$('#sim_menu');if(m)m.style.display='none'});
 $('#sim_seg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.w===SIMW)return;SIMW=b.dataset.w;SIM=SIMC[SIMW]||null;loadSim(false)};
+/* ===== Simulasi Outbound: desain modern (web & JPG). Semua gaya inline supaya ikut tergambar di JPG ===== */
+function simBuildM(R,o){
+  const FS=12.5,FF="font-family:Inter,'Segoe UI',Calibri,Arial,sans-serif;",N=v=>f0(v),NS=v=>stkF(v);
+  const INK='#0f172a',MU='#64748b',HL='#e9ecf5',NAVY='#312e81',IND='#4338ca';
+  const td=(t,bg,ex,al)=>`<td style="${FF}font-size:${FS}px;padding:6px 10px;border-bottom:1px solid ${HL};white-space:nowrap;text-align:${al||'right'};color:${INK};${bg?'background-color:'+bg+';':''}${ex||''}">${t}</td>`;
+  const th=(t,bg,fg,at,ex)=>`<th${at||''} style="${FF}font-size:${FS-1.5}px;font-weight:700;letter-spacing:.04em;text-align:center;vertical-align:middle;padding:9px 10px;white-space:nowrap;background-color:${bg};color:${fg};border-left:1px solid rgba(255,255,255,.16);${ex||''}">${t}</th>`;
+  const wrap=h=>`<div style="border:1px solid #dfe3f1;border-radius:14px;overflow:${o.web?'auto':'hidden'};background:#fff;box-shadow:0 1px 2px rgba(16,24,64,.04)">${h}</div>`;
+  const sp=R.stockDate.split('-'),sdl=sp[2]+'.'+sp[1]+'.'+sp[0].slice(2);
+  const stT=R.items.reduce((a,i)=>a+i.stock,0),pbT=R.dates.map((d,k)=>R.items.reduce((a,i)=>a+i.pb[k],0)),stk=R.dates.map(()=>0);
+  const AMB='#fffbeb',VIO='#f5f3ff',ZEB='#fafbff',NEGBG='#fef2f2';
+  const body=R.items.map((it,ri)=>{
+    let st=it.stock;const zb=ri%2?ZEB:'#ffffff';
+    const cells=R.dates.map((d,k)=>{st-=it.pb[k];stk[k]+=st;const ng=st<0;return td(it.pb[k]?N(it.pb[k]):'<span style="color:#cbd5e1">-</span>',zb,'border-left:1px solid '+HL+';')+td(NS(st),ng?NEGBG:AMB,ng?'color:#dc2626;font-weight:600;':'')}).join('');
+    return `<tr>${td(esc(it.plu),zb,'color:#94a3b8;font-size:'+(FS-1)+'px;','center')}${td(esc(it.ds),zb,'font-weight:600;','left')}${td(N(it.stock),AMB,'border-left:1px solid '+HL+';')}${cells}${td(N(it.tot),VIO,'font-weight:800;color:#5b21b6;border-left:1px solid '+HL+';')}</tr>`;
+  }).join('');
+  const FT='font-weight:800;border-top:2px solid #c7d2fe;border-bottom:0;';
+  const t1h=`<thead><tr>${th('PLU',NAVY,'#fff',' rowspan="2"','border-left:0;')}${th('DESKRIPSI',NAVY,'#fff',' rowspan="2"')}${th('STOCK AKHIR<br/>'+sdl,'#fcd34d','#78350f',' rowspan="2"')}${R.dates.map(d=>th(dDot(d),NAVY,'#fff',' colspan="2"')).join('')}${th('TOTAL PB','#6d28d9','#fff',' rowspan="2"')}</tr><tr>${R.dates.map(()=>th('PB',IND,'#fff')+th('STOK','#fde68a','#78350f')).join('')}</tr></thead>`;
+  const t1f=`<tfoot><tr>${td('TOTAL','#eef2ff',FT+'text-align:center;letter-spacing:.06em;','center').replace('<td ','<td colspan="2" ')}${td(N(stT),'#eef2ff',FT)}${R.dates.map((d,k)=>td(N(pbT[k]),'#eef2ff',FT)+td(NS(stk[k]),'#eef2ff',FT+(stk[k]<0?'color:#dc2626;':''))).join('')}${td(N(pbT.reduce((a,b)=>a+b,0)),'#ede9fe',FT+'color:#5b21b6;')}</tr></tfoot>`;
+  const t1=wrap(`<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;min-width:${o.web?960:0}px">${t1h}<tbody>${body}</tbody>${t1f}</table>`);
+
+  /* PB PER ZONA */
+  const ZL=R.zones.filter(z=>!z.del),liveD={};ZL.forEach(z=>{liveD[z.jd]=1});
+  R.zones.forEach(z=>{if(z.del&&!liveD[z.jd]){liveD[z.jd]=1;ZL.push({libur:1,jd:z.jd})}});
+  ZL.sort((x,y)=>x.jd<y.jd?-1:x.jd>y.jd?1:(x.libur?1:0)-(y.libur?1:0));
+  const cn=[...new Set(ZL.filter(z=>!z.libur).map(z=>z.nama))].sort(),cc=n=>PALD[cn.indexOf(n)%PALD.length];
+  const PILL={DEKAT:['#dcfce7','#166534'],MENENGAH:['#fef3c7','#92400e'],JAUH:['#ffe4e6','#9f1239']};
+  const pill=j=>{const k=PILL[String(j||'').toUpperCase()]||['#e2e8f0','#475569'];return j?`<span style="display:inline-block;padding:2px 11px;border-radius:99px;font-size:${FS-1.5}px;font-weight:700;letter-spacing:.03em;background-color:${k[0]};color:${k[1]}">${esc(j)}</span>`:''};
+  let prev='',zr='',gn=0,gp=0,gnp=0,anyMv=false,anyHi=false;
+  ZL.forEach((z,ri)=>{
+    const first=z.jd!==prev;prev=z.jd;
+    const ln=first&&ri>0?'border-top:2px solid #c7d2fe;':'';
+    if(z.libur){
+      zr+=`<tr>${td('','#fff1f2',ln,'left')}${td(esc(dLong(z.jd)),'#fff1f2',ln+'font-weight:700;color:#be123c;','left')}${td('LIBUR','#fff1f2',ln+'font-weight:800;color:#be123c;letter-spacing:.2em;','center').replace('<td ','<td colspan="7" ')}</tr>`;
+      return;
+    }
+    const mvd=!!z.mv;if(mvd)anyMv=true;
+    gn+=z.n;gp+=z.pb;gnp+=z.np;
+    const zb=mvd?'#fff7ed':(ri%2?ZEB:'#ffffff'),hi=(!mvd&&z.pb>300);if(hi)anyHi=true;
+    const dt=first?'font-weight:700;':'color:#94a3b8;font-weight:500;';   /* tanggal diulang tapi diredam agar mudah dipindai */
+    const dot=`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:${cc(z.nama)};margin-right:7px"></span>`;
+    zr+=`<tr>${td(dot+esc(z.nama),zb,ln+'font-weight:600;'+(mvd?'border-left:4px solid #fb923c;':''),'left')}${td(esc(dLong(z.jd)),zb,ln+dt,'left')}${td('<b>'+esc(z.zn)+'</b>',zb,ln,'center')}${td(N(z.n),zb,ln)}${td(hi?`<span style="display:inline-block;padding:1px 9px;border-radius:8px;background-color:#fee2e2;color:#b91c1c;font-weight:800">${N(z.pb)}</span>`:N(z.pb),zb,ln+'font-weight:800;')}${td(N(z.np),zb,ln)}${td(N(Math.round(z.avg)),zb,ln)}${td(pill(z.jarak),zb,ln,'center')}${td(esc(z.area||''),zb,ln+'color:#334155;','left')}</tr>`;
+  });
+  const hh=['CABANG','TANGGAL KIRIM','ZONA','JML TOKO<br/>PER ZONA','PB<br/>(IN CTN)','JML TOKO<br/>YANG PB','AVG<br/>PB/TOKO','JARAK<br/>GROUP','AREA KIRIM'];
+  const t2h=`<thead><tr>${hh.map((h,i)=>th(h,NAVY,'#fff','',i?'':'border-left:0;')).join('')}</tr></thead>`;
+  const t2f=`<tfoot><tr>${td('TOTAL','#eef2ff',FT+'letter-spacing:.06em;','center').replace('<td ','<td colspan="3" ')}${td(N(gn),'#eef2ff',FT)}${td(N(gp),'#eef2ff',FT)}${td(N(gnp),'#eef2ff',FT)}${td(gnp?N(Math.round(gp/gnp)):'0','#eef2ff',FT)}${td('','#eef2ff',FT).replace('<td ','<td colspan="2" ')}</tr></tfoot>`;
+  const t2=wrap(`<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;min-width:${o.web?960:0}px">${t2h}<tbody>${zr}</tbody>${t2f}</table>`);
+  const lg=(anyMv||anyHi)?`<div style="${FF}font-size:11px;color:${MU};padding:8px 2px 0">${anyMv?'<span style="display:inline-block;width:10px;height:10px;border-radius:3px;background-color:#fff7ed;border-left:3px solid #fb923c;margin-right:5px"></span>Zona dipindah jadwalnya &#160;&#160; ':''}${anyHi?'<span style="display:inline-block;padding:0 6px;border-radius:6px;background-color:#fee2e2;color:#b91c1c;font-weight:800;margin-right:5px">300+</span>PB di atas 300 ctn':''}</div>`:'';
+  const ttl=t=>`<div style="${FF}font-weight:800;font-size:13px;letter-spacing:.05em;color:${NAVY};padding:20px 0 9px"><span style="display:inline-block;width:4px;height:14px;border-radius:2px;background-color:#6366f1;margin-right:8px;vertical-align:-2px"></span>${t}</div>`;
+  /* ringkasan */
+  const last=R.dates.length-1,neg=R.items.filter(i=>i.stock-i.pb.reduce((a,b)=>a+b,0)<0).length,pbAll=pbT.reduce((a,b)=>a+b,0);
+  const kc=(lb,v,sub,col)=>`<div style="flex:1 1 0;min-width:0;border:1px solid #dfe3f1;border-radius:14px;padding:11px 15px;background-color:#fff;border-left:4px solid ${col}"><div style="${FF}font-size:10.5px;font-weight:700;letter-spacing:.06em;color:${MU};text-transform:uppercase">${lb}</div><div style="${FF}font-size:23px;font-weight:800;color:${INK};line-height:1.25">${v}</div><div style="${FF}font-size:11px;color:${MU}">${sub}</div></div>`;
+  const k=`<div style="display:flex;gap:12px;margin:0 0 14px">${kc('Total PB',N(pbAll)+' <span style="font-size:12px;font-weight:600;color:'+MU+'">ctn</span>',R.dates.length+' hari kirim','#6366f1')}${kc('Stock akhir '+sdl,N(stT),'sebelum PB','#f59e0b')}${kc('Sisa stok '+dDot(R.dates[last]),`<span style="${stk[last]<0?'color:#dc2626':''}">${NS(stk[last])}</span>`,neg?`<span style="color:#dc2626;font-weight:700">${neg} item minus</span>`:'semua item aman','#10b981')}${kc('Toko yang PB',N(gnp),N(ZL.filter(z=>!z.libur).length)+' zona kirim','#8b5cf6')}</div>`;
+  return {k:k,t1:t1,t2:ttl('PB PER ZONA')+t2+lg};
+}
 function simBuild(R,o){
   o=o||{};
+  if(!o.xls)return simBuildM(R,o);   /* web & JPG: desain modern; Excel di bawah ini tetap gaya kotak-kotak */
   const X=!!o.xls,N=v=>X?String(Math.round(v)):f0(v),NS=v=>X?String(Math.round(v)):stkF(v);
   const F1=o.fs1||(o.web?12.5:11.5),F2=o.fs2||(o.web?12.5:(X?10.5:F1)),FF='font-family:Calibri,Arial,sans-serif;';
   const B1='border:1px solid #c7cbe4;',HD=FF+'font-weight:bold;text-align:center;vertical-align:middle;';
@@ -3295,10 +3350,11 @@ function renderSim(){
   $('#sim_btn').style.display=R.dates.length?'':'none';
   if(!R.dates.length){$('#sim_out').innerHTML='<div class="card empty" style="margin-top:10px"><div class="e">'+ic('inbox','o')+'</div><div>Belum ada jadwal / PB untuk '+(SIMW==='cur'?'minggu berjalan':'minggu depan')+'.</div></div>';return}
   const b=simBuild(R,{web:1});
-  $('#sim_out').innerHTML='<div class="twx simw" style="max-height:none;display:block;width:100%;padding:0 10px 10px;text-align:left;overflow:auto">'+b.t1+b.t2+'</div>';
+  $('#sim_out').innerHTML='<div class="sxw" style="padding:2px 0 10px;text-align:left">'+b.k+b.t1+b.t2+'</div>';
 }
 function simPage(R,xls){
   const b=simBuild(R,{xls:xls});
+  if(!xls)return `<div style="width:1240px;box-sizing:border-box;background-color:#ffffff;padding:26px 28px 24px;font-family:Inter,'Segoe UI',Calibri,Arial,sans-serif"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:16px"><div><div style="font-weight:800;font-size:25px;letter-spacing:.02em;color:#1e1b4b">SIMULASI OUTBOUND</div><div style="font-size:13.5px;color:#64748b;padding-top:3px">Periode : ${esc(R.title)}</div></div><div style="text-align:right;font-size:11px;color:#94a3b8;line-height:1.5"><b style="color:#6366f1;font-size:12px;letter-spacing:.08em">PB SAY BREAD</b><br/>diperbarui ${esc(R.updated)}</div></div>${b.k}${b.t1}${b.t2}</div>`;
   return `<div style="display:inline-block;background-color:#ffffff;padding:14px 16px;font-family:Calibri,Arial,sans-serif"><div style="font-family:Calibri,Arial,sans-serif;font-weight:bold;font-size:17px;color:#3730a3;text-align:left">SIMULASI OUTBOUND</div><div style="font-family:Calibri,Arial,sans-serif;font-size:12px;color:#475569;text-align:left;padding-bottom:4px">PERIODE : ${esc(R.title)}</div>${b.t1}${b.t2}</div>`;
 }
 $('#sim_xls').onclick=()=>{

@@ -805,3 +805,8 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 
 /* menu Download Simulasi Outbound tidak boleh tertutup tabel di bawahnya */
 #j_sim>.card:first-child{position:relative;z-index:30;overflow:visible}
+
+/* Info: tabel mengikuti panjang halaman, header menempel di bawah topbar */
+.ipn .tw.iwt{max-height:none!important;overflow:visible!important}
+.ipn .tw.iwt thead th{position:sticky;top:var(--tbh,62px);z-index:5;box-shadow:0 1px 0 var(--ln)}
+@media (max-width:760px){.sxw>div:first-child{flex-wrap:wrap}}
