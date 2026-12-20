@@ -1,7 +1,7 @@
 /* PB SAY BREAD - halaman "PB Titipan" (hanya administrator), di bawah menu PB Manual.
    PB untuk penerima di luar toko reguler (mis. Point Coffee, Indogrosir, ITEM SAMPLE).
-   - Header: kode (opsional, boleh dipilih dari daftar toko), nama penerima (teks bebas / dari daftar), cabang, zona (sesuai jadwal), keterangan.
-   - Item: hanya dari master item (Setting > Item = tabel stokdcf_item), jumlah dalam CTN. Item bisa ditambah sendiri.
+   - Header: kode (wajib, hanya dari daftar toko), TOKO (otomatis dari kode), cabang, zona (sesuai jadwal), keterangan.
+   - Item: semua item master (Setting > Item = tabel stokdcf_item) langsung tampil seperti PB Manual; isi jumlah CTN yang dibutuhkan saja.
    - Dampak: hanya TONASE per zona (Simulasi Outbound, PB per Zona, Download Master). TIDAK mengurangi stok.
    - Download Master: baris titipan ada di sheet FIX PB paling bawah (pb-api.js).
    Tabel & fungsi: migrasi-pb-titipan.sql (pb_titipan, pb_titipan_item, titipan_tonase). */
@@ -70,7 +70,7 @@
     v.innerHTML = '<div class="card">'
       + '<h3 style="margin:0;color:var(--br)">' + ic('package') + 'PB Titipan</h3>'
       + '<div class="note" style="padding:2px 0 0">PB di luar toko reguler. Dihitung ke <b>tonase zona</b> saja, <b>tidak mengurangi stok</b>. Ikut di Download Master (sheet FIX PB, baris paling bawah).</div>'
-      + '<div class="bar"><input class="in" id="ttQ" placeholder="Cari kode / penerima / cabang / zona / item…" style="max-width:340px"><span id="ttCnt" class="cnt"></span><span style="flex:1"></span>'
+      + '<div class="bar"><input class="in" id="ttQ" placeholder="Cari kode / toko / cabang / zona / item…" style="max-width:340px"><span id="ttCnt" class="cnt"></span><span style="flex:1"></span>'
       + '<button class="b p" id="ttAdd">' + ic('plus') + 'Tambah PB Titipan</button></div></div>'
       + '<div id="ttSum"></div><div id="ttOut"></div>';
     Q('#ttQ').oninput = () => paint();
@@ -95,7 +95,7 @@
         + '<td>' + its.map(i => E(i.deskripsi) + ' <b>' + n0(i.qty) + '</b>').join(' · ') + '</td><td class="r"><b>' + n0(sum(t)) + '</b></td><td>' + E(t.ket || '') + '</td>'
         + '<td class="ac"><button class="ib e" data-a="edit" data-id="' + E(t.id) + '" title="Edit">' + icb('pencil') + '</button><button class="ib d" data-a="del" data-id="' + E(t.id) + '" title="Hapus">' + icb('trash') + '</button></td></tr>';
     }).join('');
-    Q('#ttOut').innerHTML = '<div class="tw"><table class="mt" style="min-width:980px"><thead><tr><th>KODE</th><th>PENERIMA</th><th>CABANG</th><th>ZONA</th><th>JADWAL KIRIM</th><th>ITEM (CTN)</th><th>TOTAL</th><th>KETERANGAN</th><th class="ac">AKSI</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    Q('#ttOut').innerHTML = '<div class="tw"><table class="mt" style="min-width:980px"><thead><tr><th>KODE</th><th>TOKO</th><th>CABANG</th><th>ZONA</th><th>JADWAL KIRIM</th><th>ITEM (CTN)</th><th>TOTAL</th><th>KETERANGAN</th><th class="ac">AKSI</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
   function onTable(e) {
     const b = e.target.closest('[data-a]'); if (!b) return;
@@ -114,58 +114,58 @@
   }
 
   /* ---------- form tambah / edit ---------- */
+  const KP = { val: '' };   // kode terpilih (hanya dari daftar toko)
+  const stores = () => (gD() && gD().stores) || {};
   function ensureModal() {
     if (Q('#ovTT')) return;
     const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ovTT';
     ov.innerHTML = '<div class="card frm" style="max-height:92vh;overflow:auto;width:min(94vw,560px)">'
       + '<h3 id="ttH" style="margin:0;color:var(--br)"></h3>'
       + '<div class="g4" style="grid-template-columns:1fr 1fr">'
-      + '<div><label>KODE <span style="font-weight:400">(opsional)</span></label><input class="in" id="ttK" list="ttKodes" autocomplete="off" style="text-transform:uppercase"><datalist id="ttKodes"></datalist></div>'
-      + '<div><label>NAMA PENERIMA</label><input class="in" id="ttN" list="ttNamas" autocomplete="off"><datalist id="ttNamas"></datalist></div>'
+      + '<div><label>KODE</label><div class="zs" id="ttKw"></div></div>'
+      + '<div><label>TOKO <span style="font-weight:400">(otomatis)</span></label><input class="in" id="ttN" readonly tabindex="-1" style="background:#f3f4f8" placeholder="terisi setelah pilih kode"></div>'
       + '<div><label>CABANG</label><select class="in" id="ttC"></select></div>'
       + '<div><label>ZONA</label><select class="in" id="ttZ"></select></div></div>'
       + '<div id="ttHint" class="note" style="padding:3px 0 0;min-height:16px"></div>'
       + '<label>KETERANGAN</label><input class="in" id="ttT" maxlength="200" placeholder="mis. TITIPAN TURUN DI TOKO …">'
-      + '<div class="dr hd" style="margin-top:12px;grid-template-columns:1fr 96px 34px"><span>ITEM (master)</span><span class="r">CTN</span><span></span></div>'
+      + '<div class="dr hd" style="margin-top:12px;grid-template-columns:1fr 96px"><span>DESKRIPSI</span><span class="r">CTN</span></div>'
       + '<div id="ttL"></div>'
-      + '<div style="margin-top:6px"><button class="b s" id="ttAI" type="button">' + ic('plus') + 'Tambah item</button></div>'
       + '<div class="sum" style="grid-template-columns:1fr;margin:8px 0 0"><div><small>Total CTN</small><b id="ttTot">0</b></div></div>'
       + '<div class="bar" style="justify-content:flex-end"><button class="b s" id="ttX">Batal</button><button class="b p" id="ttOk">Simpan</button></div></div>';
     document.body.appendChild(ov);
     ov.addEventListener('mousedown', e => { if (e.target === ov) ov.classList.remove('show'); });
     Q('#ttX').onclick = () => ov.classList.remove('show');
-    Q('#ttAI').onclick = () => addLine();
     Q('#ttL').addEventListener('input', total);
-    Q('#ttL').addEventListener('click', e => { const x = e.target.closest('[data-rm]'); if (!x) return; x.closest('.tt-l').remove(); if (!Q('#ttL .tt-l')) addLine(); total(); });
     Q('#ttOk').onclick = save;
-    Q('#ttK').addEventListener('input', fromKode);
-    Q('#ttN').addEventListener('input', fromNama);
     Q('#ttZ').addEventListener('change', hint); Q('#ttC').addEventListener('change', hint);
+    buildKode();
   }
-  const stores = () => (gD() && gD().stores) || {};
+  /* pemilih KODE: hanya kode yang ada di daftar toko (bisa dicari), toko terisi otomatis */
+  function buildKode() {
+    const w = Q('#ttKw');
+    w.innerHTML = '<button type="button" class="in zsb"><span class="zt"></span><span>' + ic('chev') + '</span></button><div class="zsp"><input class="in zss" placeholder="Cari kode / toko…" autocomplete="off"><div class="zsl"></div></div>';
+    const btn = Q('.zsb', w), inp = Q('.zss', w), lst = Q('.zsl', w), zt = Q('.zt', w);
+    const opts = () => Object.keys(stores()).sort().map(k => ({ k: k, t: String(stores()[k][0] || '') }));
+    const paint = () => {
+      const q = inp.value.trim().toUpperCase(), o = opts().filter(x => !q || (x.k + ' ' + x.t).toUpperCase().includes(q));
+      lst.innerHTML = o.map(x => '<div data-v="' + E(x.k) + '"' + (x.k === KP.val ? ' class="on"' : '') + '><b>' + E(x.k) + '</b> — ' + E(x.t) + '</div>').join('') || '<div style="color:var(--mu)">Kode tidak ditemukan</div>';
+    };
+    KP.show = () => { zt.textContent = KP.val || '— pilih kode —'; zt.style.color = KP.val ? '' : '#8a948d'; };
+    btn.onclick = e => { e.stopPropagation(); const o = w.classList.contains('open'); document.querySelectorAll('.zs.open').forEach(x => x.classList.remove('open')); if (!o) { w.classList.add('open'); inp.value = ''; paint(); inp.focus(); } };
+    inp.oninput = paint; inp.onclick = e => e.stopPropagation();
+    lst.onclick = e => { e.stopPropagation(); const d = e.target.closest('[data-v]'); if (!d || !d.dataset.v) return; KP.val = d.dataset.v; w.classList.remove('open'); KP.show(); fromStore(KP.val); };
+    KP.show();
+  }
   function fromStore(k) {
     const s = stores()[k]; if (!s) return;
-    if (s[0]) Q('#ttN').value = String(s[0]).toUpperCase();
+    Q('#ttN').value = String(s[0] || '').toUpperCase();
     const c = cabNorm(s[1]); if (c && [...Q('#ttC').options].some(o => o.value === c)) Q('#ttC').value = c;
     if (s[3]) { const zo = [...Q('#ttZ').options].find(o => o.value && nk(o.value) === nk(s[3])); if (zo) Q('#ttZ').value = zo.value; }
     hint();
   }
-  function fromKode() { const k = Q('#ttK').value.trim().toUpperCase(); if (stores()[k]) fromStore(k); }
-  function fromNama() {
-    const v = nk(Q('#ttN').value), st = stores(), k = Object.keys(st).find(x => nk(st[x][0]) === v);
-    if (k) { Q('#ttK').value = k; fromStore(k); }
-  }
   function hint() {
     const z = Q('#ttZ').value, jd = zoneJd(z);
     Q('#ttHint').textContent = z ? (jd ? 'Zona ' + z + ' dikirim ' + fdl(jd) + '. Tonase zona ini bertambah sesuai total CTN titipan.' : 'Zona ' + z + ' belum punya tanggal kirim di jadwal minggu depan.') : 'Pilih zona sesuai jadwal kirim minggu depan.';
-  }
-  function itemOpts(sel) {
-    return '<option value="">— pilih item —</option>' + (T.items || []).map(i => '<option value="' + E(i.plu) + '|' + E(i.ds) + '"' + (sel && sel === i.ds ? ' selected' : '') + '>' + E(i.ds) + (i.plu ? ' (' + E(i.plu) + ')' : '') + (i.dis ? ' · discontinue' : '') + '</option>').join('');
-  }
-  function addLine(ds, qty) {
-    const d = document.createElement('div'); d.className = 'dr tt-l'; d.style.gridTemplateColumns = '1fr 96px 34px';
-    d.innerHTML = '<select class="in tt-i" style="min-width:0">' + itemOpts(ds) + '</select><input class="in tt-q" type="number" min="0" step="1" placeholder="0" style="width:96px;text-align:right" value="' + (qty != null ? E(qty) : '') + '"><button type="button" class="ib d" data-rm title="Hapus baris">' + icb('x') + '</button>';
-    Q('#ttL').appendChild(d);
   }
   function total() { Q('#ttTot').textContent = n0([...document.querySelectorAll('#ttL .tt-q')].reduce((a, i) => a + (Number(i.value) || 0), 0)); }
 
@@ -174,39 +174,38 @@
     try { await loadItems(); } catch (e) { return msg('Master item gagal dimuat: ' + ((e && e.message) || e), true); }
     ensureModal(); T.edit = t;
     Q('#ttH').innerHTML = ic(t ? 'pencil' : 'plus') + (t ? 'Edit PB Titipan' : 'Tambah PB Titipan');
-    Q('#ttKodes').innerHTML = Object.keys(stores()).sort().map(k => '<option value="' + E(k) + '">' + E(stores()[k][0] || '') + '</option>').join('');
-    Q('#ttNamas').innerHTML = [...new Set(Object.keys(stores()).map(k => String(stores()[k][0] || '').toUpperCase()).filter(Boolean))].sort().map(n => '<option value="' + E(n) + '"></option>').join('');
     Q('#ttC').innerHTML = '<option value="">— pilih cabang —</option>' + cabList().map(c => '<option>' + E(c) + '</option>').join('');
     const zs = ((d.zoneOpts && d.zoneOpts.length) ? d.zoneOpts : []).slice();
     if (t && t.zona && !zs.some(z => nk(z) === nk(t.zona))) zs.unshift(t.zona);
     Q('#ttZ').innerHTML = '<option value="">— pilih zona —</option>' + zs.map(z => '<option value="' + E(z) + '">' + E(z) + (zoneJd(z) ? ' · ' + fdl(zoneJd(z)) : '') + '</option>').join('');
-    Q('#ttK').value = t ? (t.kode || '') : ''; Q('#ttN').value = t ? t.penerima : '';
+    KP.val = t ? (t.kode || '') : ''; KP.show();
+    Q('#ttN').value = t ? t.penerima : '';
     Q('#ttC').value = t ? cabNorm(t.cabang) : ''; Q('#ttZ').value = t ? t.zona : ''; Q('#ttT').value = t ? (t.ket || '') : '';
-    Q('#ttL').innerHTML = '';
-    if (t && (t.pb_titipan_item || []).length) t.pb_titipan_item.forEach(i => addLine(i.deskripsi, i.qty)); else addLine();
+    // semua item master langsung tampil (seperti PB Manual); isi hanya yang dibutuhkan
+    const have = {}; if (t) (t.pb_titipan_item || []).forEach(i => { have[i.deskripsi] = i.qty; });
+    const items = T.items.filter(i => !i.dis || have[i.ds] != null);
+    (t ? Object.keys(have) : []).forEach(ds => { if (!items.some(i => i.ds === ds)) items.push({ plu: '', ds: ds, dis: true }); });   // item lama yang sudah tidak ada di master tetap ikut
+    Q('#ttL').innerHTML = items.map(i => '<div class="dr" style="grid-template-columns:1fr 96px"><span>' + E(i.ds) + '</span><input class="in tt-q" type="number" min="0" step="1" placeholder="0" data-plu="' + E(i.plu) + '" data-ds="' + E(i.ds) + '" style="width:96px;text-align:right" value="' + (have[i.ds] != null ? E(have[i.ds]) : '') + '"></div>').join('');
     total(); hint(); Q('#ovTT').classList.add('show');
   }
   async function save() {
-    const t = T.edit, kode = Q('#ttK').value.trim().toUpperCase(), pen = Q('#ttN').value.trim(), cab = Q('#ttC').value, zona = Q('#ttZ').value, ket = Q('#ttT').value.trim();
-    if (kode && !/^[A-Z0-9 ._-]{1,20}$/.test(kode)) return msg('KODE tidak valid', true);
-    if (!pen) return msg('NAMA PENERIMA wajib diisi', true);
+    const t = T.edit, kode = KP.val, pen = Q('#ttN').value.trim(), cab = Q('#ttC').value, zona = Q('#ttZ').value, ket = Q('#ttT').value.trim();
+    if (!kode) return msg('KODE wajib dipilih dari daftar', true);
+    if (!stores()[kode] && !(t && t.kode === kode)) return msg('KODE ' + kode + ' tidak ada di daftar toko', true);
+    if (!pen) return msg('TOKO belum terisi, pilih KODE dulu', true);
     if (!cab) return msg('CABANG wajib dipilih', true);
     if (!zona) return msg('ZONA wajib dipilih sesuai jadwal', true);
-    const items = [], seen = new Set();
-    for (const r of document.querySelectorAll('#ttL .tt-l')) {
-      const sv = r.querySelector('.tt-i').value, q = r.querySelector('.tt-q').value.trim();
-      if (!sv && q === '') continue;
-      if (!sv) return msg('Pilih item untuk baris yang sudah diisi jumlahnya', true);
-      const n = Number(q); if (!(n > 0)) return msg('Jumlah CTN harus lebih dari 0', true);
-      const i = sv.indexOf('|'), plu = sv.slice(0, i), ds = sv.slice(i + 1);
-      if (seen.has(ds)) return msg('Item ' + ds + ' dipilih dua kali, gabungkan jumlahnya', true);
-      seen.add(ds); items.push({ plu: plu || null, deskripsi: ds, qty: n });
+    const items = [];
+    for (const r of document.querySelectorAll('#ttL .tt-q')) {
+      const q = r.value.trim(); if (q === '') continue;
+      const n = Number(q); if (!(n > 0)) return msg('Jumlah CTN harus lebih dari 0 (' + r.dataset.ds + ')', true);
+      items.push({ plu: r.dataset.plu || null, deskripsi: r.dataset.ds, qty: n });
     }
-    if (!items.length) return msg('Isi minimal satu item dan jumlah CTN', true);
+    if (!items.length) return msg('Isi minimal satu jumlah CTN', true);
     const ok = Q('#ttOk'); ok.disabled = true;
     try {
       const s = sbc(), u = (gD().user && (gD().user.name || gD().user.nama)) || 'admin';
-      const head = { kode: kode || null, penerima: pen, cabang: cab, zona: zona, ket: ket || null };
+      const head = { kode: kode, penerima: pen, cabang: cab, zona: zona, ket: ket || null };
       let id;
       if (t) {
         const r = await s.from('pb_titipan').update(head).eq('id', t.id); if (r.error) throw r.error;
