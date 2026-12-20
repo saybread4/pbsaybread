@@ -41,6 +41,7 @@
   const TITLES = {
     lap: ['Input PB', 'Isi dan periksa PB per toko'],
     edit: ['PB Manual', 'Tambah dan ubah PB manual'],
+    titipan: ['PB Titipan', 'PB di luar toko reguler, dihitung ke tonase zona'],
     jdw: ['Jadwal Kirim', 'Jadwal pengiriman per zona'],
     sim: ['Simulasi Outbound', 'Simulasi PB dan sisa stok per hari kirim'],
     cab: ['Rekap Cabang', 'Ringkasan PB, stok, dan status per cabang'],
@@ -49,7 +50,7 @@
     potakaki: ['PO TAKAKI', 'Hitung dan kirim PO per mobil'],
     setting: ['Setting', 'Pengaturan item, PO, toko, akses, dan tampilan']
   };
-  const NBMAP = { lap: '#nbL', edit: '#nbM', jdw: '#nbJ', sim: '#nbSim', cab: '#nbC', info: '#nbI', sdcf: '#nbSD', potakaki: '#nbPT', setting: '#nbS' };
+  const NBMAP = { lap: '#nbL', edit: '#nbM', titipan: '#nbTT', jdw: '#nbJ', sim: '#nbSim', cab: '#nbC', info: '#nbI', sdcf: '#nbSD', potakaki: '#nbPT', setting: '#nbS' };
 
   function hello() {
     const h = new Date().getHours();

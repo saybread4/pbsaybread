@@ -12,6 +12,8 @@ Web PB (permintaan barang) SAY BREAD. Situs statis (tanpa build) dengan database
 | `pb-api.js` | Jembatan ke Supabase (`run('namaFungsi', ...)`) + pembuat file Excel di browser |
 | `pb-admin-data.js` | Menu Unggah Data (administrator) |
 | `pb-stokdcf.js` | Menu **Stock DCF** (administrator): sub halaman Stock & Data ED |
+| `pb-titipan.js` | Menu **PB Titipan** (hanya administrator, di bawah PB Manual): PB di luar toko reguler; ikut tonase zona, tidak mengurangi stok |
+| `migrasi-pb-titipan.sql` | Tabel & fungsi PB Titipan (`pb_titipan`, `pb_titipan_item`, `titipan_tonase`). **Jalankan sekali di Supabase SQL Editor** |
 | `pb-potakaki.js` | Menu **PO TAKAKI** (hanya administrator): PO per mobil, rekomendasi jumlah PO |
 | `migrasi-po-takaki.sql` | Tabel & fungsi database halaman PO TAKAKI (jalankan sekali di Supabase SQL Editor) |
 | `pb-theme.css` | Tema v5: sidebar/bottom-bar, Inter, dashboard, motion (dimuat setelah CSS di `index.html`) |

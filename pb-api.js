@@ -136,8 +136,10 @@
     const ws = wb.addWorksheet('FIX PB');
     ws.addRow(['Kode', 'Toko', 'Plu', 'Desc', 'Cabang', 'Jadwal Kirim', 'Zona', 'FIX PB', 'KETR']);
     good.forEach(x => ws.addRow([x.kode, x.toko, x.plu, proper(x.ds), nameOf(x.cab), x.jd ? isoDate(x.jd) : '', x.zn, x.fn, x.ket]));
+    const tt = (d.titipan || []).slice();   // PB TITIPAN: paling bawah FIX PB
+    tt.forEach(x => ws.addRow([x.kode, x.toko, x.plu, proper(x.ds), x.cab, x.jd ? isoDate(x.jd) : '', x.zn, x.fn, x.ket]));
     styleSheet(ws, 9, [55, 190, 62, 190, 85, 71, 41, 71, 167]);   // lebar mengikuti Master contoh
-    const n = good.length + 1;
+    const n = good.length + tt.length + 1;
     for (let r = 1; r <= n; r++) {
       ws.getCell(r, 1).numFmt = '@'; ws.getCell(r, 3).numFmt = '@';
       ws.getCell(r, 8).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
@@ -497,6 +499,37 @@
     return ws;
   }
 
+  // ---------- PB Titipan: ikut TONASE per zona saja (tidak mengurangi stok). Tabel & fungsi: migrasi-pb-titipan.sql ----------
+  const cabEq = (a, b) => { const n = window.PBCAB ? window.PBCAB.norm : (v => String(v || '').trim().toUpperCase()); return n(a) === n(b); };
+  async function withTitipan(R) {
+    try {
+      if (!R || !Array.isArray(R.zones) || !Array.isArray(R.dates) || !R.dates.length) return R;
+      const mon = monIso(R.dates[0]), rows = await rpc('titipan_tonase', { p_minggu: mon });
+      (rows || []).forEach(t => {
+        const hit = R.zones.filter(z => !z.del && z.jd && monIso(z.jd) === mon && normK(z.zn) === normK(t.zona));
+        const z = hit.find(x => cabEq(x.nama || x.cab, t.cabang)) || hit[0];
+        if (z) { z.pb = (Number(z.pb) || 0) + Number(t.ctn || 0); z.tt = (z.tt || 0) + Number(t.ctn || 0); }
+      });
+    } catch (e) { /* migrasi-pb-titipan.sql belum dijalankan / gagal dibaca: tonase tanpa titipan */ }
+    return R;
+  }
+  // baris titipan untuk sheet FIX PB (paling bawah) pada minggu kirim yang sama dengan Download Master
+  async function titipanRows(ob) {
+    try {
+      if (!ob || !Array.isArray(ob.dates) || !ob.dates.length) return [];
+      const mon = monIso(ob.dates[0]);
+      const q = await sb.from('pb_titipan').select('kode,penerima,cabang,zona,ket,pb_titipan_item(plu,deskripsi,qty)').eq('minggu', mon).order('dibuat_at', { ascending: true });
+      if (q.error) return [];
+      const out = [];
+      (q.data || []).forEach(t => {
+        const hit = (ob.zones || []).filter(z => !z.del && z.jd && monIso(z.jd) === mon && normK(z.zn) === normK(t.zona));
+        const z = hit.find(x => cabEq(x.nama || x.cab, t.cabang)) || hit[0];
+        (t.pb_titipan_item || []).forEach(i => out.push({ kode: t.kode || '', toko: t.penerima, plu: i.plu || '', ds: i.deskripsi, cab: String(t.cabang || '').toUpperCase(), jd: z ? z.jd : '', zn: t.zona, fn: Number(i.qty) || 0, ket: t.ket || 'PB TITIPAN' }));
+      });
+      return out;
+    } catch (e) { return []; }
+  }
+
   async function buildMasterBook(d, jw, who, today) {
     const EJ = await loadExcelJS(), wb = new EJ.Workbook(), ob = d.outbound || {};
     if (jw && (jw.days || []).length) sheetJadwal(wb, jw, who, today);
@@ -505,7 +538,7 @@
     if ((pv.items || []).length) sheetPivot(wb, Object.assign({}, pv, { items: pv.items.filter(it => keepPivotItem(it)) }), d.title);   // item tidak aktif tidak ikut
     const sp = d.stock || {};
     if ((sp.items || []).length) sheetStock(wb, sp, d.title, ob.stockDate);
-    const b = await buildRekapBook({ names: d.names, rows: d.rows }, true, wb);   // FIX PB + PERLU REVISI
+    const b = await buildRekapBook({ names: d.names, rows: d.rows, titipan: await titipanRows(ob) }, true, wb);   // FIX PB (+ PB TITIPAN di baris paling bawah) + PERLU REVISI
     return { wb: wb, bad: b.bad };
   }
 
@@ -768,7 +801,7 @@
       return r;
     },
     async getStockPlan(token, force) { return snap('stock_plan', !!force, () => rpc('get_stock_plan', { p_force: !!force })); },
-    async getOutbound(token, force, w) { const cur = w === 'cur'; return snap(cur ? 'outbound_cur' : 'outbound_next', !!force, () => rpc('get_outbound', { p_force: !!force, p_w: cur ? 'cur' : 'next' })); },
+    async getOutbound(token, force, w) { const cur = w === 'cur'; return withTitipan(await snap(cur ? 'outbound_cur' : 'outbound_next', !!force, () => rpc('get_outbound', { p_force: !!force, p_w: cur ? 'cur' : 'next' }))); },
     async exportMaster() {
       const d = await rpc('export_master'), today = todayJkt();
       let jw = null, who = 'Administrator \u00b7 SEMUA CAB';
@@ -788,6 +821,7 @@
         });
         fix((d.pivot || {}).items); fix((d.outbound || {}).items); fix((d.stock || {}).items); fix(d.rows);
       } catch (e) { /* tetap pakai PLU & nama bawaan export */ }
+      try { if (d.outbound) await withTitipan(d.outbound); } catch (e) { /* tonase tanpa titipan */ }   // PB PER ZONA ikut titipan
       const m = await buildMasterBook(d, jw, who, today);
       return { name: 'Master PB ' + d.title + '.xlsx', b64: await toB64(m.wb), bad: m.bad };
     },
