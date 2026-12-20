@@ -130,13 +130,15 @@
   async function buildRekapBook(d, lenient, wbIn) {
     const names = d.names || {}, nameOf = k => String(names[k] || k).toUpperCase();
     const rows = d.rows || [];
-    const good = rows.filter(r => !r.why).sort(cmpRow), bad = rows.filter(r => r.why && r.fn > 0).sort(cmpRow);
+    // baris tanpa PLU tidak ikut di sheet FIX PB (kecuali ada PB > 0, supaya PB yang nyata tidak hilang)
+    const adaPlu = r => String(r.plu == null ? '' : r.plu).trim() !== '' || Number(r.fn) > 0;
+    const good = rows.filter(r => !r.why && adaPlu(r)).sort(cmpRow), bad = rows.filter(r => r.why && r.fn > 0).sort(cmpRow);
     if (!good.length && !lenient) throw new Error('Tidak ada PB yang sesuai jadwal minggu depan. Periksa jadwal / zona.');
     const EJ = await loadExcelJS(), wb = wbIn || new EJ.Workbook();
     const ws = wb.addWorksheet('FIX PB');
     ws.addRow(['Kode', 'Toko', 'Plu', 'Desc', 'Cabang', 'Jadwal Kirim', 'Zona', 'PB (Ctn)', 'KETR']);
     good.forEach(x => ws.addRow([x.kode, x.toko, x.plu, proper(x.ds), nameOf(x.cab), x.jd ? isoDate(x.jd) : '', x.zn, x.fn, x.ket]));
-    const tt = (d.titipan || []).slice();   // PB TITIPAN: paling bawah FIX PB
+    const tt = (d.titipan || []).filter(adaPlu);   // PB TITIPAN: paling bawah FIX PB
     tt.forEach(x => ws.addRow([x.kode, x.toko, x.plu, proper(x.ds), x.cab, x.jd ? isoDate(x.jd) : '', x.zn, x.fn, x.ket]));
     styleSheet(ws, 9, [55, 190, 62, 190, 85, 71, 41, 71, 167]);   // lebar mengikuti Master contoh
     const n = good.length + tt.length + 1;
@@ -144,7 +146,7 @@
       ws.getCell(r, 1).numFmt = '@'; ws.getCell(r, 3).numFmt = '@';
       ws.getCell(r, 8).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
       if (r > 1) {
-        ws.getCell(r, 6).numFmt = 'm/d/yyyy'; ws.getCell(r, 8).numFmt = NUMFMT;
+        ws.getCell(r, 6).numFmt = 'dd/mm/yyyy'; ws.getCell(r, 8).numFmt = NUMFMT;
         ws.getCell(r, 6).alignment = { vertical: 'middle', horizontal: 'center' }; ws.getCell(r, 7).alignment = { vertical: 'middle', horizontal: 'center' };
       }
     }
