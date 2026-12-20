@@ -155,10 +155,12 @@
     d.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;border:1px solid #e3e6f3;border-radius:10px;padding:7px 9px 8px;margin-top:8px;background:#fafbff';
     const W = 'width:100%;box-sizing:border-box;font-size:12.5px;padding:5px 8px;', L = 'display:block;font-size:10.5px;margin:0 0 2px';
     d.innerHTML = '<div style="flex:1 1 220px;min-width:0"><label style="' + L + '">ITEM</label><select class="in pm-i" style="' + W + '"><option value="">— pilih item —</option>' + items.map((x, i) => '<option value="' + i + '">' + E(x.ds) + '</option>').join('') + '</select></div>'
-      + '<div style="flex:0 0 66px"><label style="' + L + '">QTY (CTN)</label><input class="in pm-q" type="text" inputmode="numeric" maxlength="4" placeholder="0" style="' + W + 'text-align:right"></div>'
+      + '<div style="flex:0 0 86px"><label style="' + L + '">QTY (CTN)</label><input class="in pm-q" type="number" min="1" step="1" placeholder="0" style="' + W + 'text-align:right"></div>'
       + '<div style="flex:0 0 108px"><label style="' + L + '">JENIS</label><select class="in pm-j" style="' + W + '"><option value="FISIK">FISIK SAJA</option><option value="NPB">NPB SAJA</option></select></div>'
       + '<button type="button" class="ib d" data-rm="1" title="Hapus baris item" style="flex:0 0 auto;margin-bottom:1px">' + icb('x') + '</button>';
-    d.querySelector('.pm-q').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^0-9]/g, ''); });   // CTN = bilangan bulat
+    const qi = d.querySelector('.pm-q');   // sama seperti kolom PB final di Input PB: panah naik / turun bawaan, hanya bilangan bulat
+    qi.addEventListener('keydown', e => { if (['.', ',', 'e', 'E', '+', '-'].includes(e.key)) e.preventDefault(); });
+    qi.addEventListener('change', () => { const v = Math.round(Number(qi.value)); qi.value = v >= 1 ? String(Math.min(9999, v)) : ''; });
     Q('#pmL').appendChild(d);
   }
   async function openForm() {
