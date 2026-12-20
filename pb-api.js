@@ -884,7 +884,7 @@
       } catch (e) { /* tetap pakai PLU & nama bawaan export */ }
       try { if (d.outbound) { await withTitipan(d.outbound); await withPemenuhan(d.outbound); } } catch (e) { /* tonase tanpa titipan */ }   // PB PER ZONA ikut titipan
       const m = await buildMasterBook(d, jw, who, today);
-      return { name: 'Master PB ' + d.title + '.xlsx', b64: await toB64(m.wb), bad: m.bad };
+      return { name: 'Alokasi Dough Per Toko ' + d.title + '.xlsx', b64: await toB64(m.wb), bad: m.bad };
     },
     async getInfo() { return rpc('get_info'); },
     async daftarBas(token, items) { return rpc('daftar_bas', { p_items: items || [] }); },   // daftarkan BAS untuk toko baru (admin: semua; user: cabang sendiri)
