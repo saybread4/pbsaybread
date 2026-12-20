@@ -956,7 +956,7 @@
   function mount() {
     const navs = document.querySelectorAll('nav .nb'); if (!navs.length || Q('#nbSD')) return;
     const b = document.createElement('button'); b.className = 'nb'; b.id = 'nbSD'; b.style.display = 'none';
-    b.innerHTML = '<span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-package"/></svg></span><span class="nt">Stock DCF</span>';
+    b.innerHTML = '<span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-warehouse"/></svg></span><span class="nt">Stock DCF</span>';
     navs[navs.length - 1].after(b);
     const v = document.createElement('div'); v.id = 'vStokDcf'; v.style.display = 'none'; Q('main .wrap').appendChild(v);
     VID.sdcf = '#vStokDcf';
