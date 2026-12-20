@@ -712,7 +712,7 @@
     merge(5, 4, 6, 4, 'EST. STOCK AKHIR DCF ' + dmy(hdrD()), hy);
     pos.forEach((po, k) => { const pc = 6 + 3 * k; merge(5, pc, 5, pc + 2, kirimLabel(po, k), hn); put(6, pc, 'PALLET', hs); put(6, pc + 1, 'CTN', hs); put(6, pc + 2, 'PCS', hs); });
     merge(5, cd1, 5, cd2, 'DSI DCF', ht); put(6, cd1, 'AWAL', hts); put(6, cd2, 'AKHIR', hts);
-    ws.getRow(6).height = 42;
+    ws.getRow(4).height = 18; ws.getRow(5).height = 24; ws.getRow(6).height = 18;   // baris judul dirapatkan (judul 2 baris di sel gabungan tetap muat: 24 + 18)
     D.rows.forEach((r, i) => {
       const x = R0 + i, zb = i % 2 ? ZEB : 'FFFFFFFF', f = r.core ? CORE : (r.disc ? DISC : zb), ctns = pos.map((po, k) => L(8 + 3 * k - 1) + x);   // kolom CTN tiap PO
       put(x, 1, r.plu, { h: 'left', nf: '@', fill: f, font: MU }); put(x, 2, r.desc || r.desk, { h: 'left', fill: f, font: { bold: true, color: { argb: 'FF1E2547' } } }); put(x, 3, r.frc || '-', { h: 'center', fill: zb, font: MU });
