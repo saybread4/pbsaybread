@@ -2,7 +2,7 @@
    Isi halaman mengikuti Excel EST. PO TAKAKI JATIM:
    - PO 1, PO 2, dst. (satu PO = satu mobil, bisa ditambah/dihapus; kendaraan, tanggal kirim, ctn per pallet bisa diubah)
    - STOCK (tanpa forecast) = Est. STOCK terakhir di Stock DCF (mis. Est. STOCK 22 Nov); STOCK (ada forecast) = STOCK + total PO
-   - BUFFER % = (STOCK - rata-rata PB per minggu) / rata-rata PB per minggu, minimal 0
+   - BUFFER % = DSI akhir / target DSI - 1 (negatif = di bawah target)
    - DSI = STOCK / QPD (Ctn);  QPD (Ctn) = sales per hari / FRC (sama dengan Stock DCF)
    - JML TOKO JUAL dan rata-rata PB per minggu dari fungsi database potakaki_info()
    - Rekomendasi jumlah PO: kebutuhan CTN agar semua item mencapai target DSI -> jumlah & jenis kendaraan paling pas
@@ -169,34 +169,71 @@
     if (Q('#ptCss')) return;
     const s = document.createElement('style'); s.id = 'ptCss';
     s.textContent = `
-#vPoTakaki .pt-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;margin-top:8px;border:1px solid var(--bd);border-radius:10px;background:linear-gradient(135deg,#fff9d6,#eef9f2);border-left:4px solid #f5b800}
-#vPoTakaki .pt-ico{width:30px;height:30px;border-radius:8px;background:#f59e0b;color:#fff;display:grid;place-items:center;flex:none}
-#vPoTakaki .pt-ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#vPoTakaki .pt-t{font-weight:800;font-size:15px;color:var(--br);line-height:1.2}
-#vPoTakaki .pt-s{font-size:11.5px;color:var(--mu)}
-#vPoTakaki input.pt-rq{font:inherit;font-size:11.5px;color:var(--mu);border:1px dashed transparent;background:transparent;border-radius:4px;padding:0 4px;margin:0 0 0 -4px;width:auto;min-width:0;max-width:100%;box-shadow:none}
-#vPoTakaki input.pt-rq:hover{border-color:#d8b84a;background:#fffdf0}#vPoTakaki input.pt-rq:focus{outline:2px solid #34b96f;border-color:transparent;background:#fff;color:#111}
-#vPoTakaki .pt-card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:9px 12px;margin-top:8px}
-#vPoTakaki .pt-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
-#vPoTakaki .pt-row .in,#vPoTakaki .pt-row select{width:auto;padding:3px 7px}
-#vPoTakaki .pt-reco{font-size:12.5px;line-height:1.55}
-#vPoTakaki .pt-reco b{color:var(--br)}
-#vPoTakaki .pt-chip{display:inline-block;padding:1px 9px;border-radius:99px;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;font-weight:700;font-size:11.5px;margin:0 3px 0 0}
-#vPoTakaki .pt-chip.k{background:#fff3cd;border-color:#f5d36b;color:#7a5a00}
-#vPoTakaki .pt-wrap{overflow-x:auto;overflow-y:hidden;margin-top:8px;border:1px solid #9aa3a0;background:#fff;max-width:100%}
-#vPoTakaki table.pt-tb{border-collapse:separate;border-spacing:0;font-size:11.5px;line-height:1.25;color:#111;width:max-content!important;min-width:0!important;max-width:none!important;table-layout:auto}
-#vPoTakaki .pt-tb th,#vPoTakaki .pt-tb td{width:auto}
-#vPoTakaki .pt-tb th{position:sticky;top:0;z-index:2;background:#fff;color:#111;border-right:1px solid #8b9490;border-bottom:1px solid #8b9490;padding:3px 7px;font-size:10.5px;font-weight:700;text-align:center;white-space:nowrap}
-#vPoTakaki .pt-tb th.y{background:#ffe600}
-#vPoTakaki .pt-tb th.tp{background:#d6c6f2}
-#vPoTakaki .pt-tb th.gr{background:#d9f0e2}
-#vPoTakaki .pt-tb th.bl{background:#d4f1f9}
-#vPoTakaki .pt-tb th.tn{background:#e9dfd6}
-#vPoTakaki .pt-tb th.pc{background:#fde9d9}
+#vPoTakaki{--p-nv0:#0d1433;--p-nv2:#1a2656;--p-nv3:#27346f;--p-gd:#f5b800;--p-tl:#0e8583;--p-tl2:#0b6f6d;--p-ln:#e3e7f3;--p-zb:#f7f8fc;--p-ink:#161d3f;--p-mu:#6b7392}
+#vPoTakaki .ic{width:16px;height:16px;flex:none}
+/* ===== header gelap ===== */
+#vPoTakaki .pt-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 22px;margin-top:8px;border-radius:18px;background:var(--p-nv0);color:#fff;box-shadow:0 10px 28px rgba(13,20,51,.25)}
+#vPoTakaki .pt-ico{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#ffb020,#f26b1d);display:grid;place-items:center;flex:none}
+#vPoTakaki .pt-ico svg{width:24px;height:24px;fill:none;stroke:#fff!important;color:#fff!important;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#vPoTakaki .pt-t{font-weight:800;font-size:19px;color:#fff;letter-spacing:.01em;line-height:1.2}
+#vPoTakaki .pt-s{font-size:12.5px;color:#aab3d6;margin-top:2px}
+#vPoTakaki input.pt-rq{font:inherit;font-size:12.5px;color:#aab3d6;border:1px dashed transparent;background:transparent;border-radius:6px;padding:0 4px;margin:0 0 0 -4px;width:auto;min-width:0;max-width:100%;box-shadow:none}
+#vPoTakaki input.pt-rq:hover{border-color:#5a6699;background:rgba(255,255,255,.06)}#vPoTakaki input.pt-rq:focus{outline:2px solid var(--p-gd);border-color:transparent;background:#fff;color:#111}
+#vPoTakaki .pt-seg{display:inline-flex;gap:2px;padding:4px;border-radius:99px;background:#1c2753;margin-left:14px}
+#vPoTakaki .pt-seg button{border:0;border-radius:99px;padding:7px 20px;font-weight:700;font-size:13px;background:transparent;color:#c9d0ee;cursor:pointer;transition:background .15s,color .15s}
+#vPoTakaki .pt-seg button:hover{color:#fff}
+#vPoTakaki .pt-seg button.on{background:var(--p-gd);color:#1a1400}
+#vPoTakaki .pt-btn{border:0;border-radius:11px;padding:9px 16px;font-weight:700;font-size:13px;background:#232d5c;color:#fff;cursor:pointer;display:inline-flex;gap:7px;align-items:center;transition:filter .15s}
+#vPoTakaki .pt-btn:hover{filter:brightness(1.15)}#vPoTakaki .pt-btn:disabled{opacity:.5;cursor:not-allowed}
+#vPoTakaki .pt-btn.gd{background:var(--p-gd);color:#1a1400}
+#vPoTakaki .pt-top .ic{color:currentColor!important;stroke:currentColor}
+/* ===== kartu ringkasan ===== */
+#vPoTakaki .pt-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:14px}
+@media (max-width:1100px){#vPoTakaki .pt-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){#vPoTakaki .pt-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#vPoTakaki .pt-kp{position:relative;background:#fff;border:1px solid var(--p-ln);border-radius:16px;padding:13px 16px 12px 18px;overflow:hidden;box-shadow:0 1px 3px rgba(20,30,70,.05)}
+#vPoTakaki .pt-kp:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+#vPoTakaki .pt-kp small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.07em;color:var(--p-mu);text-transform:uppercase}
+#vPoTakaki .pt-kp b{display:block;font-size:29px;font-weight:800;color:var(--p-nv0);line-height:1.15;margin-top:3px;font-variant-numeric:tabular-nums}
+#vPoTakaki .pt-kp span{display:block;font-size:12.5px;color:#7a8199;margin-top:1px}
+/* ===== kontrol ===== */
+#vPoTakaki .pt-ctl{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-top:14px;padding:14px 20px;background:#fff;border:1px solid var(--p-ln);border-radius:16px;box-shadow:0 1px 3px rgba(20,30,70,.05)}
+#vPoTakaki .pt-ctl label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.07em;color:var(--p-mu);text-transform:uppercase;margin-bottom:5px}
+#vPoTakaki .pt-in{border:1px solid #dfe3f1;border-radius:11px;background:#fff;padding:8px 14px;font:inherit;font-size:14px;color:var(--p-ink);height:40px;width:auto;box-shadow:none}
+#vPoTakaki .pt-in.n{text-align:right;color:#1f4fd8;font-weight:800}
+#vPoTakaki .pt-in:focus{outline:2px solid var(--p-gd);border-color:transparent}
+#vPoTakaki .pt-act{height:40px;border-radius:11px;padding:0 18px;font-weight:700;font-size:13.5px;cursor:pointer;display:inline-flex;gap:7px;align-items:center;border:1px solid #dfe3f1;background:#fff;color:var(--p-ink)}
+#vPoTakaki .pt-act:hover{background:#f5f6fb}
+#vPoTakaki .pt-act.gd{background:var(--p-gd);border-color:var(--p-gd);color:#1a1400}#vPoTakaki .pt-act.gd:hover{filter:brightness(1.06)}
+#vPoTakaki .pt-act:disabled{opacity:.5;cursor:not-allowed}
+#vPoTakaki .pt-act .ic{color:currentColor!important;stroke:currentColor}
+#vPoTakaki .pt-note{align-self:center;font-size:11.5px;color:var(--p-mu)}
+/* ===== tabel ===== */
+#vPoTakaki .pt-wrap{overflow-x:auto;overflow-y:hidden;margin-top:14px;border:1px solid #dfe3f1;border-radius:16px;background:#fff;box-shadow:0 2px 12px rgba(20,30,70,.07);max-width:100%}
+#vPoTakaki table.pt-tb{border-collapse:separate;border-spacing:0;font-size:12.5px;line-height:1.25;color:var(--p-ink);width:max-content!important;min-width:100%!important;max-width:none!important;table-layout:auto}
+#vPoTakaki .pt-tb th{position:sticky;top:0;z-index:2;background:var(--p-nv2);color:#fff;padding:8px 9px;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-align:center;white-space:nowrap;text-transform:uppercase;border-right:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07)}
+#vPoTakaki .pt-tb th small{display:block;font-size:10px;font-weight:600;letter-spacing:0;text-transform:none;opacity:.8;margin-top:1px}
+#vPoTakaki .pt-tb th.k{background:var(--p-nv0)}
+#vPoTakaki .pt-tb th.al{text-align:left}
+#vPoTakaki .pt-tb th.band{color:var(--p-gd);letter-spacing:.3em;padding:10px}
+#vPoTakaki .pt-tb th.po{text-transform:none;letter-spacing:0;font-size:11.5px;padding:7px 10px}
+#vPoTakaki .pt-tb th.ps{background:#e8ebf6;color:#5a6388;border-bottom-color:#dde1ef;border-right-color:#dde1ef}
+#vPoTakaki .pt-tb th.tp{background:var(--p-gd);color:#1a1400;border-right-color:rgba(0,0,0,.06)}
+#vPoTakaki .pt-tb th.st,#vPoTakaki .pt-tb th.bf{background:var(--p-nv3)}
+#vPoTakaki .pt-tb th.ds{background:var(--p-tl)}
+#vPoTakaki .pt-tb th.dss{background:var(--p-tl2)}
+#vPoTakaki .pt-tb th.lt{background:#e8ebf6;color:#1b2352;border-right-color:#dde1ef;border-bottom-color:#dde1ef}
+#vPoTakaki .pt-tb th.lts{background:#f1f3fa;color:#1b2352;border-right-color:#dde1ef;border-bottom-color:#dde1ef;letter-spacing:.03em}
 #vPoTakaki .pt-tb td.rmc{padding:0 4px;text-align:center}
-#vPoTakaki .pt-rm{cursor:pointer;opacity:.35;font-size:14px;line-height:1;padding:0 3px;color:#b00020}#vPoTakaki tr:hover .pt-rm{opacity:.7}#vPoTakaki .pt-rm:hover{opacity:1}
-#vPoTakaki .pt-tb th.rs{vertical-align:middle}
-/* kolom kiri (NO, PLU DC, DESCRIPTION) menempel saat tabel digeser ke kanan; lebar kolom diukur JS -> --w0 / --w1 */
+#vPoTakaki .pt-poh1{display:flex;align-items:center;gap:6px;justify-content:center}
+#vPoTakaki .pt-poh2{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:5px;font-weight:600}
+#vPoTakaki .pt-sel{position:relative;display:inline-block}
+#vPoTakaki .pt-sel:after{content:"\\25BE";position:absolute;right:8px;top:50%;transform:translateY(-52%);font-size:10px;color:#1b2352;pointer-events:none}
+#vPoTakaki .pt-tb select.pt-kd{appearance:none;-webkit-appearance:none;border:0;border-radius:99px;background:#fff;color:#1b2352;font:inherit;font-size:11.5px;font-weight:700;height:21px;padding:0 24px 0 10px;cursor:pointer;box-shadow:none;width:auto}
+#vPoTakaki .pt-dtw{position:relative;display:inline-block;background:#fff;color:#1b2352;border-radius:99px;padding:1px 12px;font-size:11.5px;font-weight:700;height:21px;line-height:19px;cursor:pointer}
+#vPoTakaki .pt-dtw input.pt-dt{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;margin:0;border:0}
+#vPoTakaki .pt-x{cursor:pointer;opacity:.6;font-size:15px;line-height:1;padding:0 2px;color:#c9d0ee}#vPoTakaki .pt-x:hover{opacity:1;color:#ff8d9a}
+/* kolom kiri menempel saat digeser; lebar diukur JS -> --w0 / --w1 */
 #vPoTakaki .pt-tb .sk0,#vPoTakaki .pt-tb .sk1,#vPoTakaki .pt-tb .sk2,#vPoTakaki .pt-tb .skg{position:sticky}
 #vPoTakaki .pt-tb .sk0{left:0}
 #vPoTakaki .pt-tb .sk1{left:var(--w0,0px)}
@@ -204,43 +241,54 @@
 #vPoTakaki .pt-tb .skg{left:0}
 #vPoTakaki .pt-tb td.sk0,#vPoTakaki .pt-tb td.sk1,#vPoTakaki .pt-tb td.sk2,#vPoTakaki .pt-tb td.skg{z-index:3}
 #vPoTakaki .pt-tb th.sk0,#vPoTakaki .pt-tb th.sk1,#vPoTakaki .pt-tb th.sk2{z-index:5}
-#vPoTakaki .pt-tb .sk2,#vPoTakaki .pt-tb .skg{box-shadow:3px 0 4px -2px rgba(0,0,0,.28)}
-@media (max-width:640px){   /* layar sempit: hanya NO + DESCRIPTION yang menempel (PLU DC ikut tergeser) */
+#vPoTakaki .pt-tb .sk2,#vPoTakaki .pt-tb .skg{box-shadow:3px 0 5px -2px rgba(13,20,51,.22)}
+@media (max-width:640px){
   #vPoTakaki .pt-tb .sk1,#vPoTakaki .pt-tb .skg{position:static;z-index:auto;box-shadow:none}
   #vPoTakaki .pt-tb .sk2{left:var(--w0,0px)}
 }
-#vPoTakaki input.pt-gd{width:54px;border:1px dashed #6f7c76;border-radius:4px;background:#fff;text-align:right;font:inherit;font-weight:800;padding:1px 3px;color:#1f4fd8}
-#vPoTakaki input.pt-gd:hover{background:#fffdf0}#vPoTakaki input.pt-gd:focus{outline:2px solid #34b96f;border-color:transparent}
-#vPoTakaki .pt-tb td{padding:1px 6px;border-right:1px solid #cfd6d3;border-bottom:1px solid #cfd6d3;white-space:nowrap;text-align:right;height:21px;background:#fff}
+#vPoTakaki .pt-tb td{padding:3px 9px;border-bottom:1px solid #eef0f7;white-space:nowrap;text-align:right;height:27px;background:#fff;font-variant-numeric:tabular-nums}
+#vPoTakaki .pt-tb tbody tr:nth-child(even) td{background:var(--p-zb)}
 #vPoTakaki .pt-tb td.l{text-align:left}#vPoTakaki .pt-tb td.c{text-align:center}
-#vPoTakaki .pt-tb td.core{background:#e3f5e8}
-#vPoTakaki .pt-tb tr.disc td{background:#ffeef0}
-#vPoTakaki .pt-tb tr.disc td.pt-jt{background:#fff9a6}
-#vPoTakaki .pt-tb tr.disc td.pl{background:#fffdf0}
-#vPoTakaki .pt-tb td.pt-jt{background:#fff9a6}
-#vPoTakaki .pt-tb td.z{background:#fdd4d6!important;color:#9c0006;font-weight:700}
-#vPoTakaki .pt-tb td.bf{min-width:58px}
-#vPoTakaki .pt-tb td.pl{background:#fffdf0}
-#vPoTakaki .pt-tb td.tot{font-weight:700}
-#vPoTakaki .pt-tb tr.gt td{background:#d9f0e2;font-weight:800;border-top:2px solid #6f7c76}
-#vPoTakaki .pt-tb tr.gt td.core{background:#d9f0e2}
-#vPoTakaki .pt-tb tr.cp td{background:#fff1e6;font-weight:700}
+#vPoTakaki .pt-tb td.sk0{color:#7a819c}
+#vPoTakaki .pt-tb td.sk1{color:#7a819c;border-left:3px solid transparent}
+#vPoTakaki .pt-tb td.dsc{font-weight:700}
+#vPoTakaki .pt-tb td.frc{color:#7a819c}
+#vPoTakaki .pt-tb td.cn{font-weight:700}
+#vPoTakaki .pt-tb tbody tr td.core{background:#e9f7ee}
+#vPoTakaki .pt-tb tbody tr td.sk1.core{border-left-color:#34b27b}
+#vPoTakaki .pt-tb tbody tr.disc td{background:#fdeff1}
+#vPoTakaki .pt-tb tbody tr.disc td.sk1{border-left-color:#e5737f}
+#vPoTakaki .pt-tb tbody tr td.tot{background:#fff6d6;font-weight:800}
+#vPoTakaki .pt-tb tbody tr td.pt-jt{background:#fff6c8}
+#vPoTakaki .pt-tb td.bf{color:var(--p-mu);min-width:62px}
+#vPoTakaki .pt-tb td.avg{color:#6b7392}
+#vPoTakaki .pt-tb td.z{color:#c0172b;font-weight:700}
 #vPoTakaki .pt-tb td.neg{color:#c00000}
-#vPoTakaki .pt-poh1{display:flex;align-items:center;gap:5px;justify-content:center}
-#vPoTakaki .pt-poh2{display:flex;align-items:center;gap:4px;justify-content:center;margin-top:2px;font-weight:600}
-#vPoTakaki .pt-tb th select,#vPoTakaki .pt-tb th input{font:inherit;font-size:10.5px;padding:0 3px;border:1px solid #9aa3a0;border-radius:4px;background:#fff;color:#111;height:19px}
-#vPoTakaki .pt-tb th input.pt-dt{width:104px}
-#vPoTakaki .pt-x{cursor:pointer;opacity:.55;font-size:14px;line-height:1;padding:0 3px}#vPoTakaki .pt-x:hover{opacity:1;color:#c00000}
-#vPoTakaki input.pt-p{width:56px;border:0;border-radius:4px;background:transparent;text-align:right;font:inherit;padding:1px 3px;color:#1f4fd8;font-weight:600}
-#vPoTakaki input.pt-p:hover{background:rgba(55,48,163,.07)}#vPoTakaki input.pt-p:focus{outline:2px solid #34b96f;background:#fff}
-#vPoTakaki input.pt-p:disabled{cursor:not-allowed;opacity:.6}
-#vPoTakaki input.pt-p::placeholder{color:#b8c2bd;font-weight:400}
-#vPoTakaki .pt-ton{display:inline-block;margin-top:8px;background:#fbe5d6;border:1px solid #efc9ae;border-radius:8px;padding:7px 12px;font-size:12px}
-#vPoTakaki .pt-ton table{border-collapse:collapse;width:auto;min-width:0}#vPoTakaki .pt-ton td{padding:1px 6px 1px 0}
-#vPoTakaki .pt-ton input{width:68px;text-align:right;font:inherit;font-weight:700;padding:1px 4px;border:1px solid #d9b394;border-radius:4px;background:#fff;color:#1f4fd8}
-#vPoTakaki .pt-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--mu);padding:6px 2px 0;align-items:center}
-#vPoTakaki .pt-sw{display:inline-block;width:14px;height:12px;border:1px solid rgba(0,0,0,.2);vertical-align:-2px;margin-right:4px;background:#e3f5e8}
-#vPoTakaki .pt-sw.d{background:#ffeef0;border-color:#f3b9bf}
+#vPoTakaki .pt-bd{display:inline-block;min-width:34px;text-align:center;padding:1px 10px;border-radius:99px;font-weight:800}
+#vPoTakaki .pt-bd.r{background:#fde2e4;color:#c0172b}
+#vPoTakaki .pt-bd.y{background:#fff0b8;color:#8a6200}
+#vPoTakaki .pt-bd.g{background:#d8f3e2;color:#0f7a3c}
+#vPoTakaki input.pt-p{width:54px;border:0;border-radius:8px;background:#edf1ff;text-align:right;font:inherit;font-weight:700;padding:2px 9px;color:#1f4fd8;height:22px;box-shadow:none}
+#vPoTakaki input.pt-p:placeholder-shown{background:#f0f2f9}
+#vPoTakaki input.pt-p::placeholder{color:transparent}
+#vPoTakaki input.pt-p:hover{background:#dfe6ff}#vPoTakaki input.pt-p:focus{outline:2px solid var(--p-gd);background:#fff}
+#vPoTakaki input.pt-p:disabled{cursor:not-allowed;opacity:.5}
+#vPoTakaki .pt-tb tbody tr.gt td{background:var(--p-nv0);color:#fff;font-weight:800;border-bottom:0;height:36px}
+#vPoTakaki input.pt-gd{width:56px;border:0;border-radius:99px;background:var(--p-gd);text-align:center;font:inherit;font-weight:800;padding:2px 6px;color:#1a1400;height:22px;box-shadow:none}
+#vPoTakaki input.pt-gd:focus{outline:2px solid #fff}
+#vPoTakaki .pt-tb tbody tr.cp td{background:#fff1df;color:#8a5200;font-weight:700;border-bottom:0;height:30px}
+/* ===== legenda & tonase ===== */
+#vPoTakaki .pt-leg{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:11.5px;color:var(--p-mu);padding:12px 4px 0;align-items:center}
+#vPoTakaki .pt-leg>span{display:inline-flex;align-items:center;gap:6px}
+#vPoTakaki .pt-sw{display:inline-block;width:18px;height:13px;border-radius:4px;border:1px solid}
+#vPoTakaki .pt-sw.cr{background:#e9f7ee;border-color:#9fd9b8}
+#vPoTakaki .pt-sw.dc{background:#fdeff1;border-color:#f0aab3}
+#vPoTakaki .pt-sw.r{background:#fde2e4;border-color:#f0aab3}
+#vPoTakaki .pt-sw.y{background:#fff0b8;border-color:#ecd277}
+#vPoTakaki .pt-sw.g{background:#d8f3e2;border-color:#9fd9b8}
+#vPoTakaki .pt-ton{display:inline-block;margin-top:12px;background:#fff1df;border:1px solid #f1d3ad;border-radius:12px;padding:9px 14px;font-size:12px;color:#8a5200}
+#vPoTakaki .pt-ton table{border-collapse:collapse;width:auto;min-width:0;margin-top:3px}#vPoTakaki .pt-ton td{padding:2px 8px 2px 0}
+#vPoTakaki .pt-ton input{width:72px;text-align:right;font:inherit;font-weight:700;padding:2px 6px;border:1px solid #e3c79f;border-radius:7px;background:#fff;color:#1f4fd8}
 #vPoTakaki .pt-er{color:#b00020}
 `;
     document.head.appendChild(s);
@@ -294,7 +342,7 @@
       const inf = P.info[r.plu] || { toko: 0, avg: 0 };
       const ctn = pos.map(po => toCtn(palOf(po.id, r.plu), cpOf(po)));
       const tot = ctn.reduce((a, b) => a + b, 0), s2 = r.s1 + tot;
-      const buf = s => inf.avg > 0 ? Math.max(0, (s - inf.avg) / inf.avg) : 0;
+      const tg = P.cfg.target, buf = s => r.qc > 0 && tg > 0 ? s / (tg * r.qc) - 1 : null;   // BUFFER % = DSI / target DSI - 1
       return { r, inf, ctn, tot, s2, b1: buf(r.s1), b2: buf(s2), d1: r.qc > 0 ? r.s1 / r.qc : null, d2: r.qc > 0 ? s2 / r.qc : null };
     });
     const T = { pal: pos.map(() => 0), ctn: pos.map(() => 0), tot: 0, s1: 0, s2: 0, qc: 0, avg: 0 };
@@ -327,70 +375,84 @@
   // teks baris di bawah judul: bisa diubah administrator (tersimpan per periode), kosong = otomatis
   const reqLine = () => P.reqCustom || defLine();
   const rqSize = v => Math.max(24, Math.min(90, String(v).length + 2));
+  const dss = s => pd(s).getUTCDate() + ' ' + MON[pd(s).getUTCMonth()] + ' ' + String(pd(s).getUTCFullYear()).slice(2);
+  const fmtKirim = s => s ? pd(s).getUTCDate() + ' ' + MON[pd(s).getUTCMonth()] + '/' + pd(s).getUTCFullYear() : 'Pilih tanggal';
+  const txT = v => String(Math.round(v * 10) / 10).replace('.', ',');
+  const f1 = v => v ? fmtP1(v) : '0';
+  // warna DSI akhir: < target-5 merah, target-5 .. < target kuning, >= target hijau (nilai dibulatkan seperti yang tampil)
+  const bdc = (d, T) => { const v = Math.round(d); return v < T - 5 ? 'r' : (v < T ? 'y' : 'g'); };
+  const pctTxt = v => { if (v == null) return '-'; const p = Math.round(v * 100); return (p > 0 ? '+' : '') + n0(p) + '%'; };
+  const legDsi = T => { const lo = T - 5; return ['DSI < ' + txT(lo), 'DSI ' + txT(lo) + '–' + (Number.isInteger(T) ? String(T - 1) : txT(T)), 'DSI ≥ ' + txT(T)]; };
+  // lima kartu ringkasan (dipakai halaman, JPG, dan Excel)
+  function kpis(R, C) {
+    const T = P.cfg.target, cp = P.cfg.cp, TT = C.T, hasQ = P.rows.some(r => r.qc > 0);
+    const below = C.rows.filter(x => x.r.qc > 0 && !x.r.disc && x.d2 != null && x.d2 < tgtOf(x.r, T) - 1e-9).length;
+    const cnt = {}; R.veh.forEach(v => { cnt[v] = (cnt[v] || 0) + 1; });
+    const palT = TT.pal.reduce((a, b) => a + b, 0);
+    return [
+      { c: '#f5b800', l: 'Rekomendasi', v: R.veh.length + ' PO', s: R.veh.length ? Object.keys(cnt).map(v => cnt[v] + ' × ' + v).join(' + ') : (hasQ ? 'semua item sudah memenuhi target' : 'QPD belum terbaca') },
+      { c: '#1a2656', l: 'Terisi sekarang', v: P.pos.length + ' PO', s: n0(TT.tot) + ' ctn · ' + f1(palT) + ' pallet' },
+      { c: '#1a2656', l: 'Kebutuhan core ≥ ' + txT(T) + ' hari', v: n0(R.need) + ' ctn', s: f1(R.need / cp) + ' pallet' },
+      { c: '#ef6b7b', l: 'Item DSI < target', v: String(below), s: 'setelah PO' },
+      { c: '#2fb67c', l: 'DSI total akhir', v: TT.qc > 0 ? n0(TT.s2 / TT.qc) + ' hari' : '-', s: TT.qc > 0 ? 'awal ' + n0(TT.s1 / TT.qc) + ' hari' : '' }
+    ];
+  }
   function head() {
-    const rq = P.reqFrom ? reqLine() : '';
-    return '<div class="pt-head"><span class="pt-ico">' + ic('truck') + '</span><div><div class="pt-t">EST. PO TAKAKI JATIM</div><div class="pt-s">'
+    const rq = P.reqFrom ? reqLine() : '', ok = P.ready && !P.loading && !P.err;
+    return '<div class="pt-top"><span class="pt-ico">' + ic('truck') + '</span><div style="min-width:0"><div class="pt-t">EST. PO TAKAKI JATIM</div><div class="pt-s">'
       + (P.reqFrom && P.tab !== 'kirim' ? '<input class="pt-rq" id="ptRq" size="' + rqSize(rq) + '" value="' + E(rq) + '" spellcheck="false" title="Klik untuk mengubah teks ini (ikut tampil di hasil download). Kosongkan lalu Enter untuk kembali otomatis."> · satuan CTN · hanya administrator' : 'satuan CTN · hanya administrator') + '</div></div>'
-      + (P.ready && !P.loading && !P.err ? '<span id="ptSeg" style="display:inline-flex;gap:4px;margin-left:6px"><button class="b ' + (P.tab !== 'kirim' ? 'p' : 's') + '" data-t="hitung">Hitung PO</button><button class="b ' + (P.tab === 'kirim' ? 'p' : 's') + '" data-t="kirim">Kirim PO</button></span>' : '')
+      + (ok ? '<span class="pt-seg" id="ptSeg"><button data-t="hitung" class="' + (P.tab !== 'kirim' ? 'on' : '') + '">Hitung PO</button><button data-t="kirim" class="' + (P.tab === 'kirim' ? 'on' : '') + '">Kirim PO</button></span>' : '')
       + '<span style="flex:1"></span>'
-      + '<button class="b s" id="ptRl">' + ic('refresh') + ' Muat ulang</button>'
-      + (P.ready && !P.loading && !P.err ? '<div class="dmw" id="ptDm"><button class="b p" id="ptDl">' + ic('down') + ' Download ' + ic('chev') + '</button>'
+      + '<button class="pt-btn" id="ptRl">' + ic('refresh') + ' Muat ulang</button>'
+      + (ok ? '<div class="dmw" id="ptDm"><button class="pt-btn gd" id="ptDl">' + ic('down') + ' Download ' + ic('chev') + '</button>'
         + '<div class="dmn"><a data-f="jpg">' + ic('image') + ' JPG</a><a data-f="xls">' + ic('sheet') + ' Excel (.xlsx)</a></div></div>' : '') + '</div>';
   }
-  function recoHtml() {
-    const R = reco(), T = P.cfg.target, cp = P.cfg.cp, C = calc();
-    const below = C.rows.filter(x => x.r.qc > 0 && !x.r.disc && x.d2 != null && x.d2 < tgtOf(x.r, T) - 1e-9).length;
-    let h = '<div class="pt-card"><div class="pt-row"><div><label class="k">Target DSI (hari)</label><br><input class="in" id="ptTg" inputmode="decimal" style="width:70px;text-align:right" value="' + E(String(T).replace('.', ',')) + '"></div>'
-      + '<div><label class="k">Cara isi otomatis</label><br><select class="in" id="ptMd"><option value="full"' + (P.mode === 'full' ? ' selected' : '') + '>Kendaraan diisi penuh (DSI diratakan)</option><option value="pas"' + (P.mode === 'pas' ? ' selected' : '') + '>Pas sampai target DSI</option></select></div>'
-      + '<button class="b p" id="ptApply"' + (R.veh.length ? '' : ' disabled') + '>' + ic('spark') + ' Terapkan rekomendasi</button>'
-      + '<button class="b s" id="ptAdd"' + (P.pos.length >= MAXPO ? ' disabled' : '') + '>' + ic('plus') + ' Tambah PO (mobil)</button>'
-      + '<div><label class="k">CTN per pallet</label><br><input class="in" id="ptCp" inputmode="decimal" style="width:60px;text-align:right;color:#1f4fd8;font-weight:700" value="' + E(String(P.cfg.cp).replace('.', ',')) + '" title="Berlaku untuk semua PO"></div>'
-      + (P.hid.size ? '<div class="note" style="align-self:center;padding:0">' + P.all.filter(r => P.hid.has(r.plu)).length + ' item disembunyikan · atur di Stock DCF &gt; Pengaturan Item</div>' : '') + '</div>'
-      + '<div class="pt-reco" style="margin-top:7px">';
-    if (!P.rows.some(r => r.qc > 0)) h += '<span class="pt-er">QPD belum terbaca - rekomendasi belum bisa dihitung.</span>';
-    else if (!R.veh.length) h += '<span class="pt-chip">Rekomendasi: 0 PO</span> Est. STOCK ' + E(dml(P.estDate)) + ' semua item sudah memenuhi target (core ' + E(String(T).replace('.', ',')) + ' hari, lainnya ' + E(String(Math.max(0, T - GAP)).replace('.', ',')) + ' hari).';
-    else {
-      const cnt = {}; R.veh.forEach(v => { cnt[v] = (cnt[v] || 0) + 1; });
-      h += '<span class="pt-chip k">Rekomendasi: ' + R.veh.length + ' PO</span> ' + Object.keys(cnt).map(v => '<b>' + cnt[v] + ' × ' + E(v) + '</b>').join(' + ')
-        + ' (muat maks. ' + n0(R.capCtn) + ' ctn = ' + fmtP1(R.capUnits / 10) + ' pallet). Kebutuhan agar item core DSI ≥ ' + E(String(T).replace('.', ',')) + ' hari dan item lain ≥ ' + E(String(Math.max(0, T - GAP)).replace('.', ',')) + ' hari: <b>' + n0(R.need) + ' ctn</b> (' + fmtP1(R.need / cp) + ' pallet).'
-        + (P.mode === 'full' ? ' Bila diisi penuh, DSI item core ≈ <b>' + n0(R.level) + ' hari</b>, item lain ≈ <b>' + n0(Math.max(0, R.level - GAP)) + ' hari</b>.' : '');
-    }
-    h += '<br><span class="pt-chip">Terisi sekarang: ' + P.pos.length + ' PO · ' + n0(C.T.tot) + ' ctn</span>'
-      + (P.pos.length && P.rows.some(r => r.qc > 0 && !r.disc) ? '<span class="pt-chip' + (below ? ' k' : '') + '">Item DSI &lt; target setelah PO: ' + below + '</span>' : '')
-      + '</div></div>';
-    return h;
+  function kpiHtml(R, C) {
+    return '<div class="pt-kpis">' + kpis(R, C).map(k => '<div class="pt-kp" style="--c:' + k.c + '"><small>' + E(k.l) + '</small><b>' + E(k.v) + '</b><span>' + E(k.s || '\u00a0') + '</span></div>').join('') + '</div>';
+  }
+  function ctlHtml(R) {
+    return '<div class="pt-ctl"><div><label>Target DSI (hari)</label><input class="pt-in n" id="ptTg" inputmode="decimal" style="width:84px" value="' + E(String(P.cfg.target).replace('.', ',')) + '"></div>'
+      + '<div><label>Cara isi otomatis</label><select class="pt-in" id="ptMd"><option value="full"' + (P.mode === 'full' ? ' selected' : '') + '>Kendaraan diisi penuh (DSI diratakan)</option><option value="pas"' + (P.mode === 'pas' ? ' selected' : '') + '>Pas sampai target DSI</option></select></div>'
+      + '<button class="pt-act gd" id="ptApply"' + (R.veh.length ? '' : ' disabled') + '>' + ic('spark') + ' Terapkan rekomendasi</button>'
+      + '<button class="pt-act" id="ptAdd"' + (P.pos.length >= MAXPO ? ' disabled' : '') + '>' + ic('plus') + ' Tambah PO (mobil)</button>'
+      + '<div><label>CTN per pallet</label><input class="pt-in n" id="ptCp" inputmode="decimal" style="width:84px" value="' + E(String(P.cfg.cp).replace('.', ',')) + '" title="Berlaku untuk semua PO"></div>'
+      + (P.hid.size ? '<div class="pt-note">' + P.all.filter(r => P.hid.has(r.plu)).length + ' item disembunyikan · atur di Stock DCF &gt; Pengaturan Item</div>' : '') + '</div>';
   }
   function tableHtml() {
-    const pos = P.pos, np = pos.length, d1 = hdrD() ? dmy(hdrD()) : '', ds = P.reqTo ? dmm(hdrD()).replace(' ', '-') : '';
+    const pos = P.pos, np = pos.length, d1 = hdrD() ? dss(hdrD()) : '';
     const kopt = sel => kendKeys().map(k => '<option' + (k === sel ? ' selected' : '') + '>' + E(k) + '</option>').join('');
-    const poh = pos.map((po, i) => '<th colspan="2" class="y"><div class="pt-poh1"><b>PO ' + (i + 1) + '</b><select class="pt-kd" data-po="' + po.id + '">' + kopt(po.kendaraan) + '</select><span class="pt-x" data-del="' + po.id + '" title="Hapus PO ini">×</span></div>'
-      + '<div class="pt-poh2">Kirim <input type="date" class="pt-dt" data-po="' + po.id + '" value="' + E(po.tgl_kirim || '') + '"></div></th>').join('');
+    const poh = pos.map((po, i) => '<th colspan="2" class="po"><div class="pt-poh1"><b>PO ' + (i + 1) + '</b><span class="pt-sel"><select class="pt-kd" data-po="' + po.id + '">' + kopt(po.kendaraan) + '</select></span><span class="pt-x" data-del="' + po.id + '" title="Hapus PO ini">×</span></div>'
+      + '<div class="pt-poh2">Kirim <label class="pt-dtw"><span class="pt-dtx">' + E(fmtKirim(po.tgl_kirim)) + '</span><input type="date" class="pt-dt" data-po="' + po.id + '" value="' + E(po.tgl_kirim || '') + '" title="Tanggal kirim PO ini"></label></div></th>').join('');
     let h = '<div class="pt-wrap"><table class="pt-tb"><thead>'
-      + '<tr class="h1"><th class="rs sk0" rowspan="3">NO</th><th class="rs sk1" rowspan="3">PLU DC</th><th class="rs sk2" rowspan="3">DESCRIPTION</th><th class="rs" rowspan="3">FRC</th>'
-      + '<th class="y" colspan="' + (np ? np * 2 : 2) + '">PO TAKAKI</th><th class="tp rs" rowspan="2">TOTAL<br>PO</th>'
-      + '<th class="gr" colspan="2">EST. STOCK DCF ' + E(d1) + '</th><th class="gr rs" rowspan="3">BUFFER %</th><th class="bl" colspan="2">DSI DCF ' + E(d1) + '</th>'
-      + '<th class="tn rs" rowspan="2">QPD<br>(Ctn)</th><th class="y rs" rowspan="2">JML TOKO<br>JUAL</th><th class="pc">AVERAGE</th></tr>'
-      + '<tr class="h2">' + (np ? poh : '<th colspan="2" class="y">belum ada PO</th>')
-      + '<th class="gr rs" rowspan="2">AWAL</th><th class="gr rs" rowspan="2">AKHIR</th><th class="bl rs" rowspan="2">AWAL</th><th class="bl rs" rowspan="2">AKHIR</th><th class="pc">OUTB (PB)</th></tr>'
-      + '<tr class="h3">' + (np ? pos.map(() => '<th class="y">PALLET</th><th class="y">CTN</th>').join('') : '<th class="y">PALLET</th><th class="y">CTN</th>')
-      + '<th class="tp">CTN</th>'
-      + '<th class="tn">per hari</th><th class="y">(toko)</th><th class="pc">PER WEEK</th></tr></thead><tbody>';
+      + '<tr class="h1"><th class="k rs sk0" rowspan="3">NO</th><th class="k al rs sk1" rowspan="3">PLU DC</th><th class="k al rs sk2" rowspan="3">DESCRIPTION</th><th class="k rs" rowspan="3">FRC</th>'
+      + '<th class="band" colspan="' + (np ? np * 2 : 2) + '">PO TAKAKI</th><th class="tp rs" rowspan="2">TOTAL<br>PO</th>'
+      + '<th class="st" colspan="2">EST. STOCK DCF<small>' + E(d1) + '</small></th><th class="bf rs" rowspan="3">BUFFER %</th><th class="ds" colspan="2">DSI DCF<small>' + E(d1) + '</small></th>'
+      + '<th class="lt rs" rowspan="2">QPD<br>(Ctn)</th><th class="lt rs" rowspan="2">JML TOKO<br>JUAL</th><th class="lt">AVERAGE</th></tr>'
+      + '<tr class="h2">' + (np ? poh : '<th colspan="2" class="po">belum ada PO</th>')
+      + '<th class="st rs" rowspan="2">AWAL</th><th class="st rs" rowspan="2">AKHIR</th><th class="dss rs" rowspan="2">AWAL</th><th class="dss rs" rowspan="2">AKHIR</th><th class="lt">OUTB (PB)</th></tr>'
+      + '<tr class="h3">' + (np ? pos.map(() => '<th class="ps">PALLET</th><th class="ps">CTN</th>').join('') : '<th class="ps">PALLET</th><th class="ps">CTN</th>')
+      + '<th class="tp">CTN</th><th class="lts">per hari</th><th class="lts">(toko)</th><th class="lts">PER WEEK</th></tr></thead><tbody>';
     P.rows.forEach((r, n) => {
-      h += '<tr data-p="' + E(r.plu) + '"' + (r.disc ? ' class="disc"' : '') + '><td class="c sk0">' + (n + 1) + '</td><td class="l sk1' + (r.core ? ' core' : '') + '">' + E(r.plu) + '</td><td class="l sk2' + (r.core ? ' core' : '') + '">' + E(r.desk) + '</td><td class="c">' + (r.frc ? n0(r.frc) : '-') + '</td>'
-        + (np ? pos.map(po => '<td class="pl"><input class="pt-p" inputmode="decimal" placeholder="-"' + (r.disc ? ' disabled title="Item discontinue - tidak bisa diisi"' : '') + ' data-po="' + po.id + '" data-p="' + E(r.plu) + '" value="' + fmtP(palOf(po.id, r.plu)) + '"></td><td data-k="c|' + po.id + '|' + E(r.plu) + '"></td>').join('') : '<td class="pl"></td><td></td>')
-        + '<td class="tot" data-k="t|' + E(r.plu) + '"></td><td data-k="s1|' + E(r.plu) + '"></td><td data-k="s2|' + E(r.plu) + '"></td><td class="bf" data-k="b2|' + E(r.plu) + '"></td>'
-        + '<td data-k="d1|' + E(r.plu) + '"></td><td data-k="d2|' + E(r.plu) + '"></td><td>' + q1(r.qc) + '</td><td class="pt-jt">' + ((P.info[r.plu] || {}).toko ? n0(P.info[r.plu].toko) : '-') + '</td><td>' + ((P.info[r.plu] || {}).avg ? n0(P.info[r.plu].avg) : '-') + '</td></tr>';
+      const k = E(r.plu), inf = P.info[r.plu] || {};
+      h += '<tr data-p="' + k + '"' + (r.disc ? ' class="disc"' : '') + '><td class="c sk0">' + (n + 1) + '</td><td class="l sk1' + (r.core ? ' core' : '') + '">' + k + '</td><td class="l dsc sk2' + (r.core ? ' core' : '') + '">' + E(r.desk) + '</td><td class="c frc">' + (r.frc ? n0(r.frc) : '-') + '</td>'
+        + (np ? pos.map(po => '<td class="pl"><input class="pt-p" inputmode="decimal" placeholder=" "' + (r.disc ? ' disabled title="Item discontinue - tidak bisa diisi"' : '') + ' data-po="' + po.id + '" data-p="' + k + '" value="' + fmtP(palOf(po.id, r.plu)) + '"></td><td class="cn" data-k="c|' + po.id + '|' + k + '"></td>').join('') : '<td class="pl"></td><td></td>')
+        + '<td class="tot" data-k="t|' + k + '"></td><td data-k="s1|' + k + '"></td><td data-k="s2|' + k + '"></td><td class="bf" data-k="b2|' + k + '"></td>'
+        + '<td data-k="d1|' + k + '"></td><td data-k="d2|' + k + '"></td><td>' + q1(r.qc) + '</td><td class="pt-jt">' + (inf.toko ? n0(inf.toko) : '-') + '</td><td class="avg">' + (inf.avg ? n0(inf.avg) : '-') + '</td></tr>';
     });
     h += '<tr class="gt"><td class="l skg" colspan="3">Grand Total</td><td></td>' + (np ? pos.map(po => '<td data-k="gp|' + po.id + '"></td><td data-k="gc|' + po.id + '"></td>').join('') : '<td></td><td></td>')
-      + '<td data-k="gt"></td><td data-k="gs1"></td><td data-k="gs2"></td><td data-k="gb2"></td><td data-k="gd1"></td><td class="gdc"><input class="pt-gd" inputmode="decimal" title="Klik untuk mengatur DSI total akhir: pallet semua PO disesuaikan proporsional" value=""></td><td data-k="gq"></td><td></td><td data-k="ga"></td></tr>'
+      + '<td data-k="gt"></td><td data-k="gs1"></td><td data-k="gs2"></td><td></td><td data-k="gd1"></td><td class="gdc"><input class="pt-gd" inputmode="decimal" title="Klik untuk mengatur DSI total akhir: pallet semua PO disesuaikan proporsional" value=""></td><td data-k="gq"></td><td></td><td data-k="ga"></td></tr>'
       + '<tr class="cp"><td class="l skg" colspan="3">Muatan kendaraan</td><td></td>' + (np ? pos.map(po => '<td colspan="2" data-k="cap|' + po.id + '"></td>').join('') : '<td colspan="2"></td>') + '<td colspan="9"></td></tr>'
       + '</tbody></table></div>';
     return h;
   }
+  function legHtml() {
+    const L = legDsi(P.cfg.target);
+    return '<div class="pt-leg"><span><i class="pt-sw cr"></i>Item core</span><span><i class="pt-sw dc"></i>Item discontinue</span>'
+      + '<span><i class="pt-sw r"></i><u id="ptL1" style="text-decoration:none">' + E(L[0]) + '</u></span><span><i class="pt-sw y"></i><u id="ptL2" style="text-decoration:none">' + E(L[1]) + '</u></span><span><i class="pt-sw g"></i><u id="ptL3" style="text-decoration:none">' + E(L[2]) + '</u></span>'
+      + '<span>Rata-rata PB per minggu = ' + (P.nw ? 'rata-rata ' + P.nw + ' minggu terakhir' : 'belum ada data') + ' (arsip PB) · JML TOKO JUAL = jumlah toko yang punya item tersebut · BUFFER % = DSI akhir ÷ target DSI − 1</span></div>';
+  }
   function tonHtml() {
-    return '<div class="pt-leg"><span><i class="pt-sw"></i>Item core</span><span><i class="pt-sw d"></i>Item discontinue</span></div>'
-      + '<div class="pt-ton"><b>Tonase Kendaraan (ctn)</b><table>' + kendKeys().map(k => '<tr><td><input class="pt-cap" data-k="' + E(k) + '" inputmode="numeric" value="' + n0(P.cfg.kend[k]) + '"></td><td>' + E(k) + '</td></tr>').join('') + '</table></div>'
-      + '<div class="pt-leg"><span>Rata-rata PB per minggu = ' + (P.nw ? 'rata-rata ' + P.nw + ' minggu terakhir yang tersedia' : 'belum ada data') + ' (arsip PB) · JML TOKO JUAL = jumlah toko yang punya item tersebut</span></div>';
+    return '<div class="pt-ton"><b>Tonase Kendaraan (ctn)</b><table>' + kendKeys().map(k => '<tr><td><input class="pt-cap" data-k="' + E(k) + '" inputmode="numeric" value="' + n0(P.cfg.kend[k]) + '"></td><td>' + E(k) + '</td></tr>').join('') + '</table></div>';
   }
   function paint() {
     const el = root(); if (!el) return; css();
@@ -402,7 +464,8 @@
       bindHead(); return;
     }
     if (P.tab === 'kirim') { el.innerHTML = head() + kirimPage(); bindHead(); return; }
-    el.innerHTML = head() + '<div id="ptReco">' + recoHtml() + '</div>' + tableHtml() + tonHtml();
+    const R = reco(), C = calc();
+    el.innerHTML = head() + '<div id="ptKpi">' + kpiHtml(R, C) + '</div>' + ctlHtml(R) + tableHtml() + legHtml() + tonHtml();
     bindHead(); recalc(); fixSticky();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fixSticky);   // ukur ulang setelah font Inter termuat
   }
@@ -415,34 +478,34 @@
     r2.querySelectorAll('th').forEach(t => { t.style.top = a + 'px'; });
     r3.querySelectorAll('th').forEach(t => { t.style.top = (a + b) + 'px'; });
   }
-  const setT = (k, t) => { const c = Q('#vPoTakaki [data-k="' + k + '"]'); if (c) c.textContent = t; };
-  function setBuf(k, v, s) {
-    const c = Q('#vPoTakaki [data-k="' + k + '"]'); if (!c) return;
-    const w = Math.min(100, v * 100 / 3);   // batang penuh pada buffer 300%
-    c.textContent = n0(v * 100) + '%'; c.classList.toggle('z', s <= 0);
-    c.style.background = s > 0 && w > 0 ? 'linear-gradient(90deg,#f6b26b ' + w + '%,#fff3e0 ' + w + '%)' : '';
+  const cellOf = k => Q('#vPoTakaki [data-k="' + k + '"]');
+  const setT = (k, t) => { const c = cellOf(k); if (c) c.textContent = t; };
+  function setBadge(k, d, T) {
+    const c = cellOf(k); if (!c) return;
+    c.innerHTML = d == null ? '-' : '<span class="pt-bd ' + bdc(d, T) + '">' + n0(d) + '</span>';
   }
   function recalc() {
-    const C = calc(), pos = P.pos;
+    const C = calc(), pos = P.pos, tg = P.cfg.target, R = reco();
     C.rows.forEach(x => {
-      const p = x.r.plu;
+      const p = E(x.r.plu);
       pos.forEach((po, k) => setT('c|' + po.id + '|' + p, x.ctn[k] ? n0(x.ctn[k]) : '-'));
       setT('t|' + p, x.tot ? n0(x.tot) : '-');
-      setT('s1|' + p, n0(x.r.s1)); const c1 = Q('#vPoTakaki [data-k="s1|' + p + '"]'); if (c1) c1.classList.toggle('z', x.r.s1 <= 0);
-      setT('s2|' + p, n0(x.s2)); const c2 = Q('#vPoTakaki [data-k="s2|' + p + '"]'); if (c2) c2.classList.toggle('z', x.s2 <= 0);
-      setBuf('b2|' + p, x.b2, x.s2);
-      setT('d1|' + p, x.d1 == null ? '-' : n0(x.d1)); setT('d2|' + p, x.d2 == null ? '-' : n0(x.d2));
+      setT('s1|' + p, n0(x.r.s1)); const c1 = cellOf('s1|' + p); if (c1) c1.classList.toggle('z', x.r.s1 <= 0);
+      setT('s2|' + p, n0(x.s2)); const c2 = cellOf('s2|' + p); if (c2) c2.classList.toggle('z', x.s2 <= 0);
+      setT('b2|' + p, pctTxt(x.b2));
+      setT('d1|' + p, x.d1 == null ? '-' : n0(x.d1)); setBadge('d2|' + p, x.d2, tg);
     });
-    const T = C.T, bt = s => T.avg > 0 ? Math.max(0, (s - T.avg) / T.avg) : 0;
+    const T = C.T;
     pos.forEach((po, k) => {
       setT('gp|' + po.id, fmtP1(T.pal[k])); setT('gc|' + po.id, T.ctn[k] ? n0(T.ctn[k]) : '-');
-      const cap = capOf(po), left = cap - T.ctn[k], c = Q('#vPoTakaki [data-k="cap|' + po.id + '"]');
+      const cap = capOf(po), left = cap - T.ctn[k], c = cellOf('cap|' + po.id);
       if (c) { c.textContent = muatText(po, T.ctn[k]); c.title = 'Muatan ' + n0(T.ctn[k]) + ' dari ' + n0(cap) + ' ctn (' + po.kendaraan + ')'; c.classList.toggle('neg', left < 0); c.style.textAlign = 'center'; }
     });
     setT('gt', T.tot ? n0(T.tot) : '-'); setT('gs1', n0(T.s1)); setT('gs2', n0(T.s2));
-    const g2 = Q('#vPoTakaki [data-k="gb2"]'); if (g2) g2.textContent = n0(bt(T.s2) * 100) + '%';
     setT('gd1', T.qc > 0 ? n0(T.s1 / T.qc) : '-'); { const gi = Q('#vPoTakaki input.pt-gd'); if (gi && document.activeElement !== gi) gi.value = T.qc > 0 ? n0(T.s2 / T.qc) : ''; } setT('gq', q1(T.qc)); setT('ga', n0(T.avg));
-    const rc = Q('#ptReco'); if (rc && !rc.contains(document.activeElement)) rc.innerHTML = recoHtml();
+    const kp = Q('#ptKpi'); if (kp) kp.innerHTML = kpiHtml(R, C);
+    const ap = Q('#ptApply'); if (ap && !P.busy) ap.disabled = !R.veh.length;
+    legDsi(tg).forEach((t, i) => { const e = Q('#ptL' + (i + 1)); if (e) e.textContent = t; });
   }
 
   // ---------------- download (JPG / Excel) ----------------
@@ -450,46 +513,67 @@
   const fname = ext => 'PO TAKAKI ' + (P.reqFrom || '') + ' s.d. ' + (P.reqTo || '') + '.' + ext;
   const poLabel = (po, i) => 'PO ' + (i + 1) + ' (Kirim ' + (po.tgl_kirim ? dmm(po.tgl_kirim) : '?') + ')';
 
+  // JPG: tampilan sama dengan halaman Hitung PO (header gelap, kartu ringkasan, tabel, legenda, tonase). Gaya inline agar ikut ke gambar.
   async function downloadJpg() {
-    const C = calc(), pos = P.pos, np = pos.length, T = C.T;
-    const FF = 'font-family:Calibri,Arial,sans-serif;', bd = 'border:1px solid #8b9490;', bdl = 'border:1px solid #cfd6d3;';
-    const DISC = '#ffeef0', Y = '#ffe600', TP = '#d6c6f2', G = '#d9f0e2', B = '#d4f1f9', TN = '#e9dfd6', PC = '#fde9d9', CORE = '#e3f5e8';
-    const th = (t, bg, at) => '<th ' + (at || '') + ' style="' + FF + bd + 'padding:3px 7px;background-color:' + bg + ';color:#111;font-size:11px;font-weight:bold;text-align:center;white-space:nowrap">' + t + '</th>';
-    const td = (t, bg, st) => '<td style="' + FF + bdl + 'padding:2px 7px;background-color:' + bg + ';color:#111;font-size:12px;white-space:nowrap;text-align:right;' + (st || '') + '">' + t + '</td>';
-    const bufTd = (v, st) => { const w = Math.min(100, v * 100 / 3); return td(n0(v * 100) + '%', '#ffffff', 'min-width:58px;' + (st <= 0 ? 'background-color:#fdd4d6;color:#9c0006;font-weight:bold;' : (w > 0 ? 'background-image:linear-gradient(90deg,#f6b26b ' + w + '%,#fff3e0 ' + w + '%);' : ''))); };
-    const zc = v => v <= 0 ? 'background-color:#fdd4d6;color:#9c0006;font-weight:bold;' : '';
-    const d1 = dmy(hdrD()), ds = dmm(hdrD()).replace(' ', '-');
-    let h = '<div style="' + FF + 'display:inline-block;background-color:#ffffff;padding:10px"><div style="font-weight:bold;font-size:19px;color:#111">EST. PO TAKAKI JATIM</div>'
-      + '<div style="font-size:12px;color:#333;padding-bottom:5px">' + E(reqLine()) + ' · satuan CTN</div>'
-      + '<table cellspacing="0" cellpadding="0" style="border-collapse:collapse"><thead>'
-      + '<tr>' + th('NO', '#fff', 'rowspan="3"') + th('PLU DC', '#fff', 'rowspan="3"') + th('DESCRIPTION', '#fff', 'rowspan="3"') + th('FRC', '#fff', 'rowspan="3"')
-      + th('PO TAKAKI', Y, 'colspan="' + (np ? np * 2 : 2) + '"') + th('TOTAL<br>PO', TP, 'rowspan="2"') + th('EST. STOCK DCF ' + E(d1), G, 'colspan="2"') + th('BUFFER %', G, 'rowspan="3"') + th('DSI DCF ' + E(d1), B, 'colspan="2"')
-      + th('QPD<br>(Ctn)', TN, 'rowspan="2"') + th('JML TOKO<br>JUAL', Y, 'rowspan="2"') + th('AVERAGE', PC) + '</tr>'
-      + '<tr>' + (np ? pos.map((po, i) => th(E(poLabel(po, i)), Y, 'colspan="2"')).join('') : th('belum ada PO', Y, 'colspan="2"'))
-      + th('AWAL', G, 'rowspan="2"') + th('AKHIR', G, 'rowspan="2"') + th('AWAL', B, 'rowspan="2"') + th('AKHIR', B, 'rowspan="2"') + th('OUTB (PB)', PC) + '</tr>'
-      + '<tr>' + (np ? pos.map(() => th('PALLET', Y) + th('CTN', Y)).join('') : th('PALLET', Y) + th('CTN', Y)) + th('CTN', TP)
-      + th('per hari', TN) + th('(toko)', Y) + th('PER WEEK', PC) + '</tr></thead><tbody>';
+    const C = calc(), R = reco(), pos = P.pos, np = pos.length, T = C.T, tg = P.cfg.target, K = kpis(R, C), d1 = dss(hdrD());
+    const FF = "font-family:'Segoe UI','Helvetica Neue',Calibri,Arial,sans-serif;";
+    const NV0 = '#0d1433', NV2 = '#1a2656', NV3 = '#27346f', GD = '#f5b800', TL = '#0e8583', TL2 = '#0b6f6d', LT = '#e8ebf6', LT2 = '#f1f3fa', ZB = '#f7f8fc', LN = '#eef0f7', INK = '#161d3f', MU = '#6b7392';
+    const th = (t, bg, fg, at, xs) => '<th ' + (at || '') + ' style="' + FF + 'background-color:' + bg + ';color:' + fg + ';font-size:11px;font-weight:700;letter-spacing:.05em;text-align:center;white-space:nowrap;padding:9px 13px;border-right:1px solid rgba(255,255,255,.1);line-height:1.35;' + (xs || '') + '">' + t + '</th>';
+    const td = (t, bg, xs, at) => '<td ' + (at || '') + ' style="' + FF + 'background-color:' + bg + ';color:' + INK + ';font-size:13px;white-space:nowrap;text-align:right;padding:5px 13px;border-bottom:1px solid ' + LN + ';' + (xs || '') + '">' + t + '</td>';
+    const pill = (t, bg, fg, xs) => '<span style="display:inline-block;background-color:' + bg + ';color:' + fg + ';border-radius:99px;padding:1px 11px;font-weight:700;' + (xs || '') + '">' + t + '</span>';
+    const sm = t => '<div style="font-size:10px;font-weight:600;letter-spacing:0;opacity:.85">' + t + '</div>';
+    const pal = v => '<span style="display:inline-block;min-width:38px;text-align:right;background-color:' + (v ? '#edf1ff' : '#f0f2f9') + ';color:#1f4fd8;font-weight:700;border-radius:8px;padding:2px 10px">' + (v ? fmtP(v) : '&#160;') + '</span>';
+    const BD = { r: ['#fde2e4', '#c0172b'], y: ['#fff0b8', '#8a6200'], g: ['#d8f3e2', '#0f7a3c'] };
+    const bd = d => { if (d == null) return '-'; const b = BD[bdc(d, tg)]; return '<span style="display:inline-block;min-width:34px;text-align:center;background-color:' + b[0] + ';color:' + b[1] + ';border-radius:99px;padding:1px 10px;font-weight:800">' + n0(d) + '</span>'; };
+    const dsh = '<span style="color:#b4bad0">-</span>';
+    let h = '<div style="' + FF + 'display:inline-block;background-color:#eceff8;padding:22px">'
+      // header gelap
+      + '<div style="background-color:' + NV0 + ';border-radius:18px;padding:16px 24px"><table cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr>'
+      + '<td style="vertical-align:middle;padding-right:15px"><div style="width:46px;height:46px;border-radius:13px;background-color:#f7931e;text-align:center;line-height:46px;font-size:24px">&#128666;</div></td>'
+      + '<td style="vertical-align:middle;white-space:nowrap"><div style="' + FF + 'font-weight:800;font-size:21px;color:#ffffff;line-height:1.25">EST. PO TAKAKI JATIM</div>'
+      + '<div style="' + FF + 'font-size:13px;color:#aab3d6;padding-top:2px">' + E(reqLine()) + ' · satuan CTN · hanya administrator</div></td></tr></table></div>'
+      // kartu ringkasan
+      + '<div style="display:flex;gap:12px;margin-top:14px">' + K.map(k => '<div style="flex:1;background-color:#ffffff;border:1px solid #e3e7f3;border-left:5px solid ' + k.c + ';border-radius:16px;padding:13px 18px 12px 16px">'
+        + '<div style="font-size:10.5px;font-weight:700;letter-spacing:.07em;color:' + MU + ';text-transform:uppercase;white-space:nowrap">' + E(k.l) + '</div>'
+        + '<div style="font-size:29px;font-weight:800;color:' + NV0 + ';line-height:1.2;white-space:nowrap">' + E(k.v) + '</div>'
+        + '<div style="font-size:12.5px;color:#7a8199;white-space:nowrap">' + E(k.s || '') + '&#160;</div></div>').join('') + '</div>'
+      // tabel
+      + '<div style="margin-top:14px;background-color:#ffffff;border:1px solid #dfe3f1;border-radius:16px;overflow:hidden"><table cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:0"><thead>'
+      + '<tr>' + th('NO', NV0, '#fff', 'rowspan="3"') + th('PLU DC', NV0, '#fff', 'rowspan="3"', 'text-align:left;') + th('DESCRIPTION', NV0, '#fff', 'rowspan="3"', 'text-align:left;') + th('FRC', NV0, '#fff', 'rowspan="3"')
+      + th('PO TAKAKI', NV2, GD, 'colspan="' + (np ? np * 2 : 2) + '"', 'letter-spacing:.34em;padding:11px;') + th('TOTAL<br/>PO', GD, '#1a1400', 'rowspan="2"')
+      + th('EST. STOCK DCF' + sm(E(d1)), NV3, '#fff', 'colspan="2"') + th('BUFFER %', NV3, '#fff', 'rowspan="3"') + th('DSI DCF' + sm(E(d1)), TL, '#fff', 'colspan="2"')
+      + th('QPD<br/>(Ctn)', LT, '#1b2352', 'rowspan="2"') + th('JML TOKO<br/>JUAL', LT, '#1b2352', 'rowspan="2"') + th('AVERAGE', LT, '#1b2352') + '</tr>'
+      + '<tr>' + (np ? pos.map((po, i) => th('<b>PO ' + (i + 1) + '</b>&#160; ' + pill(E(po.kendaraan), '#ffffff', '#1b2352', 'font-size:11.5px') + '<div style="padding-top:5px;font-weight:600">Kirim ' + pill(E(fmtKirim(po.tgl_kirim)), '#ffffff', '#1b2352', 'font-size:11.5px') + '</div>', NV2, '#fff', 'colspan="2"', 'letter-spacing:0;')).join('') : th('belum ada PO', NV2, '#fff', 'colspan="2"'))
+      + th('AWAL', NV3, '#fff', 'rowspan="2"') + th('AKHIR', NV3, '#fff', 'rowspan="2"') + th('AWAL', TL2, '#fff', 'rowspan="2"') + th('AKHIR', TL2, '#fff', 'rowspan="2"') + th('OUTB (PB)', LT, '#1b2352') + '</tr>'
+      + '<tr>' + (np ? pos.map(() => th('PALLET', LT, '#5a6388') + th('CTN', LT, '#5a6388')).join('') : th('PALLET', LT, '#5a6388') + th('CTN', LT, '#5a6388'))
+      + th('CTN', GD, '#1a1400') + th('per hari', LT2, '#1b2352') + th('(toko)', LT2, '#1b2352') + th('PER WEEK', LT2, '#1b2352') + '</tr></thead><tbody>';
     C.rows.forEach((x, n) => {
-      const r = x.r, wb = r.disc ? DISC : '#fff', cb = r.core ? CORE : (r.disc ? DISC : '#ffffff');
-      const bufTdW = (v, st) => bufTd(v, st).replace('background-color:#ffffff;', 'background-color:' + wb + ';');
-      h += '<tr>' + td(n + 1, wb, 'text-align:center') + td(E(r.plu), cb, 'text-align:left') + td(E(r.desk), cb, 'text-align:left') + td(r.frc ? n0(r.frc) : '-', wb, 'text-align:center')
-        + (np ? pos.map((po, k) => td(fmtP(palOf(po.id, r.plu)) || '-', '#fffdf0', 'color:#1f4fd8;font-weight:bold') + td(x.ctn[k] ? n0(x.ctn[k]) : '-', wb)).join('') : td('-', '#fffdf0') + td('-', wb))
-        + td(x.tot ? n0(x.tot) : '-', wb, 'font-weight:bold') + td(n0(r.s1), wb, zc(r.s1)) + td(n0(x.s2), wb, zc(x.s2)) + bufTdW(x.b2, x.s2)
-        + td(x.d1 == null ? '-' : n0(x.d1), wb) + td(x.d2 == null ? '-' : n0(x.d2), wb) + td(q1(r.qc), wb) + td(x.inf.toko ? n0(x.inf.toko) : '-', '#fff9a6') + td(x.inf.avg ? n0(x.inf.avg) : '-', wb) + '</tr>';
+      const r = x.r, z = n % 2 ? ZB : '#ffffff', cb = r.core ? '#e9f7ee' : (r.disc ? '#fdeff1' : z), wb = r.disc ? '#fdeff1' : z;
+      const bar = 'border-left:4px solid ' + (r.core ? '#34b27b' : (r.disc ? '#e5737f' : 'transparent')) + ';';
+      h += '<tr>' + td(n + 1, wb, 'text-align:center;color:#7a819c;') + td(E(r.plu), cb, 'text-align:left;color:#7a819c;' + bar) + td(E(r.desk), cb, 'text-align:left;font-weight:700;') + td(r.frc ? n0(r.frc) : '-', wb, 'text-align:center;color:#7a819c;')
+        + (np ? pos.map((po, k) => td(pal(palOf(po.id, r.plu)), wb) + td(x.ctn[k] ? n0(x.ctn[k]) : dsh, wb, 'font-weight:700;')).join('') : td(pal(0), wb) + td('', wb))
+        + td(x.tot ? n0(x.tot) : dsh, '#fff6d6', 'font-weight:800;') + td(n0(r.s1), wb, r.s1 <= 0 ? 'color:#c0172b;font-weight:700;' : '') + td(n0(x.s2), wb, x.s2 <= 0 ? 'color:#c0172b;font-weight:700;' : '') + td(pctTxt(x.b2), wb, 'color:' + MU + ';')
+        + td(x.d1 == null ? dsh : n0(x.d1), wb) + td(bd(x.d2), wb, 'text-align:center;') + td(q1(r.qc), wb) + td(x.inf.toko ? n0(x.inf.toko) : dsh, '#fff6c8') + td(x.inf.avg ? n0(x.inf.avg) : dsh, wb, 'color:' + MU + ';') + '</tr>';
     });
-    const gb = s => T.avg > 0 ? Math.max(0, (s - T.avg) / T.avg) : 0, tb = 'font-weight:bold;border-top:2px solid #6f7c76;';
-    h += '<tr>' + td('Grand Total', G, 'text-align:left;' + tb).replace('<td ', '<td colspan="4" ')
-      + (np ? pos.map((po, k) => td(fmtP1(T.pal[k]), G, tb) + td(T.ctn[k] ? n0(T.ctn[k]) : '-', G, tb)).join('') : td('', G, tb) + td('', G, tb))
-      + td(T.tot ? n0(T.tot) : '-', G, tb) + td(n0(T.s1), G, tb) + td(n0(T.s2), G, tb) + td(n0(gb(T.s2) * 100) + '%', G, tb)
-      + td(T.qc > 0 ? n0(T.s1 / T.qc) : '-', G, tb) + td(T.qc > 0 ? n0(T.s2 / T.qc) : '-', G, tb) + td(q1(T.qc), G, tb) + td('', G, tb) + td(n0(T.avg), G, tb) + '</tr>';
+    const g = 'background-color:' + NV0 + ';color:#ffffff;font-weight:800;border-bottom:0;padding:9px 13px;';
+    h += '<tr>' + td('Grand Total', NV0, g + 'text-align:left;', 'colspan="3"') + td('', NV0, g)
+      + (np ? pos.map((po, k) => td(fmtP1(T.pal[k]), NV0, g) + td(T.ctn[k] ? n0(T.ctn[k]) : '-', NV0, g)).join('') : td('', NV0, g) + td('', NV0, g))
+      + td(T.tot ? n0(T.tot) : '-', NV0, g) + td(n0(T.s1), NV0, g) + td(n0(T.s2), NV0, g) + td('', NV0, g)
+      + td(T.qc > 0 ? n0(T.s1 / T.qc) : '-', NV0, g) + td(T.qc > 0 ? '<span style="display:inline-block;min-width:34px;text-align:center;background-color:' + GD + ';color:#1a1400;border-radius:99px;padding:1px 10px;font-weight:800">' + n0(T.s2 / T.qc) + '</span>' : '-', NV0, g + 'text-align:center;')
+      + td(q1(T.qc), NV0, g) + td('', NV0, g) + td(n0(T.avg), NV0, g) + '</tr>';
     if (np) {
-      h += '<tr>' + td('Muatan kendaraan', PC, 'text-align:left;font-weight:bold').replace('<td ', '<td colspan="4" ')
-        + pos.map((po, k) => { const cap = capOf(po), left = cap - T.ctn[k]; return td(muatText(po, T.ctn[k]), PC, 'text-align:center;font-weight:bold;' + (left < 0 ? 'color:#c00000;' : '')).replace('<td ', '<td colspan="2" '); }).join('')
-        + '<td colspan="9" style="background-color:' + PC + ';' + bdl + '"></td></tr>';
+      const cp = 'background-color:#fff1df;color:#8a5200;font-weight:700;border-bottom:0;padding:8px 13px;';
+      h += '<tr>' + td('Muatan kendaraan', '#fff1df', cp + 'text-align:left;', 'colspan="4"')
+        + pos.map((po, k) => { const left = capOf(po) - T.ctn[k]; return td(E(muatText(po, T.ctn[k])), '#fff1df', cp + 'text-align:center;' + (left < 0 ? 'color:#c00000;' : ''), 'colspan="2"'); }).join('')
+        + td('', '#fff1df', cp, 'colspan="9"') + '</tr>';
     }
-    h += '</tbody></table><div style="font-size:11px;color:#333;padding-top:6px"><span style="display:inline-block;width:14px;height:11px;background-color:' + CORE + ';border:1px solid #999;vertical-align:-1px"></span> item core &#160;&#160; <span style="display:inline-block;width:14px;height:11px;background-color:' + DISC + ';border:1px solid #999;vertical-align:-1px"></span> item discontinue</div>'
-      + '<div style="display:inline-block;margin-top:6px;background-color:#fbe5d6;border:1px solid #efc9ae;padding:5px 12px;font-size:12px"><b>Tonase Kendaraan (ctn)</b>'
-      + kendKeys().map(k => '<div><b style="display:inline-block;width:46px;text-align:right">' + n0(P.cfg.kend[k]) + '</b> ' + E(k) + '</div>').join('') + '</div></div>';
+    const L = legDsi(tg), sw = (bg, bc) => '<span style="display:inline-block;width:18px;height:13px;border-radius:4px;background-color:' + bg + ';border:1px solid ' + bc + ';vertical-align:-2px;margin-right:6px"></span>';
+    h += '</tbody></table></div>'
+      + '<div style="padding:13px 4px 0;font-size:11.5px;color:' + MU + ';white-space:nowrap">' + sw('#e9f7ee', '#9fd9b8') + 'Item core &#160;&#160;&#160;' + sw('#fdeff1', '#f0aab3') + 'Item discontinue &#160;&#160;&#160;'
+      + sw('#fde2e4', '#f0aab3') + E(L[0]) + ' &#160;&#160;&#160;' + sw('#fff0b8', '#ecd277') + E(L[1]) + ' &#160;&#160;&#160;' + sw('#d8f3e2', '#9fd9b8') + E(L[2]) + ' &#160;&#160;&#160;'
+      + 'Rata-rata PB per minggu = ' + (P.nw ? 'rata-rata ' + P.nw + ' minggu terakhir' : 'belum ada data') + ' (arsip PB) · JML TOKO JUAL = jumlah toko yang punya item tersebut · BUFFER % = DSI akhir ÷ target DSI − 1</div>'
+      + '<div style="display:inline-block;margin-top:12px;background-color:#fff1df;border:1px solid #f1d3ad;border-radius:12px;padding:9px 16px;font-size:12px;color:#8a5200"><b>Tonase Kendaraan (ctn)</b>'
+      + kendKeys().map(k => '<div><b style="display:inline-block;width:50px;text-align:right;color:#1f4fd8">' + n0(P.cfg.kend[k]) + '</b> ' + E(k) + '</div>').join('') + '</div></div>';
     await htmlToJpg(h, fname('jpg'));
   }
 
@@ -528,90 +612,122 @@
       document.head.appendChild(s);
     });
   }
-  // Excel: tabel sama dengan halaman, memakai rumus (CTN = ROUND(pallet x ctn/plt), STOCK ada forecast = STOCK + TOTAL PO, buffer, DSI) agar bisa diedit lagi
+  // Excel: tampilan sama dengan halaman (header gelap, kartu ringkasan, tabel navy/emas/teal). Memakai rumus (CTN = ROUND(pallet x ctn/plt), STOCK akhir = awal + TOTAL PO,
+  // BUFFER = DSI akhir / target - 1, DSI) dan warna DSI otomatis (format bersyarat) agar bisa diedit lagi
   async function downloadXlsx() {
-    const EJ = await loadExcelJS(), C = calc(), pos = P.pos, np = pos.length, T = C.T, n = C.rows.length;
-    const wb = new EJ.Workbook(), ws = wb.addWorksheet('PO TAKAKI', { properties: { tabColor: { argb: 'FFFFE600' } } });
+    const EJ = await loadExcelJS(), C = calc(), R = reco(), pos = P.pos, np = pos.length, T = C.T, n = C.rows.length, tg = P.cfg.target, K = kpis(R, C);
+    const wb = new EJ.Workbook(), ws = wb.addWorksheet('PO TAKAKI', { properties: { tabColor: { argb: 'FFF5B800' } } });
     const L = c => { let t = ''; while (c > 0) { const m = (c - 1) % 26; t = String.fromCharCode(65 + m) + t; c = Math.floor((c - 1) / 26); } return t; };
     const solid = a => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: a } });
-    const bx = { top: { style: 'thin', color: { argb: 'FF8B9490' } }, left: { style: 'thin', color: { argb: 'FF8B9490' } }, bottom: { style: 'thin', color: { argb: 'FF8B9490' } }, right: { style: 'thin', color: { argb: 'FF8B9490' } } };
-    const Y = 'FFFFE600', DS = 'FFFFEEF0', TP = 'FFD6C6F2', G = 'FFD9F0E2', B = 'FFD4F1F9', TN = 'FFE9DFD6', PC = 'FFFDE9D9', PL = 'FFFFF9A6', GT = 'FFD9F0E2';
+    const bs = c => ({ style: 'thin', color: { argb: c || 'FFE3E7F3' } }), bx = { top: bs(), left: bs(), bottom: bs(), right: bs() };
+    const NV0 = 'FF0D1433', NV2 = 'FF1A2656', NV3 = 'FF27346F', GD = 'FFF5B800', TL = 'FF0E8583', TL2 = 'FF0B6F6D', LT = 'FFE8EBF6', LT2 = 'FFF1F3FA', ZB = 'FFF7F8FC', INK = 'FF161D3F', MU = 'FF6B7392';
     const cT = 5 + 2 * np, c1 = cT + 1, cs2 = cT + 2, cb2 = cT + 3, cd1 = cT + 4, cd2 = cT + 5, cq = cT + 6, cj = cT + 7, ca = cT + 8, NC = ca;
-    const R0 = 7, RG = R0 + n;
+    const h1 = 6, h2 = 7, h3 = 8, R0 = 9, RG = R0 + n;     // baris 3 = parameter tersembunyi, baris 4 = kartu ringkasan
     const put = (r, c, v, o) => { const cell = ws.getCell(r, c); if (v !== undefined && v !== null) cell.value = v; o = o || {};
-      cell.font = Object.assign({ name: 'Calibri', size: 10 }, o.font || {}); cell.alignment = Object.assign({ vertical: 'middle', horizontal: o.h || 'right', wrapText: !!o.wrap }, {}); cell.border = bx;
-      if (o.fill) cell.fill = solid(o.fill); if (o.nf) cell.numFmt = o.nf; return cell; };
-    const merge = (r1, c1_, r2, c2, v, o) => { for (let r = r1; r <= r2; r++) for (let c = c1_; c <= c2; c++) put(r, c, null, o); if (r1 !== r2 || c1_ !== c2) ws.mergeCells(r1, c1_, r2, c2); put(r1, c1_, v, o); };
-    ws.getCell(1, 1).value = 'EST. PO TAKAKI JATIM'; ws.getCell(1, 1).font = { name: 'Calibri', size: 14, bold: true };
-    ws.getCell(2, 1).value = reqLine() + ' (satuan CTN)'; ws.getCell(2, 1).font = { name: 'Calibri', size: 10 };
-    ws.getCell(3, 4).value = 'ctn/plt'; ws.getCell(3, 4).font = { name: 'Calibri', size: 9, italic: true }; ws.getCell(3, 4).alignment = { horizontal: 'right' };
+      cell.font = Object.assign({ name: 'Calibri', size: 10, color: { argb: INK } }, o.font || {}); cell.alignment = { vertical: 'middle', horizontal: o.h || 'right', wrapText: !!o.wrap };
+      cell.border = o.bd || bx; if (o.fill) cell.fill = solid(o.fill); if (o.nf) cell.numFmt = o.nf; return cell; };
+    const merge = (r1, c1_, r2, c2, v, o) => { for (let r = r1; r <= r2; r++) for (let c = c1_; c <= c2; c++) put(r, c, null, o); if (r1 !== r2 || c1_ !== c2) ws.mergeCells(r1, c1_, r2, c2); return put(r1, c1_, v, o); };
+    const none = { top: { style: 'thin', color: { argb: 'FFFFFFFF' } }, left: { style: 'thin', color: { argb: 'FFFFFFFF' } }, bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } }, right: { style: 'thin', color: { argb: 'FFFFFFFF' } } };
+    // --- judul (pita gelap) ---
+    merge(1, 1, 1, NC, 'EST. PO TAKAKI JATIM', { font: { size: 17, bold: true, color: { argb: 'FFFFFFFF' } }, h: 'left', fill: NV0, bd: none }); ws.getRow(1).height = 32;
+    merge(2, 1, 2, NC, reqLine() + ' · satuan CTN · hanya administrator', { font: { size: 10, color: { argb: 'FFAAB3D6' } }, h: 'left', fill: NV0, bd: none }); ws.getRow(2).height = 20;
+    // --- parameter rumus (baris 3 disembunyikan): target DSI di C3, ctn/plt tiap PO di kolom PALLET ---
+    ws.getCell(3, 3).value = tg; ws.getCell(3, 4).value = 'ctn/plt'; ws.getCell(3, 4).font = { name: 'Calibri', size: 9, italic: true }; ws.getCell(3, 4).alignment = { horizontal: 'right' };
     pos.forEach((po, k) => { const c = ws.getCell(3, 5 + 2 * k); c.value = cpOf(po); c.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1F4FD8' } }; c.alignment = { horizontal: 'center' }; });
-    const H = { font: { bold: true, size: 10 }, h: 'center', wrap: true };
-    const hd = (bg) => Object.assign({}, H, { fill: bg });
-    ['NO', 'PLU DC', 'DESCRIPTION', 'FRC'].forEach((t, i) => merge(4, i + 1, 6, i + 1, t, hd('FFFFFFFF')));
-    if (np) merge(4, 5, 4, 4 + 2 * np, 'PO TAKAKI', hd(Y));
-    pos.forEach((po, k) => { const pc = 5 + 2 * k; merge(5, pc, 5, pc + 1, poLabel(po, k), hd(Y)); put(6, pc, 'PALLET', hd(Y)); put(6, pc + 1, 'CTN', hd(Y)); });
-    merge(4, cT, 5, cT, 'TOTAL PO', hd(TP)); put(6, cT, 'CTN', hd(TP));
-    merge(4, c1, 4, cs2, 'EST. STOCK DCF ' + dmy(hdrD()), hd(G));
-    merge(5, c1, 6, c1, 'AWAL', hd(G)); merge(5, cs2, 6, cs2, 'AKHIR', hd(G));
-    merge(4, cb2, 6, cb2, 'BUFFER %', hd(G));
-    merge(4, cd1, 4, cd2, 'DSI DCF ' + dmy(hdrD()), hd(B));
-    merge(5, cd1, 6, cd1, 'AWAL', hd(B)); merge(5, cd2, 6, cd2, 'AKHIR', hd(B));
-    merge(4, cq, 5, cq, 'QPD (Ctn)', hd(TN)); put(6, cq, 'per hari', hd(TN));
-    merge(4, cj, 5, cj, 'JML TOKO JUAL', hd(Y)); put(6, cj, '(toko)', hd(Y));
-    put(4, ca, 'AVERAGE', hd(PC)); put(5, ca, 'OUTB (PB)', hd(PC)); put(6, ca, 'PER WEEK', hd(PC));
-    ws.getRow(5).height = 28; ws.getRow(3).hidden = true;   // ctn/plt dipakai rumus tetapi tidak ditampilkan
-    const NI = '#,##0', NP = '0%', N1 = '#,##0.0', NPL = '#,##0.0#';
+    ws.getRow(3).hidden = true;
+    // --- lima kartu ringkasan ---
+    const col = { '#f5b800': 'FFF5B800', '#1a2656': 'FF1A2656', '#ef6b7b': 'FFEF6B7B', '#2fb67c': 'FF2FB67C' };
+    for (let i = 0; i < 5; i++) {
+      const a = Math.floor(i * NC / 5) + 1, b = Math.floor((i + 1) * NC / 5), k = K[i];
+      const cell = merge(4, a, 4, b, null, { fill: 'FFFFFFFF', h: 'left', wrap: true, bd: { top: bs(), bottom: bs(), right: bs(), left: { style: 'thick', color: { argb: col[k.c] } } } });
+      cell.value = { richText: [{ text: k.l.toUpperCase() + '\n', font: { name: 'Calibri', size: 8, bold: true, color: { argb: MU } } }, { text: k.v + '\n', font: { name: 'Calibri', size: 17, bold: true, color: { argb: NV0 } } }, { text: k.s || ' ', font: { name: 'Calibri', size: 9, color: { argb: 'FF7A8199' } } }] };
+      cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true, indent: 1 };
+    }
+    ws.getRow(4).height = 58; ws.getRow(5).height = 8;
+    // --- header tabel ---
+    const H = (bg, fg) => ({ font: { bold: true, size: 10, color: { argb: fg || 'FFFFFFFF' } }, h: 'center', wrap: true, fill: bg });
+    ['NO', 'PLU DC', 'DESCRIPTION', 'FRC'].forEach((t, i) => merge(h1, i + 1, h3, i + 1, t, Object.assign(H(NV0), i === 1 || i === 2 ? { h: 'left' } : {})));
+    if (np) merge(h1, 5, h1, 4 + 2 * np, 'PO TAKAKI', H(NV2, GD)); else merge(h1, 5, h1, 6, 'PO TAKAKI', H(NV2, GD));
+    pos.forEach((po, k) => { const pc = 5 + 2 * k; merge(h2, pc, h2, pc + 1, 'PO ' + (k + 1) + ' · ' + po.kendaraan + '\nKirim ' + (po.tgl_kirim ? dmm(po.tgl_kirim) + '/' + pd(po.tgl_kirim).getUTCFullYear() : '?'), H(NV2));
+      put(h3, pc, 'PALLET', H(LT, 'FF5A6388')); put(h3, pc + 1, 'CTN', H(LT, 'FF5A6388')); });
+    if (!np) { merge(h2, 5, h2, 6, 'belum ada PO', H(NV2)); put(h3, 5, 'PALLET', H(LT, 'FF5A6388')); put(h3, 6, 'CTN', H(LT, 'FF5A6388')); }
+    merge(h1, cT, h2, cT, 'TOTAL PO', H(GD, 'FF1A1400')); put(h3, cT, 'CTN', H(GD, 'FF1A1400'));
+    merge(h1, c1, h1, cs2, 'EST. STOCK DCF\n' + dss(hdrD()), H(NV3)); merge(h2, c1, h3, c1, 'AWAL', H(NV3)); merge(h2, cs2, h3, cs2, 'AKHIR', H(NV3));
+    merge(h1, cb2, h3, cb2, 'BUFFER %', H(NV3));
+    merge(h1, cd1, h1, cd2, 'DSI DCF\n' + dss(hdrD()), H(TL)); merge(h2, cd1, h3, cd1, 'AWAL', H(TL2)); merge(h2, cd2, h3, cd2, 'AKHIR', H(TL2));
+    merge(h1, cq, h2, cq, 'QPD (Ctn)', H(LT, 'FF1B2352')); put(h3, cq, 'per hari', H(LT2, 'FF1B2352'));
+    merge(h1, cj, h2, cj, 'JML TOKO JUAL', H(LT, 'FF1B2352')); put(h3, cj, '(toko)', H(LT2, 'FF1B2352'));
+    put(h1, ca, 'AVERAGE', H(LT, 'FF1B2352')); put(h2, ca, 'OUTB (PB)', H(LT, 'FF1B2352')); put(h3, ca, 'PER WEEK', H(LT2, 'FF1B2352'));
+    ws.getRow(h1).height = 30; ws.getRow(h2).height = 32; ws.getRow(h3).height = 18;
+    const NI = '#,##0', NPL = 'General', NBF = '+0%;-0%;0%';
     C.rows.forEach((x, i) => {
-      const r = R0 + i, rr = x.r, f = (fml, res) => ({ formula: fml, result: res });
-      put(r, 1, i + 1, { h: 'center' }); put(r, 2, rr.plu, { h: 'left', nf: '@', fill: rr.core ? 'FFE3F5E8' : null }); put(r, 3, rr.desk, { h: 'left', fill: rr.core ? 'FFE3F5E8' : null }); put(r, 4, rr.frc || null, { h: 'center', nf: NI });
+      const r = R0 + i, rr = x.r, zb = i % 2 ? ZB : 'FFFFFFFF', wb = rr.disc ? 'FFFDEFF1' : zb, cb = rr.core ? 'FFE9F7EE' : wb, f = (fml, res) => ({ formula: fml, result: res });
+      const barC = rr.core ? 'FF34B27B' : (rr.disc ? 'FFE5737F' : null);
+      put(r, 1, i + 1, { h: 'center', fill: wb, font: { color: { argb: 'FF7A819C' } } });
+      put(r, 2, rr.plu, { h: 'left', nf: '@', fill: cb, font: { color: { argb: 'FF7A819C' } }, bd: barC ? Object.assign({}, bx, { left: { style: 'thick', color: { argb: barC } } }) : bx });
+      put(r, 3, rr.desk, { h: 'left', fill: cb, font: { bold: true } }); put(r, 4, rr.frc || '-', { h: 'center', nf: NI, fill: wb, font: { color: { argb: 'FF7A819C' } } });
       pos.forEach((po, k) => { const pc = 5 + 2 * k, pal = palOf(po.id, rr.plu);
-        put(r, pc, pal || null, { nf: NPL, font: { color: { argb: 'FF1F4FD8' }, bold: true }, fill: 'FFFFFDF0' });
-        put(r, pc + 1, f('ROUND(' + L(pc) + r + '*' + L(pc) + '$3,0)', x.ctn[k]), { nf: NI }); });
-      put(r, cT, np ? f('SUM(' + pos.map((po, k) => L(6 + 2 * k) + r).join(',') + ')', x.tot) : 0, { nf: NI, font: { bold: true } });
-      put(r, c1, rr.s1, { nf: NI });
-      put(r, cs2, f(L(c1) + r + '+' + L(cT) + r, x.s2), { nf: NI });
-      put(r, cb2, f('IF(' + L(ca) + r + '>0,MAX(0,(' + L(cs2) + r + '-' + L(ca) + r + ')/' + L(ca) + r + '),0)', x.b2), { nf: NP });
-      put(r, cd1, f('IF(' + L(cq) + r + '>0,' + L(c1) + r + '/' + L(cq) + r + ',"")', x.d1 == null ? '' : x.d1), { nf: NI });
-      put(r, cd2, f('IF(' + L(cq) + r + '>0,' + L(cs2) + r + '/' + L(cq) + r + ',"")', x.d2 == null ? '' : x.d2), { nf: NI });
-      put(r, cq, rr.qc, { nf: N1 }); put(r, cj, x.inf.toko || null, { nf: NI, fill: PL }); put(r, ca, x.inf.avg, { nf: NI });
-      if (rr.disc) for (let c = 1; c <= NC; c++) { const ce = ws.getCell(r, c); if (!ce.fill || !ce.fill.fgColor) ce.fill = solid(DS); }
+        put(r, pc, pal || null, { nf: NPL, font: { color: { argb: 'FF1F4FD8' }, bold: true }, fill: pal ? 'FFEDF1FF' : 'FFF0F2F9' });
+        put(r, pc + 1, f('ROUND(' + L(pc) + r + '*' + L(pc) + '$3,0)', x.ctn[k]), { nf: '#,##0;-#,##0;"-"', fill: wb, font: { bold: true } }); });
+      if (!np) { put(r, 5, null, { fill: 'FFF0F2F9' }); put(r, 6, null, { fill: wb }); }
+      put(r, cT, np ? f('SUM(' + pos.map((po, k) => L(6 + 2 * k) + r).join(',') + ')', x.tot) : 0, { nf: '#,##0;-#,##0;"-"', font: { bold: true, size: 10 }, fill: 'FFFFF6D6' });
+      put(r, c1, rr.s1, { nf: NI, fill: wb });
+      put(r, cs2, f(L(c1) + r + '+' + L(cT) + r, x.s2), { nf: NI, fill: wb });
+      put(r, cb2, f('IF(AND(' + L(cq) + r + '>0,$C$3>0),' + L(cs2) + r + '/($C$3*' + L(cq) + r + ')-1,"-")', x.b2 == null ? '-' : x.b2), { nf: NBF, fill: wb, font: { color: { argb: MU } } });
+      put(r, cd1, f('IF(' + L(cq) + r + '>0,' + L(c1) + r + '/' + L(cq) + r + ',"-")', x.d1 == null ? '-' : x.d1), { nf: NI, fill: wb, h: 'right' });
+      put(r, cd2, f('IF(' + L(cq) + r + '>0,' + L(cs2) + r + '/' + L(cq) + r + ',"-")', x.d2 == null ? '-' : x.d2), { nf: NI, fill: wb, h: 'center', font: { bold: true } });
+      put(r, cq, rr.qc, { nf: rr.qc >= 10 ? NI : '#,##0.0', fill: wb }); put(r, cj, x.inf.toko || null, { nf: NI, fill: 'FFFFF6C8' }); put(r, ca, x.inf.avg, { nf: NI, fill: wb, font: { color: { argb: MU } } });
     });
-    // Grand Total
-    const G0 = { fill: GT, font: { bold: true, size: 10 } }, sum = (c) => 'SUM(' + L(c) + R0 + ':' + L(c) + (RG - 1) + ')';
-    merge(RG, 1, RG, 4, 'Grand Total', Object.assign({ h: 'left' }, G0));
-    pos.forEach((po, k) => { put(RG, 5 + 2 * k, { formula: sum(5 + 2 * k), result: T.pal[k] }, Object.assign({ nf: NPL }, G0)); put(RG, 6 + 2 * k, { formula: sum(6 + 2 * k), result: T.ctn[k] }, Object.assign({ nf: NI }, G0)); });
-    const bt = s => T.avg > 0 ? Math.max(0, (s - T.avg) / T.avg) : 0;
-    put(RG, cT, { formula: sum(cT), result: T.tot }, Object.assign({ nf: NI }, G0)); put(RG, c1, { formula: sum(c1), result: T.s1 }, Object.assign({ nf: NI }, G0));
-    put(RG, cs2, { formula: sum(cs2), result: T.s2 }, Object.assign({ nf: NI }, G0));
-    put(RG, cb2, { formula: 'IF(' + L(ca) + RG + '>0,MAX(0,(' + L(cs2) + RG + '-' + L(ca) + RG + ')/' + L(ca) + RG + '),0)', result: bt(T.s2) }, Object.assign({ nf: NP }, G0));
-    put(RG, cd1, { formula: 'IF(' + L(cq) + RG + '>0,' + L(c1) + RG + '/' + L(cq) + RG + ',"")', result: T.qc > 0 ? T.s1 / T.qc : '' }, Object.assign({ nf: NI }, G0));
-    put(RG, cd2, { formula: 'IF(' + L(cq) + RG + '>0,' + L(cs2) + RG + '/' + L(cq) + RG + ',"")', result: T.qc > 0 ? T.s2 / T.qc : '' }, Object.assign({ nf: NI }, G0));
-    put(RG, cq, { formula: sum(cq), result: T.qc }, Object.assign({ nf: N1 }, G0)); put(RG, cj, null, G0); put(RG, ca, { formula: sum(ca), result: T.avg }, Object.assign({ nf: NI }, G0));
-    // Muatan kendaraan (nama kendaraan; 100% = nama saja), lalu kapasitas & sisa
+    // --- Grand Total (gelap) ---
+    const G0 = { fill: NV0, font: { bold: true, size: 10, color: { argb: 'FFFFFFFF' } } }, sum = c => 'SUM(' + L(c) + R0 + ':' + L(c) + (RG - 1) + ')', gd = (o) => Object.assign({}, G0, o || {});
+    merge(RG, 1, RG, 4, 'Grand Total', gd({ h: 'left' }));
+    pos.forEach((po, k) => { put(RG, 5 + 2 * k, { formula: n ? sum(5 + 2 * k) : '0', result: T.pal[k] }, gd({ nf: NPL })); put(RG, 6 + 2 * k, { formula: n ? sum(6 + 2 * k) : '0', result: T.ctn[k] }, gd({ nf: NI })); });
+    if (!np) { put(RG, 5, null, G0); put(RG, 6, null, G0); }
+    put(RG, cT, { formula: n ? sum(cT) : '0', result: T.tot }, gd({ nf: NI })); put(RG, c1, { formula: n ? sum(c1) : '0', result: T.s1 }, gd({ nf: NI })); put(RG, cs2, { formula: n ? sum(cs2) : '0', result: T.s2 }, gd({ nf: NI }));
+    put(RG, cb2, null, G0);
+    put(RG, cd1, { formula: 'IF(' + L(cq) + RG + '>0,' + L(c1) + RG + '/' + L(cq) + RG + ',"-")', result: T.qc > 0 ? T.s1 / T.qc : '-' }, gd({ nf: NI, h: 'right' }));
+    put(RG, cd2, { formula: 'IF(' + L(cq) + RG + '>0,' + L(cs2) + RG + '/' + L(cq) + RG + ',"-")', result: T.qc > 0 ? T.s2 / T.qc : '-' }, { nf: NI, h: 'center', fill: GD, font: { bold: true, size: 10, color: { argb: 'FF1A1400' } } });
+    put(RG, cq, { formula: n ? sum(cq) : '0', result: T.qc }, gd({ nf: NI })); put(RG, cj, null, G0); put(RG, ca, { formula: n ? sum(ca) : '0', result: T.avg }, gd({ nf: NI }));
+    ws.getRow(RG).height = 22;
+    // --- Muatan kendaraan (nama kendaraan; 100% = nama saja), kapasitas & sisa ---
+    const PCF = 'FFFFF1DF', BR = 'FF8A5200';
     let rr2 = RG + 1;
     if (np) {
-      const lab = (r, t) => merge(r, 1, r, 4, t, { h: 'left', fill: PC, font: { bold: true, size: 10 } });
+      const lab = (r, t) => merge(r, 1, r, 4, t, { h: 'left', fill: PCF, font: { bold: true, size: 10, color: { argb: BR } } });
       lab(rr2, 'Muatan kendaraan'); lab(rr2 + 1, 'Kapasitas kendaraan (ctn)'); lab(rr2 + 2, 'Sisa kapasitas (ctn)');
       pos.forEach((po, k) => { const pc = 5 + 2 * k, cap = capOf(po), cc = L(pc) + (rr2 + 1), tc = L(pc + 1) + RG, kn = String(po.kendaraan).replace(/"/g, '""');
         const fm = 'IF(AND(' + cc + '>0,' + cc + '-' + tc + '=0),"' + kn + '","' + kn + ' · "&IF(' + cc + '-' + tc + '<0,"Lebih ","Sisa ")&TEXT(ABS(' + cc + '-' + tc + '),"#,##0")&" / "&TEXT(' + cc + ',"#,##0")&" ("&TEXT(IF(' + cc + '>0,IF(' + cc + '>' + tc + ',INT(' + tc + '/' + cc + '*100),ROUND(' + tc + '/' + cc + '*100,0)),0)/100,"0%")&")")';
-        merge(rr2, pc, rr2, pc + 1, { formula: fm, result: muatText(po, T.ctn[k]) }, { h: 'center', fill: PC, font: { bold: true, size: 10 } });
-        merge(rr2 + 1, pc, rr2 + 1, pc + 1, cap, { nf: NI, h: 'center', fill: PC, font: { bold: true, size: 10 } });
-        merge(rr2 + 2, pc, rr2 + 2, pc + 1, { formula: cc + '-' + tc, result: cap - T.ctn[k] }, { nf: '#,##0;[Red]-#,##0', h: 'center', fill: PC, font: { bold: true, size: 10 } }); });
-      rr2 += 3;
+        const mo = { h: 'center', wrap: true, fill: PCF, font: { bold: true, size: 9, color: { argb: BR } } };
+        merge(rr2, pc, rr2, pc + 1, { formula: fm, result: muatText(po, T.ctn[k]) }, mo);
+        merge(rr2 + 1, pc, rr2 + 1, pc + 1, cap, Object.assign({ nf: NI }, mo));
+        merge(rr2 + 2, pc, rr2 + 2, pc + 1, { formula: cc + '-' + tc, result: cap - T.ctn[k] }, Object.assign({ nf: '#,##0;[Red]-#,##0' }, mo)); });
+      for (let r = rr2; r <= rr2 + 2; r++) for (let c = 5 + 2 * np; c <= NC; c++) put(r, c, null, { fill: PCF });
+      ws.getRow(rr2).height = 28; rr2 += 3;
     }
-    // Tonase kendaraan
-    rr2 += 1; ws.getCell(rr2, 1).value = 'Tonase Kendaraan (ctn)'; ws.getCell(rr2, 1).font = { name: 'Calibri', size: 10, bold: true };
-    kendKeys().forEach((k, i) => { const r = rr2 + 1 + i; put(r, 1, null, { fill: 'FFFBE5D6' }); put(r, 2, P.cfg.kend[k], { nf: NI, fill: 'FFFBE5D6', font: { bold: true } }); put(r, 3, k, { h: 'left', fill: 'FFFBE5D6' }); });
-    ws.getCell(rr2 + Object.keys(P.cfg.kend).length + 2, 1).value = 'Item core diberi warna hijau dan item discontinue merah muda (sama dengan Stock DCF). Kolom CTN, STOCK, BUFFER, DSI memakai rumus sehingga ikut berubah bila PALLET / ctn per pallet diubah. ctn per pallet ada di baris 3 (disembunyikan; klik kanan nomor baris > Unhide untuk mengubah).';
-    ws.getCell(rr2 + Object.keys(P.cfg.kend).length + 2, 1).font = { name: 'Calibri', size: 9, italic: true };
-    // lebar kolom, bekukan header, nol = merah muda
-    const wd = { 1: 5, 2: 11, 3: 30, 4: 6 }; wd[cT] = 9; wd[c1] = 9; wd[cs2] = 9; wd[cb2] = 10; wd[cd1] = 11; wd[cd2] = 11; wd[cq] = 9; wd[cj] = 10; wd[ca] = 11;
-    for (let c = 1; c <= NC; c++) ws.getColumn(c).width = wd[c] || (c >= 5 && c < cT ? ((c - 5) % 2 === 0 ? 9 : 8) : 9);
-    ws.views = [{ state: 'frozen', xSplit: 3, ySplit: 6, showGridLines: false }];
+    // --- legenda, tonase, catatan ---
+    rr2 += 1; const Lg = legDsi(tg);
+    { const sq = (cl, t) => [{ text: '\u25A0 ', font: { name: 'Calibri', size: 11, color: { argb: cl } } }, { text: t + '      ', font: { name: 'Calibri', size: 9, color: { argb: MU } } }];
+      ws.mergeCells(rr2, 1, rr2, NC);
+      ws.getCell(rr2, 1).value = { richText: [].concat(sq('FF9FD9B8', 'Item core'), sq('FFF0AAB3', 'Item discontinue'), sq('FFF0AAB3', Lg[0]), sq('FFECD277', Lg[1]), sq('FF9FD9B8', Lg[2])) };
+      ws.getCell(rr2, 1).alignment = { horizontal: 'left', vertical: 'middle' }; }
+    rr2 += 2; ws.getCell(rr2, 1).value = 'Tonase Kendaraan (ctn)'; ws.getCell(rr2, 1).font = { name: 'Calibri', size: 10, bold: true, color: { argb: BR } };
+    kendKeys().forEach((k, i) => { const r = rr2 + 1 + i; put(r, 1, null, { fill: PCF }); put(r, 2, P.cfg.kend[k], { nf: NI, fill: PCF, font: { bold: true, color: { argb: 'FF1F4FD8' } } }); put(r, 3, k, { h: 'left', fill: PCF, font: { color: { argb: BR } } }); });
+    const nk = Object.keys(P.cfg.kend).length;
+    ws.getCell(rr2 + nk + 2, 1).value = 'Warna DSI AKHIR otomatis mengikuti target DSI (sel C3, baris 3 disembunyikan: klik kanan nomor baris > Unhide). BUFFER % = DSI akhir / target DSI - 1. Kolom CTN, STOCK AKHIR, BUFFER, DSI memakai rumus sehingga ikut berubah bila PALLET / ctn per pallet / target diubah.';
+    ws.getCell(rr2 + nk + 2, 1).font = { name: 'Calibri', size: 9, italic: true, color: { argb: MU } };
+    // --- lebar kolom, bekukan header ---
+    const wd = { 1: 5, 2: 12, 3: 30, 4: 6 }; wd[cT] = 10; wd[c1] = 10; wd[cs2] = 10; wd[cb2] = 10; wd[cd1] = 8; wd[cd2] = 8; wd[cq] = 9; wd[cj] = 11; wd[ca] = 11;
+    for (let c = 1; c <= NC; c++) ws.getColumn(c).width = wd[c] || (c >= 5 && c < cT ? ((c - 5) % 2 === 0 ? 11 : 10) : 9);
+    ws.views = [{ state: 'frozen', xSplit: 3, ySplit: h3, showGridLines: false }];
     try {
-      [c1, cs2, cb2].forEach(c => ws.addConditionalFormatting({ ref: L(c) + R0 + ':' + L(c) + (RG - 1), rules: [{ type: 'cellIs', operator: 'equal', formulae: [0], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFDD4D6' } }, font: { color: { argb: 'FF9C0006' } } } }] }));
+      const rg = (c) => L(c) + R0 + ':' + L(c) + (RG - 1), a = L(cd2) + R0, cs = (bg, fg) => ({ fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: bg } }, font: { bold: true, color: { argb: fg } } });
+      ws.addConditionalFormatting({ ref: rg(cd2), rules: [
+        { type: 'expression', formulae: ['AND(ISNUMBER(' + a + '),ROUND(' + a + ',0)<$C$3-5)'], style: cs('FFFDE2E4', 'FFC0172B') },
+        { type: 'expression', formulae: ['AND(ISNUMBER(' + a + '),ROUND(' + a + ',0)>=$C$3-5,ROUND(' + a + ',0)<$C$3)'], style: cs('FFFFF0B8', 'FF8A6200') },
+        { type: 'expression', formulae: ['AND(ISNUMBER(' + a + '),ROUND(' + a + ',0)>=$C$3)'], style: cs('FFD8F3E2', 'FF0F7A3C') }] });
+      [c1, cs2].forEach(c => ws.addConditionalFormatting({ ref: rg(c), rules: [{ type: 'cellIs', operator: 'equal', formulae: [0], style: { font: { bold: true, color: { argb: 'FFC0172B' } } } }] }));
     } catch (e) { /* format bersyarat opsional */ }
+    try { ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }; } catch (e) { /* opsional */ }
     const buf = await wb.xlsx.writeBuffer();
     saveBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fname('xlsx'));
   }
@@ -834,6 +950,7 @@
     el.addEventListener('input', e => { if (e.target.id === 'ptRq') { e.target.size = rqSize(e.target.value); fitRq(e.target); } });
     el.addEventListener('keydown', e => { if (e.target.id === 'ptRq' && e.key === 'Enter') e.target.blur(); });
     el.addEventListener('click', e => {
+      const dtp = e.target.closest('input.pt-dt'); if (dtp && dtp.showPicker) { try { dtp.showPicker(); } catch (er) { /* browser lama: pakai kalender bawaan */ } }
       const sg = e.target.closest('#ptSeg button'); if (sg) { e.stopPropagation(); P.tab = sg.dataset.t; return paint(); }
       if (e.target.closest('#ptTglNow')) { P.tglPO = ''; return paint(); }
       const rm = e.target.closest('.pt-rm'); if (rm) { e.stopPropagation(); return rmItem(rm.dataset.rm); }
@@ -857,7 +974,7 @@
         } else if (c.contains('pt-kd') && po) {          // kendaraan
           must(await sbc().from('potakaki_po').update({ kendaraan: t.value }).eq('id', po.id)); po.kendaraan = t.value; recalc();
         } else if (c.contains('pt-dt') && po) {          // tanggal kirim
-          const v = t.value || null; must(await sbc().from('potakaki_po').update({ tgl_kirim: v }).eq('id', po.id)); po.tgl_kirim = v; if (P.tab === 'kirim') paint();
+          const v = t.value || null; must(await sbc().from('potakaki_po').update({ tgl_kirim: v }).eq('id', po.id)); po.tgl_kirim = v; if (P.tab === 'kirim') paint(); else { const sx = t.parentNode && t.parentNode.querySelector('.pt-dtx'); if (sx) sx.textContent = fmtKirim(v); }
         } else if (t.id === 'ptTgl') {                   // tanggal PO (Kirim PO); kosong = hari ini
           P.tglPO = t.value || ''; paint();
         } else if (t.id === 'ptRq') {                    // teks REQUEST PENGIRIMAN (kosong = otomatis)
@@ -872,9 +989,9 @@
           P.pos.forEach(po => { po.ctn_pallet = v; }); t.value = String(v).replace('.', ','); recalc();
         } else if (t.id === 'ptTg') {                    // target DSI
           const v = numIn(t.value); if (isNaN(v) || v <= 0) { msg('Target DSI tidak valid', true); t.value = String(P.cfg.target).replace('.', ','); return; }
-          await saveCfg('target_dsi', v); P.cfg.target = v; const rc = Q('#ptReco'); if (rc) rc.innerHTML = recoHtml();
+          await saveCfg('target_dsi', v); P.cfg.target = v; t.value = String(v).replace('.', ','); recalc();
         } else if (t.id === 'ptMd') {
-          P.mode = t.value; const rc = Q('#ptReco'); if (rc) rc.innerHTML = recoHtml();
+          P.mode = t.value; recalc();
         } else if (c.contains('pt-cap')) {               // tonase kendaraan
           const v = numIn(String(t.value).replace(/\./g, '')); if (isNaN(v) || v <= 0) { msg('Angka tidak valid', true); t.value = n0(P.cfg.kend[t.dataset.k]); return; }
           const kend = Object.assign({}, P.cfg.kend, { [t.dataset.k]: v }); await saveCfg('kendaraan', kend); P.cfg.kend = kend; t.value = n0(v); recalc();
