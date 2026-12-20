@@ -526,19 +526,17 @@
     const BD = { r: ['#fde2e4', '#c0172b'], y: ['#fff0b8', '#8a6200'], g: ['#d8f3e2', '#0f7a3c'] };
     const bd = d => { if (d == null) return '-'; const b = BD[bdc(d, tg)]; return '<span style="display:inline-block;min-width:34px;text-align:center;background-color:' + b[0] + ';color:' + b[1] + ';border-radius:99px;padding:1px 10px;font-weight:800">' + n0(d) + '</span>'; };
     const dsh = '<span style="color:#b4bad0">-</span>';
-    let h = '<div style="' + FF + 'display:inline-block;background-color:#eceff8;padding:22px">'
-      // header gelap
-      + '<div style="background-color:' + NV0 + ';border-radius:18px;padding:16px 24px"><table cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr>'
-      + '<td style="vertical-align:middle;padding-right:15px"><div style="width:46px;height:46px;border-radius:13px;background-color:#f7931e;text-align:center;line-height:46px;font-size:24px">&#128666;</div></td>'
-      + '<td style="vertical-align:middle;white-space:nowrap"><div style="' + FF + 'font-weight:800;font-size:21px;color:#ffffff;line-height:1.25">EST. PO TAKAKI JATIM</div>'
-      + '<div style="' + FF + 'font-size:13px;color:#aab3d6;padding-top:2px">' + E(reqLine()) + ' · satuan CTN · hanya administrator</div></td></tr></table></div>'
+    let h = '<div style="' + FF + 'display:inline-block;background-color:#ffffff;padding:22px">'
+      // judul: tulisan biasa tanpa latar warna
+      + '<div style="padding:0 4px 2px"><div style="' + FF + 'font-weight:800;font-size:21px;color:' + NV0 + ';line-height:1.25">EST. PO TAKAKI JATIM</div>'
+      + '<div style="' + FF + 'font-size:13px;color:' + MU + ';padding-top:2px">' + E(reqLine()) + ' · satuan CTN · hanya administrator</div></div>'
       // tabel
-      + '<div style="margin-top:14px;background-color:#ffffff;border:1px solid #dfe3f1;border-radius:16px;overflow:hidden"><table cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:0"><thead>'
+      + '<div style="margin-top:12px;background-color:#ffffff;border:1px solid #dfe3f1;border-radius:16px;overflow:hidden"><table cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:0"><thead>'
       + '<tr>' + th('NO', NV0, '#fff', 'rowspan="3"') + th('PLU DC', NV0, '#fff', 'rowspan="3"', 'text-align:left;') + th('DESCRIPTION', NV0, '#fff', 'rowspan="3"', 'text-align:left;') + th('FRC', NV0, '#fff', 'rowspan="3"')
       + th('PO TAKAKI', NV2, GD, 'colspan="' + (np ? np * 2 : 2) + '"', 'letter-spacing:.34em;padding:11px;') + th('TOTAL<br/>PO', GD, '#1a1400', 'rowspan="2"')
       + th('EST. STOCK DCF' + sm(E(d1)), NV3, '#fff', 'colspan="2"') + th('BUFFER %', NV3, '#fff', 'rowspan="3"') + th('DSI DCF' + sm(E(d1)), TL, '#fff', 'colspan="2"')
       + th('QPD<br/>(Ctn)', LT, '#1b2352', 'rowspan="2"') + th('JML TOKO<br/>JUAL', LT, '#1b2352', 'rowspan="2"') + th('AVERAGE', LT, '#1b2352') + '</tr>'
-      + '<tr>' + (np ? pos.map((po, i) => th('<b>PO ' + (i + 1) + '</b>&#160; ' + pill(E(po.kendaraan), '#ffffff', '#1b2352', 'font-size:11.5px') + '<div style="padding-top:5px;font-weight:600">Kirim ' + pill(E(fmtKirim(po.tgl_kirim)), '#ffffff', '#1b2352', 'font-size:11.5px') + '</div>', NV2, '#fff', 'colspan="2"', 'letter-spacing:0;')).join('') : th('belum ada PO', NV2, '#fff', 'colspan="2"'))
+      + '<tr>' + (np ? pos.map((po, i) => th('<b>PO ' + (i + 1) + '</b>&#160; Kirim ' + pill(E(fmtKirim(po.tgl_kirim)), '#ffffff', '#1b2352', 'font-size:11.5px'), NV2, '#fff', 'colspan="2"', 'letter-spacing:0;')).join('') : th('belum ada PO', NV2, '#fff', 'colspan="2"'))
       + th('AWAL', NV3, '#fff', 'rowspan="2"') + th('AKHIR', NV3, '#fff', 'rowspan="2"') + th('AWAL', TL2, '#fff', 'rowspan="2"') + th('AKHIR', TL2, '#fff', 'rowspan="2"') + th('OUTB (PB)', LT, '#1b2352') + '</tr>'
       + '<tr>' + (np ? pos.map(() => th('PALLET', LT, '#5a6388') + th('CTN', LT, '#5a6388')).join('') : th('PALLET', LT, '#5a6388') + th('CTN', LT, '#5a6388'))
       + th('CTN', GD, '#1a1400') + th('per hari', LT2, '#1b2352') + th('(toko)', LT2, '#1b2352') + th('PER WEEK', LT2, '#1b2352') + '</tr></thead><tbody>';
@@ -635,7 +633,7 @@
     const H = (bg, fg) => ({ font: { bold: true, size: 10, color: { argb: fg || 'FFFFFFFF' } }, h: 'center', wrap: true, fill: bg });
     ['NO', 'PLU DC', 'DESCRIPTION', 'FRC'].forEach((t, i) => merge(h1, i + 1, h3, i + 1, t, Object.assign(H(NV0), i === 1 || i === 2 ? { h: 'left' } : {})));
     if (np) merge(h1, 5, h1, 4 + 2 * np, 'PO TAKAKI', H(NV2, GD)); else merge(h1, 5, h1, 6, 'PO TAKAKI', H(NV2, GD));
-    pos.forEach((po, k) => { const pc = 5 + 2 * k; merge(h2, pc, h2, pc + 1, 'PO ' + (k + 1) + ' · ' + po.kendaraan + '\nKirim ' + (po.tgl_kirim ? dmm(po.tgl_kirim) + '/' + pd(po.tgl_kirim).getUTCFullYear() : '?'), H(NV2));
+    pos.forEach((po, k) => { const pc = 5 + 2 * k; merge(h2, pc, h2, pc + 1, 'PO ' + (k + 1) + ' Kirim ' + (po.tgl_kirim ? dmm(po.tgl_kirim) + '/' + pd(po.tgl_kirim).getUTCFullYear() : '?'), H(NV2));
       put(h3, pc, 'PALLET', H(LT, 'FF5A6388')); put(h3, pc + 1, 'CTN', H(LT, 'FF5A6388')); });
     if (!np) { merge(h2, 5, h2, 6, 'belum ada PO', H(NV2)); put(h3, 5, 'PALLET', H(LT, 'FF5A6388')); put(h3, 6, 'CTN', H(LT, 'FF5A6388')); }
     merge(h1, cT, h2, cT, 'TOTAL PO', H(GD, 'FF1A1400')); put(h3, cT, 'CTN', H(GD, 'FF1A1400'));
