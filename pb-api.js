@@ -158,7 +158,7 @@
     const CT = { 'P032': 'FF86EFAC', 'P036': 'FFF9A8D4', 'PCSA': 'FFFDE047', 'IGRMLG': 'FF5EEAD4', 'SAMPLE': 'FFFCA5A5' };
     const CF = ['FFBEF264', 'FFFDA4AF', 'FFFCD34D', 'FF99F6E4', 'FFF5D0A9'];
     const tcol = kd => { const k = String(kd || '').toUpperCase().replace(/\s+/g, ''); if (CT[k]) return CT[k]; let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return CF[h % CF.length]; };
-    const used = {};   // untuk legenda: teks -> warna
+    const used = {}, cnt = {};   // untuk legenda: teks -> warna, teks -> jumlah CTN
     good.concat(tt).forEach((x, i) => {
       const isTt = i >= good.length && !x.pm && !x.sm; let argb = null, lg = '';
       if (isTt) { argb = tcol(x.kode); lg = 'PB Titipan ' + (String(x.kode || '').trim() || '(tanpa kode)'); }
@@ -168,6 +168,9 @@
       else if (String(x.ket || '').trim()) { argb = CL.lain; lg = 'Keterangan lain'; }
       if (!argb) return;
       used[lg] = argb;
+      const q = lg === 'Item Sample' ? (Number(x.smq) || 0) : (x.pm || /\(\+\/-\)/.test(String(x.ket || ''))) && !isTt ? (x.pmq != null ? Number(x.pmq) : Number(x.fn) || 0) : (Number(x.fn) || 0);
+      cnt[lg] = (cnt[lg] || 0) + q;
+      if (lg !== 'Item Sample' && Number(x.smq) > 0) { used['Item Sample'] = CL.smp; cnt['Item Sample'] = (cnt['Item Sample'] || 0) + Number(x.smq); }   // sample di baris yang warnanya pemenuhan (+/-)
       for (let c = 1; c <= 9; c++) {
         const cell = ws.getCell(i + 2, c); cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb } };
         cell.font = Object.assign({}, cell.font || {}, { color: { argb: 'FF000000' } });
@@ -175,9 +178,9 @@
     });
     const lgk = Object.keys(used);
     if (lgk.length) {   // legenda warna di kolom K (di luar tabel data)
-      ws.getColumn(11).width = 34;
-      ws.getCell(1, 11).value = 'KETERANGAN WARNA'; ws.getCell(1, 11).font = { name: 'Calibri', size: 11, bold: true };
-      lgk.forEach((t, j) => { const c = ws.getCell(j + 2, 11); c.value = t; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: used[t] } }; c.font = { name: 'Calibri', size: 11, color: { argb: 'FF000000' } }; });
+      ws.getColumn(11).width = 38;
+      ws.getCell(1, 11).value = 'Keterangan'; ws.getCell(1, 11).font = { name: 'Calibri', size: 11, bold: true };
+      lgk.forEach((t, j) => { const c = ws.getCell(j + 2, 11); c.value = t + ' : ' + Math.round((cnt[t] || 0) * 10) / 10 + ' Ctn'; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: used[t] } }; c.font = { name: 'Calibri', size: 11, color: { argb: 'FF000000' } }; });
     }
     if (bad.length && !opt.noRevisi) {
       const rv = wb.addWorksheet('PERLU REVISI', { properties: { tabColor: { argb: 'FFDC2626' } } });
@@ -574,10 +577,10 @@
         const pmF = !!(o.fisik || o.npb), smF = !!o.smp;
         const add = o.fisik + o.smp;   // NPB tidak ada barang di mobil: FIX PB tetap, hanya KETR yang bertambah
         const hit = out.find(r => !r.why && String(r.kode || '').toUpperCase() === kd && ((String(p.plu || '').trim() && String(r.plu || '').trim() === String(p.plu).trim()) || normK(r.ds) === normK(p.deskripsi)));
-        if (hit) { hit.fn = (Number(hit.fn) || 0) + add; hit.ket = hit.ket ? hit.ket + ' · ' + ket : ket; if (pmF) hit.pm = true; if (smF) hit.sm = true; return; }
+        if (hit) { hit.fn = (Number(hit.fn) || 0) + add; hit.ket = hit.ket ? hit.ket + ' · ' + ket : ket; if (pmF) hit.pm = true; if (smF) hit.sm = true; hit.pmq = (hit.pmq || 0) + o.fisik + o.npb; hit.smq = (hit.smq || 0) + o.smp; return; }
         const z = (ob.zones || []).filter(x => !x.del && x.jd && monIso(x.jd) === mon && normK(x.zn) === normK(p.zona));
         const zz = z.find(x => cabEq(x.nama || x.cab, p.cabang)) || z[0];
-        extra.push({ kode: p.kode, toko: p.toko || '', plu: p.plu || '', ds: p.deskripsi, cab: String(p.cabang || '').toUpperCase(), jd: zz ? zz.jd : '', zn: p.zona || '', fn: add, ket: ket, pm: pmF, sm: smF });
+        extra.push({ kode: p.kode, toko: p.toko || '', plu: p.plu || '', ds: p.deskripsi, cab: String(p.cabang || '').toUpperCase(), jd: zz ? zz.jd : '', zn: p.zona || '', fn: add, ket: ket, pm: pmF, sm: smF, pmq: o.fisik + o.npb, smq: o.smp });
       });
       return { rows: out, extra: extra };
     } catch (e) { return { rows: rows, extra: [] }; }
