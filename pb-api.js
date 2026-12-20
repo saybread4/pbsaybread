@@ -134,7 +134,7 @@
     if (!good.length && !lenient) throw new Error('Tidak ada PB yang sesuai jadwal minggu depan. Periksa jadwal / zona.');
     const EJ = await loadExcelJS(), wb = wbIn || new EJ.Workbook();
     const ws = wb.addWorksheet('FIX PB');
-    ws.addRow(['Kode', 'Toko', 'Plu', 'Desc', 'Cabang', 'Jadwal Kirim', 'Zona', 'FIX PB', 'KETR']);
+    ws.addRow(['Kode', 'Toko', 'Plu', 'Desc', 'Cabang', 'Jadwal Kirim', 'Zona', 'PB (Ctn)', 'KETR']);
     good.forEach(x => ws.addRow([x.kode, x.toko, x.plu, proper(x.ds), nameOf(x.cab), x.jd ? isoDate(x.jd) : '', x.zn, x.fn, x.ket]));
     const tt = (d.titipan || []).slice();   // PB TITIPAN: paling bawah FIX PB
     tt.forEach(x => ws.addRow([x.kode, x.toko, x.plu, proper(x.ds), x.cab, x.jd ? isoDate(x.jd) : '', x.zn, x.fn, x.ket]));
@@ -149,9 +149,36 @@
       }
     }
     for (let c = 1; c <= 9; c++) ws.getCell(1, c).border = { bottom: { style: 'thin' } };
+    // warna baris berdasarkan KETR (kolom PB tetap kuning): TURUN -> ungu muda, pemenuhan (+/-) -> biru muda, keterangan lain -> oranye muda,
+    // PB Titipan -> satu warna per KODE titipan. Warna pastel pekat + huruf hitam agar tetap terbaca.
+    const CL = { turun: 'FFD8B4FE', pm: 'FF7DD3FC', lain: 'FFFDBA74' };
+    const CT = { 'P032': 'FF86EFAC', 'P036': 'FFF9A8D4', 'PCSA': 'FFFDE047', 'IGRMLG': 'FF5EEAD4', 'SAMPLE': 'FFFCA5A5' };
+    const CF = ['FFBEF264', 'FFFDA4AF', 'FFFCD34D', 'FF99F6E4', 'FFF5D0A9'];
+    const tcol = kd => { const k = String(kd || '').toUpperCase().replace(/\s+/g, ''); if (CT[k]) return CT[k]; let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return CF[h % CF.length]; };
+    const used = {};   // untuk legenda: teks -> warna
+    good.concat(tt).forEach((x, i) => {
+      const isTt = i >= good.length && !x.pm; let argb = null, lg = '';
+      if (isTt) { argb = tcol(x.kode); lg = 'PB Titipan ' + (String(x.kode || '').trim() || '(tanpa kode)'); }
+      else if (x.pm || /\(\+\/-\)/.test(String(x.ket || ''))) { argb = CL.pm; lg = 'Pemenuhan plus / minus (+/-)'; }
+      else if (/TURUN/i.test(String(x.ket || ''))) { argb = CL.turun; lg = 'Turun di toko lain'; }
+      else if (String(x.ket || '').trim()) { argb = CL.lain; lg = 'Keterangan lain'; }
+      if (!argb) return;
+      used[lg] = argb;
+      for (let c = 1; c <= 9; c++) {
+        if (c === 8) continue;   // kolom PB (Ctn) tetap kuning
+        const cell = ws.getCell(i + 2, c); cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb } };
+        cell.font = Object.assign({}, cell.font || {}, { color: { argb: 'FF000000' } });
+      }
+    });
+    const lgk = Object.keys(used);
+    if (lgk.length) {   // legenda warna di kolom K (di luar tabel data)
+      ws.getColumn(11).width = 34;
+      ws.getCell(1, 11).value = 'KETERANGAN WARNA'; ws.getCell(1, 11).font = { name: 'Calibri', size: 11, bold: true };
+      lgk.forEach((t, j) => { const c = ws.getCell(j + 2, 11); c.value = t; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: used[t] } }; c.font = { name: 'Calibri', size: 11, color: { argb: 'FF000000' } }; });
+    }
     if (bad.length) {
       const rv = wb.addWorksheet('PERLU REVISI', { properties: { tabColor: { argb: 'FFDC2626' } } });
-      rv.addRow(['Kode', 'Toko', 'Plu', 'Desc', 'Cabang', 'Zona', 'Jadwal', 'FIX PB', 'KETR', 'ALASAN (mohon direvisi)']);
+      rv.addRow(['Kode', 'Toko', 'Plu', 'Desc', 'Cabang', 'Zona', 'Jadwal', 'PB (Ctn)', 'KETR', 'ALASAN (mohon direvisi)']);
       bad.forEach(x => rv.addRow([x.kode, x.toko, x.plu, proper(x.ds), nameOf(x.cab), x.zn, slash(x.jd), x.fn, x.ket, x.why]));
       styleSheet(rv, 10, [55, 190, 62, 190, 85, 41, 71, 62, 167, 290], 'FFFECACA');
       for (let r = 1; r <= bad.length + 1; r++) { rv.getCell(r, 1).numFmt = '@'; rv.getCell(r, 3).numFmt = '@'; if (r > 1) rv.getCell(r, 10).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFB91C1C' } }; }
@@ -543,10 +570,10 @@
         const ket = [o.fisik ? fmt(o.fisik) + ' CTN FISIK SAJA (+/-)' : '', o.npb ? fmt(o.npb) + ' CTN NPB (+/-)' : ''].filter(Boolean).join(' · ');
         const add = o.fisik;   // NPB tidak ada barang di mobil: FIX PB tetap, hanya KETR yang bertambah
         const hit = out.find(r => !r.why && String(r.kode || '').toUpperCase() === kd && ((String(p.plu || '').trim() && String(r.plu || '').trim() === String(p.plu).trim()) || normK(r.ds) === normK(p.deskripsi)));
-        if (hit) { hit.fn = (Number(hit.fn) || 0) + add; hit.ket = hit.ket ? hit.ket + ' · ' + ket : ket; return; }
+        if (hit) { hit.fn = (Number(hit.fn) || 0) + add; hit.ket = hit.ket ? hit.ket + ' · ' + ket : ket; hit.pm = true; return; }
         const z = (ob.zones || []).filter(x => !x.del && x.jd && monIso(x.jd) === mon && normK(x.zn) === normK(p.zona));
         const zz = z.find(x => cabEq(x.nama || x.cab, p.cabang)) || z[0];
-        extra.push({ kode: p.kode, toko: p.toko || '', plu: p.plu || '', ds: p.deskripsi, cab: String(p.cabang || '').toUpperCase(), jd: zz ? zz.jd : '', zn: p.zona || '', fn: add, ket: ket });
+        extra.push({ kode: p.kode, toko: p.toko || '', plu: p.plu || '', ds: p.deskripsi, cab: String(p.cabang || '').toUpperCase(), jd: zz ? zz.jd : '', zn: p.zona || '', fn: add, ket: ket, pm: true });
       });
       return { rows: out, extra: extra };
     } catch (e) { return { rows: rows, extra: [] }; }
