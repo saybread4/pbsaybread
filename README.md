@@ -14,6 +14,8 @@ Web PB (permintaan barang) SAY BREAD. Situs statis (tanpa build) dengan database
 | `pb-stokdcf.js` | Menu **Stock DCF** (administrator): sub halaman Stock & Data ED |
 | `pb-titipan.js` | Menu **PB Titipan** (hanya administrator, di bawah PB Manual) + tab **Setting > PB Titipan** (daftar kode, item di form, saklar tonase / Download Master, riwayat): PB di luar toko reguler; ikut tonase zona, tidak mengurangi stok |
 | `migrasi-pb-titipan.sql` | Tabel & fungsi PB Titipan (`pb_titipan`, `pb_titipan_item`, `pb_titipan_kode` berisi daftar kode P032/P036/PCSA/IGR MLG/SAMPLE, `titipan_tonase`). **Jalankan sekali di Supabase SQL Editor** |
+| `pb-pemenuhan.js` | Menu **Pemenuhan Selisih** (hanya administrator, di bawah PB Titipan): penggantian item kurang / lebih (+/-) dari kiriman sebelumnya. FISIK = barang dikirim lagi (ikut tonase), NPB = hanya proses terima barang (tanpa tonase). Masuk ke sheet FIX PB Download Master dengan KETR otomatis |
+| `migrasi-pemenuhan.sql` | Tabel `pb_pemenuhan` & fungsi `pemenuhan_tonase`. **Jalankan sekali di Supabase SQL Editor** |
 | `pb-potakaki.js` | Menu **PO TAKAKI** (hanya administrator): PO per mobil, rekomendasi jumlah PO |
 | `migrasi-po-takaki.sql` | Tabel & fungsi database halaman PO TAKAKI (jalankan sekali di Supabase SQL Editor) |
 | `pb-theme.css` | Tema v5: sidebar/bottom-bar, Inter, dashboard, motion (dimuat setelah CSS di `index.html`) |

@@ -513,6 +513,44 @@
     } catch (e) { /* migrasi-pb-titipan.sql belum dijalankan / gagal dibaca: tonase tanpa titipan */ }
     return R;
   }
+  // ---------- Pemenuhan Selisih (migrasi-pemenuhan.sql): jenis FISIK ikut TONASE zona; jenis NPB tidak ada barang di mobil ----------
+  async function withPemenuhan(R) {
+    try {
+      if (!R || !Array.isArray(R.zones) || !Array.isArray(R.dates) || !R.dates.length) return R;
+      const mon = monIso(R.dates[0]), rows = await rpc('pemenuhan_tonase', { p_minggu: mon });
+      (rows || []).forEach(t => {
+        const hit = R.zones.filter(z => !z.del && z.jd && monIso(z.jd) === mon && normK(z.zn) === normK(t.zona));
+        const z = hit.find(x => cabEq(x.nama || x.cab, t.cabang)) || hit[0];
+        if (z) { z.pb = (Number(z.pb) || 0) + Number(t.ctn || 0); z.pm = (z.pm || 0) + Number(t.ctn || 0); }
+      });
+    } catch (e) { /* migrasi-pemenuhan.sql belum dijalankan / gagal dibaca: tonase tanpa pemenuhan */ }
+    return R;
+  }
+  // FISIK: qty ditambahkan ke baris FIX PB toko + item yang sama; NPB: qty FIX PB tetap, hanya KETR diisi (otomatis); toko + item tanpa baris -> baris baru di paling bawah
+  async function mergePemenuhan(ob, rows) {
+    const extra = [];
+    try {
+      if (!ob || !Array.isArray(ob.dates) || !ob.dates.length) return { rows: rows, extra: extra };
+      const mon = monIso(ob.dates[0]);
+      const q = await sb.from('pb_pemenuhan').select('kode,toko,cabang,zona,plu,deskripsi,qty,jenis').eq('minggu', mon).order('dibuat_at', { ascending: true });
+      if (q.error || !(q.data || []).length) return { rows: rows, extra: extra };
+      const g = {};   // gabung per toko + item
+      q.data.forEach(p => { const k = String(p.kode).toUpperCase() + '|' + (String(p.plu || '').trim() || normK(p.deskripsi)); const o = g[k] || (g[k] = { p: p, fisik: 0, npb: 0 }); if (p.jenis === 'NPB') o.npb += Number(p.qty) || 0; else o.fisik += Number(p.qty) || 0; });
+      const fmt = v => Number(v).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+      const out = rows.map(r => Object.assign({}, r));
+      Object.keys(g).forEach(k => {
+        const o = g[k], p = o.p, kd = String(p.kode).toUpperCase();
+        const ket = [o.fisik ? fmt(o.fisik) + ' CTN FISIK SAJA (+/-)' : '', o.npb ? fmt(o.npb) + ' CTN NPB (+/-)' : ''].filter(Boolean).join(' · ');
+        const add = o.fisik;   // NPB tidak ada barang di mobil: FIX PB tetap, hanya KETR yang bertambah
+        const hit = out.find(r => !r.why && String(r.kode || '').toUpperCase() === kd && ((String(p.plu || '').trim() && String(r.plu || '').trim() === String(p.plu).trim()) || normK(r.ds) === normK(p.deskripsi)));
+        if (hit) { hit.fn = (Number(hit.fn) || 0) + add; hit.ket = hit.ket ? hit.ket + ' · ' + ket : ket; return; }
+        const z = (ob.zones || []).filter(x => !x.del && x.jd && monIso(x.jd) === mon && normK(x.zn) === normK(p.zona));
+        const zz = z.find(x => cabEq(x.nama || x.cab, p.cabang)) || z[0];
+        extra.push({ kode: p.kode, toko: p.toko || '', plu: p.plu || '', ds: p.deskripsi, cab: String(p.cabang || '').toUpperCase(), jd: zz ? zz.jd : '', zn: p.zona || '', fn: add, ket: ket });
+      });
+      return { rows: out, extra: extra };
+    } catch (e) { return { rows: rows, extra: [] }; }
+  }
   // baris titipan untuk sheet FIX PB (paling bawah) pada minggu kirim yang sama dengan Download Master
   async function titipanRows(ob) {
     try {
@@ -540,7 +578,8 @@
     if ((pv.items || []).length) sheetPivot(wb, Object.assign({}, pv, { items: pv.items.filter(it => keepPivotItem(it)) }), d.title);   // item tidak aktif tidak ikut
     const sp = d.stock || {};
     if ((sp.items || []).length) sheetStock(wb, sp, d.title, ob.stockDate);
-    const b = await buildRekapBook({ names: d.names, rows: d.rows, titipan: await titipanRows(ob) }, true, wb);   // FIX PB (+ PB TITIPAN di baris paling bawah) + PERLU REVISI
+    const pm = await mergePemenuhan(ob, d.rows || []);   // Pemenuhan Selisih: FISIK / NPB masuk baris toko + item yang sama
+    const b = await buildRekapBook({ names: d.names, rows: pm.rows, titipan: (await titipanRows(ob)).concat(pm.extra) }, true, wb);   // FIX PB (+ PB TITIPAN di baris paling bawah) + PERLU REVISI
     return { wb: wb, bad: b.bad };
   }
 
@@ -803,7 +842,7 @@
       return r;
     },
     async getStockPlan(token, force) { return snap('stock_plan', !!force, () => rpc('get_stock_plan', { p_force: !!force })); },
-    async getOutbound(token, force, w) { const cur = w === 'cur'; return withTitipan(await snap(cur ? 'outbound_cur' : 'outbound_next', !!force, () => rpc('get_outbound', { p_force: !!force, p_w: cur ? 'cur' : 'next' }))); },
+    async getOutbound(token, force, w) { const cur = w === 'cur'; return withPemenuhan(await withTitipan(await snap(cur ? 'outbound_cur' : 'outbound_next', !!force, () => rpc('get_outbound', { p_force: !!force, p_w: cur ? 'cur' : 'next' })))); },
     async exportMaster() {
       const d = await rpc('export_master'), today = todayJkt();
       let jw = null, who = 'Administrator \u00b7 SEMUA CAB';
@@ -823,7 +862,7 @@
         });
         fix((d.pivot || {}).items); fix((d.outbound || {}).items); fix((d.stock || {}).items); fix(d.rows);
       } catch (e) { /* tetap pakai PLU & nama bawaan export */ }
-      try { if (d.outbound) await withTitipan(d.outbound); } catch (e) { /* tonase tanpa titipan */ }   // PB PER ZONA ikut titipan
+      try { if (d.outbound) { await withTitipan(d.outbound); await withPemenuhan(d.outbound); } } catch (e) { /* tonase tanpa titipan */ }   // PB PER ZONA ikut titipan
       const m = await buildMasterBook(d, jw, who, today);
       return { name: 'Master PB ' + d.title + '.xlsx', b64: await toB64(m.wb), bad: m.bad };
     },
