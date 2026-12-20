@@ -2,7 +2,8 @@
    Dipakai bila kiriman sebelumnya ada item yang kurang / lebih (+/-) dan harus dipenuhi di kiriman berikutnya:
    - jenis FISIK : barang fisik dikirim lagi, NPB tidak ditambah  -> ikut TONASE zona, KETR "n CTN FISIK SAJA (+/-)"
    - jenis NPB   : hanya proses terima barang (NPB) di program, tidak ada barang naik mobil -> TIDAK ikut tonase, KETR "n CTN NPB (+/-)"
-   - Download Master: FISIK menambah FIX PB toko + item yang sama; NPB tidak mengubah angka FIX PB, hanya KETR (otomatis). Bila belum ada barisnya, dibuat baris baru di bawah (pb-api.js).
+   - jenis SAMPLE: ITEM SAMPLE (pengganti Free Sample). Sama seperti FISIK SAJA: barang ada di mobil (ikut tonase), tidak mengurangi stock DCF. KETR "n CTN ITEM SAMPLE"
+   - Download Master: FISIK dan SAMPLE menambah PB toko + item yang sama; NPB tidak mengubah angka FIX PB, hanya KETR (otomatis). Bila belum ada barisnya, dibuat baris baru di bawah (pb-api.js).
    Input: form (1 toko, banyak item) atau upload CSV. Tabel & fungsi: migrasi-pemenuhan.sql (pb_pemenuhan, pemenuhan_tonase). */
 (function () {
   'use strict';
@@ -25,7 +26,7 @@
   const monOf = iso => { const d = pd(iso); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
   const addD = (iso, n) => new Date(pd(iso).getTime() + n * 864e5).toISOString().slice(0, 10);
   const todayJkt = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
-  const ketOf = (qty, jenis) => n0(qty) + ' CTN ' + (jenis === 'NPB' ? 'NPB' : 'FISIK SAJA') + ' (+/-)';   // sama dengan KETR di FIX PB
+  const ketOf = (qty, jenis) => jenis === 'SAMPLE' ? n0(qty) + ' CTN ITEM SAMPLE' : n0(qty) + ' CTN ' + (jenis === 'NPB' ? 'NPB' : 'FISIK SAJA') + ' (+/-)';   // sama dengan KETR di sheet PB
 
   const P = { rows: [], mon: '', loading: false, noTbl: false, items: null, csv: null };
 
@@ -72,12 +73,12 @@
   }
 
   /* ---------- tampilan ---------- */
-  const badge = j => '<span style="display:inline-block;padding:1px 9px;border-radius:99px;font-weight:700;font-size:11.5px;' + (j === 'NPB' ? 'background:#e0e7ff;color:#3730a3' : 'background:#ffe9c7;color:#8a4b00') + '">' + (j === 'NPB' ? 'NPB' : 'FISIK') + '</span>';
+  const badge = j => '<span style="display:inline-block;padding:1px 9px;border-radius:99px;font-weight:700;font-size:11.5px;' + (j === 'NPB' ? 'background:#e0e7ff;color:#3730a3' : j === 'SAMPLE' ? 'background:#d1fae5;color:#065f46' : 'background:#ffe9c7;color:#8a4b00') + '">' + (j === 'NPB' ? 'NPB' : j === 'SAMPLE' ? 'ITEM SAMPLE' : 'FISIK') + '</span>';
   function shell() {
     const v = Q('#vPemenuhan'); if (!v) return;
     v.innerHTML = '<div class="card">'
       + '<h3 style="margin:0;color:var(--br)">' + ic('checkc') + 'Pemenuhan Selisih</h3>'
-      + '<div class="note" style="padding:2px 0 0">Untuk item yang <b>kurang / lebih (+/-)</b> di kiriman sebelumnya. <b>FISIK</b>: barang dikirim lagi, NPB tidak ditambah (ikut tonase zona). <b>NPB</b>: hanya proses terima barang di program, tidak ada barang di mobil (tidak ikut tonase). Di sheet <b>FIX PB</b> Download Master: qty <b>FISIK</b> ditambahkan ke PB toko + item tersebut, qty <b>NPB</b> tidak mengubah angka PB (hanya KETR terisi otomatis).</div>'
+      + '<div class="note" style="padding:2px 0 0">Untuk item yang <b>kurang / lebih (+/-)</b> di kiriman sebelumnya. <b>FISIK</b>: barang dikirim lagi, NPB tidak ditambah (ikut tonase zona). <b>NPB</b>: hanya proses terima barang di program, tidak ada barang di mobil (tidak ikut tonase). <b>ITEM SAMPLE</b>: barang sample (pengganti Free Sample), ada di mobil (ikut tonase) dan tidak mengurangi stock DCF, sama seperti FISIK. Di sheet <b>PB</b> Download Master: qty <b>FISIK</b> dan <b>ITEM SAMPLE</b> ditambahkan ke PB toko + item tersebut, qty <b>NPB</b> tidak mengubah angka PB (hanya KETR terisi otomatis).</div>'
       + '<div class="bar"><input class="in" id="pmQ" placeholder="Cari kode / toko / cabang / zona / item…" style="max-width:340px"><span id="pmCnt" class="cnt"></span><span style="flex:1"></span>'
       + '<button class="b s" id="pmUp">' + ic('up') + 'Upload CSV</button>'
       + '<button class="b p" id="pmAdd">' + ic('plus') + 'Tambah Pemenuhan</button></div></div>'
@@ -95,7 +96,7 @@
     const list = P.rows.filter(r => !q || hay(r).includes(q));
     const sm = j => P.rows.filter(r => r.jenis === j).reduce((a, r) => a + Number(r.qty || 0), 0);
     Q('#pmCnt').textContent = list.length + ' baris';
-    Q('#pmSum').innerHTML = '<div class="sum" style="grid-template-columns:repeat(4,1fr);margin:10px 0 0"><div><small>Minggu kirim</small><b style="font-size:15px">' + E(fdm(P.mon) + ' – ' + fdm(addD(P.mon, 5))) + '</b></div><div><small>Jumlah baris</small><b>' + P.rows.length + '</b></div><div><small>FISIK (CTN, ikut tonase)</small><b>' + n0(sm('FISIK')) + '</b></div><div><small>NPB (CTN, tanpa tonase)</small><b>' + n0(sm('NPB')) + '</b></div></div>';
+    Q('#pmSum').innerHTML = '<div class="sum" style="grid-template-columns:repeat(5,1fr);margin:10px 0 0"><div><small>Minggu kirim</small><b style="font-size:15px">' + E(fdm(P.mon) + ' – ' + fdm(addD(P.mon, 5))) + '</b></div><div><small>Jumlah baris</small><b>' + P.rows.length + '</b></div><div><small>FISIK (CTN, ikut tonase)</small><b>' + n0(sm('FISIK')) + '</b></div><div><small>NPB (CTN, tanpa tonase)</small><b>' + n0(sm('NPB')) + '</b></div><div><small>ITEM SAMPLE (CTN, ikut tonase)</small><b>' + n0(sm('SAMPLE')) + '</b></div></div>';
     if (!list.length) { Q('#pmOut').innerHTML = '<div class="card empty" style="margin-top:12px"><div class="e">' + icb('inbox') + '</div><div>' + (P.rows.length ? 'Tidak ada data yang cocok.' : 'Belum ada pemenuhan untuk minggu ini. Klik <b>Tambah Pemenuhan</b> atau <b>Upload CSV</b>.') + '</div></div>'; return; }
     const rows = list.map(r => {
       const jd = zoneJd(r.zona);
@@ -103,7 +104,7 @@
         + '<td>' + E(r.deskripsi) + '</td><td class="r"><b>' + n0(r.qty) + '</b></td><td class="c">' + badge(r.jenis) + '</td><td>' + E(ketOf(r.qty, r.jenis)) + '</td><td>' + E(r.catatan || '') + '</td>'
         + '<td class="ac"><button class="ib d" data-a="del" data-id="' + E(r.id) + '" title="Hapus">' + icb('trash') + '</button></td></tr>';
     }).join('');
-    Q('#pmOut').innerHTML = '<div class="tw"><table class="mt" style="min-width:1100px"><thead><tr><th>KODE</th><th>TOKO</th><th>CAB</th><th>ZONA</th><th>JADWAL KIRIM</th><th>ITEM</th><th>QTY (CTN)</th><th>JENIS</th><th>KETR DI FIX PB</th><th>CATATAN</th><th class="ac">AKSI</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+    Q('#pmOut').innerHTML = '<div class="tw"><table class="mt" style="min-width:1100px"><thead><tr><th>KODE</th><th>TOKO</th><th>CAB</th><th>ZONA</th><th>JADWAL KIRIM</th><th>ITEM</th><th>QTY (CTN)</th><th>JENIS</th><th>KETR DI PB</th><th>CATATAN</th><th class="ac">AKSI</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
       + '<div class="bar" style="justify-content:flex-end"><button class="b s" id="pmClr">' + ic('trash') + 'Kosongkan minggu ini</button></div>';
     const c = Q('#pmClr'); if (c) c.onclick = () => pbConfirm('Hapus SEMUA pemenuhan minggu ' + fdm(P.mon) + '?\nTidak bisa dikembalikan.', async () => {
       const r = await sbc().from('pb_pemenuhan').delete().eq('minggu', P.mon); if (r.error) return msg(r.error.message, true);
@@ -156,7 +157,7 @@
     const W = 'width:100%;box-sizing:border-box;font-size:12.5px;padding:5px 8px;', L = 'display:block;font-size:10.5px;margin:0 0 2px';
     d.innerHTML = '<div style="flex:1 1 0;min-width:0"><label style="' + L + '">ITEM</label><select class="in pm-i" style="' + W + '"><option value="">— pilih item —</option>' + items.map((x, i) => '<option value="' + i + '">' + E(x.ds) + '</option>').join('') + '</select></div>'
       + '<div style="flex:0 0 78px"><label style="' + L + '">QTY (CTN)</label><input class="in pm-q" type="number" min="1" step="1" placeholder="0" style="' + W + 'text-align:right"></div>'
-      + '<div style="flex:0 0 102px"><label style="' + L + '">JENIS</label><select class="in pm-j" style="' + W + '"><option value="FISIK">FISIK SAJA</option><option value="NPB">NPB SAJA</option></select></div>'
+      + '<div style="flex:0 0 122px"><label style="' + L + '">JENIS</label><select class="in pm-j" style="' + W + '"><option value="FISIK">FISIK SAJA</option><option value="NPB">NPB SAJA</option><option value="SAMPLE">ITEM SAMPLE</option></select></div>'
       + '<button type="button" class="ib d" data-rm="1" title="Hapus baris item" style="flex:0 0 auto;margin-bottom:1px">' + icb('x') + '</button>';
     const qi = d.querySelector('.pm-q');   // sama seperti kolom PB final di Input PB: panah naik / turun bawaan, hanya bilangan bulat
     qi.addEventListener('keydown', e => { if (['.', ',', 'e', 'E', '+', '-'].includes(e.key)) e.preventDefault(); });
@@ -208,7 +209,7 @@
   function openCsv() {
     const box = Q('#pmCsv');
     box.innerHTML = '<div class="card" style="margin-top:10px"><b style="color:var(--br)">' + ic('up') + 'Upload Pemenuhan lewat CSV</b>'
-      + '<div class="note" style="padding:2px 0 8px">Kolom: <b>KODE, PLU, DESKRIPSI, QTY, JENIS, CATATAN</b>. JENIS diisi <b>FISIK</b> atau <b>NPB</b>. PLU atau DESKRIPSI cukup salah satu. Upload <b>menambah</b> data minggu ini (tidak mengganti). <a id="pmTpl" style="color:var(--br2);cursor:pointer;text-decoration:underline">Unduh template CSV</a></div>'
+      + '<div class="note" style="padding:2px 0 8px">Kolom: <b>KODE, PLU, DESKRIPSI, QTY, JENIS, CATATAN</b>. JENIS diisi <b>FISIK</b>, <b>NPB</b>, atau <b>SAMPLE</b> (ITEM SAMPLE). PLU atau DESKRIPSI cukup salah satu. Upload <b>menambah</b> data minggu ini (tidak mengganti). <a id="pmTpl" style="color:var(--br2);cursor:pointer;text-decoration:underline">Unduh template CSV</a></div>'
       + '<div class="drop" id="pmDrop"><input type="file" id="pmFile" accept=".csv,text/csv,.txt"><div class="note" style="padding:6px 0 0">atau seret file CSV ke sini</div></div>'
       + '<div id="pmPrev" style="margin-top:8px"></div><div class="bar"><button class="b p" id="pmCok" disabled>Upload</button><button class="b s" id="pmCx">Tutup</button></div></div>';
     Q('#pmFile').onchange = e => readFile(e.target.files[0]);
@@ -218,7 +219,7 @@
     dz.addEventListener('drop', e => readFile(e.dataTransfer.files[0]));
     Q('#pmCx').onclick = () => { P.csv = null; box.innerHTML = ''; };
     Q('#pmTpl').onclick = () => {
-      const t = '\uFEFFKODE,PLU,DESKRIPSI,QTY,JENIS,CATATAN\r\nFCLW,20078877,Cream Cheese Topping Pie,1,FISIK,kurang 1 ctn kiriman 16 Des\r\nFCLW,20082421,Polo Coklat,1,NPB,lebih 1 ctn kiriman 16 Des\r\n';
+      const t = '\uFEFFKODE,PLU,DESKRIPSI,QTY,JENIS,CATATAN\r\nFCLW,20078877,Cream Cheese Topping Pie,1,FISIK,kurang 1 ctn kiriman 16 Des\r\nFCLW,20082421,Polo Coklat,1,NPB,lebih 1 ctn kiriman 16 Des\r\nFCLW,20141460,Salt Bread,10,SAMPLE,item sample\r\n';
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = 'template_pemenuhan_selisih.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     };
     Q('#pmCok').onclick = async () => {
@@ -244,7 +245,7 @@
       const g = k => (C[k] > -1 ? String(r[C[k]] == null ? '' : r[C[k]]).trim() : ''), n = i + 2, why = [];
       const kode = g('kode').toUpperCase(), s = storeOf(kode); if (!s) why.push('kode toko tidak dikenal');
       const qty = Number(g('qty').replace(',', '.')); if (!Number.isInteger(qty) || qty < 1) why.push('QTY harus bilangan bulat CTN (min. 1)');
-      const jr = nk(g('j')), j = jr.startsWith('FISIK') ? 'FISIK' : jr.startsWith('NPB') ? 'NPB' : ''; if (!j) why.push('JENIS harus FISIK / NPB');
+      const jr = nk(g('j')), j = jr.startsWith('FISIK') ? 'FISIK' : jr.startsWith('NPB') ? 'NPB' : /SAMPLE/.test(jr) ? 'SAMPLE' : ''; if (!j) why.push('JENIS harus FISIK / NPB / SAMPLE');
       const plu = g('plu'), ds = g('ds'); const it = items.find(x => (plu && x.plu && x.plu === plu) || (ds && nk(x.ds) === nk(ds))); if (!it) why.push('item tidak ada di master');
       if (why.length) bad.push('baris ' + n + ': ' + why.join(', ')); else good.push({ kode: kode, plu: it.plu, ds: it.ds, n: qty, j: j, nt: g('nt') || null });
     });

@@ -154,15 +154,16 @@
     for (let c = 1; c <= 9; c++) ws.getCell(1, c).border = { bottom: { style: 'thin' } };
     // warna baris berdasarkan KETR (kolom PB ikut diwarnai; baris tanpa warna, kolom PB tetap kuning): TURUN -> ungu muda, pemenuhan (+/-) -> biru muda, keterangan lain -> oranye muda,
     // PB Titipan -> satu warna per KODE titipan. Warna pastel pekat + huruf hitam agar tetap terbaca.
-    const CL = { turun: 'FFD8B4FE', pm: 'FF7DD3FC', lain: 'FFFDBA74' };
+    const CL = { turun: 'FFD8B4FE', pm: 'FF7DD3FC', lain: 'FFFDBA74', smp: 'FFA7F3D0' };
     const CT = { 'P032': 'FF86EFAC', 'P036': 'FFF9A8D4', 'PCSA': 'FFFDE047', 'IGRMLG': 'FF5EEAD4', 'SAMPLE': 'FFFCA5A5' };
     const CF = ['FFBEF264', 'FFFDA4AF', 'FFFCD34D', 'FF99F6E4', 'FFF5D0A9'];
     const tcol = kd => { const k = String(kd || '').toUpperCase().replace(/\s+/g, ''); if (CT[k]) return CT[k]; let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return CF[h % CF.length]; };
     const used = {};   // untuk legenda: teks -> warna
     good.concat(tt).forEach((x, i) => {
-      const isTt = i >= good.length && !x.pm; let argb = null, lg = '';
+      const isTt = i >= good.length && !x.pm && !x.sm; let argb = null, lg = '';
       if (isTt) { argb = tcol(x.kode); lg = 'PB Titipan ' + (String(x.kode || '').trim() || '(tanpa kode)'); }
       else if (x.pm || /\(\+\/-\)/.test(String(x.ket || ''))) { argb = CL.pm; lg = 'Pemenuhan plus / minus (+/-)'; }
+      else if (x.sm || /ITEM SAMPLE/i.test(String(x.ket || ''))) { argb = CL.smp; lg = 'Item Sample'; }
       else if (/TURUN/i.test(String(x.ket || ''))) { argb = CL.turun; lg = 'Turun di toko lain'; }
       else if (String(x.ket || '').trim()) { argb = CL.lain; lg = 'Keterangan lain'; }
       if (!argb) return;
@@ -542,7 +543,7 @@
     } catch (e) { /* migrasi-pb-titipan.sql belum dijalankan / gagal dibaca: tonase tanpa titipan */ }
     return R;
   }
-  // ---------- Pemenuhan Selisih (migrasi-pemenuhan.sql): jenis FISIK ikut TONASE zona; jenis NPB tidak ada barang di mobil ----------
+  // ---------- Pemenuhan Selisih (migrasi-pemenuhan.sql): jenis FISIK dan SAMPLE (item sample) ikut TONASE zona; jenis NPB tidak ada barang di mobil ----------
   async function withPemenuhan(R) {
     try {
       if (!R || !Array.isArray(R.zones) || !Array.isArray(R.dates) || !R.dates.length) return R;
@@ -564,18 +565,19 @@
       const q = await sb.from('pb_pemenuhan').select('kode,toko,cabang,zona,plu,deskripsi,qty,jenis').eq('minggu', mon).order('dibuat_at', { ascending: true });
       if (q.error || !(q.data || []).length) return { rows: rows, extra: extra };
       const g = {};   // gabung per toko + item
-      q.data.forEach(p => { const k = String(p.kode).toUpperCase() + '|' + (String(p.plu || '').trim() || normK(p.deskripsi)); const o = g[k] || (g[k] = { p: p, fisik: 0, npb: 0 }); if (p.jenis === 'NPB') o.npb += Number(p.qty) || 0; else o.fisik += Number(p.qty) || 0; });
+      q.data.forEach(p => { const k = String(p.kode).toUpperCase() + '|' + (String(p.plu || '').trim() || normK(p.deskripsi)); const o = g[k] || (g[k] = { p: p, fisik: 0, npb: 0, smp: 0 }); if (p.jenis === 'NPB') o.npb += Number(p.qty) || 0; else if (p.jenis === 'SAMPLE') o.smp += Number(p.qty) || 0; else o.fisik += Number(p.qty) || 0; });
       const fmt = v => Number(v).toLocaleString('id-ID', { maximumFractionDigits: 1 });
       const out = rows.map(r => Object.assign({}, r));
       Object.keys(g).forEach(k => {
         const o = g[k], p = o.p, kd = String(p.kode).toUpperCase();
-        const ket = [o.fisik ? fmt(o.fisik) + ' CTN FISIK SAJA (+/-)' : '', o.npb ? fmt(o.npb) + ' CTN NPB (+/-)' : ''].filter(Boolean).join(' · ');
-        const add = o.fisik;   // NPB tidak ada barang di mobil: FIX PB tetap, hanya KETR yang bertambah
+        const ket = [o.fisik ? fmt(o.fisik) + ' CTN FISIK SAJA (+/-)' : '', o.npb ? fmt(o.npb) + ' CTN NPB (+/-)' : '', o.smp ? fmt(o.smp) + ' CTN ITEM SAMPLE' : ''].filter(Boolean).join(' · ');
+        const pmF = !!(o.fisik || o.npb), smF = !!o.smp;
+        const add = o.fisik + o.smp;   // NPB tidak ada barang di mobil: FIX PB tetap, hanya KETR yang bertambah
         const hit = out.find(r => !r.why && String(r.kode || '').toUpperCase() === kd && ((String(p.plu || '').trim() && String(r.plu || '').trim() === String(p.plu).trim()) || normK(r.ds) === normK(p.deskripsi)));
-        if (hit) { hit.fn = (Number(hit.fn) || 0) + add; hit.ket = hit.ket ? hit.ket + ' · ' + ket : ket; hit.pm = true; return; }
+        if (hit) { hit.fn = (Number(hit.fn) || 0) + add; hit.ket = hit.ket ? hit.ket + ' · ' + ket : ket; if (pmF) hit.pm = true; if (smF) hit.sm = true; return; }
         const z = (ob.zones || []).filter(x => !x.del && x.jd && monIso(x.jd) === mon && normK(x.zn) === normK(p.zona));
         const zz = z.find(x => cabEq(x.nama || x.cab, p.cabang)) || z[0];
-        extra.push({ kode: p.kode, toko: p.toko || '', plu: p.plu || '', ds: p.deskripsi, cab: String(p.cabang || '').toUpperCase(), jd: zz ? zz.jd : '', zn: p.zona || '', fn: add, ket: ket, pm: true });
+        extra.push({ kode: p.kode, toko: p.toko || '', plu: p.plu || '', ds: p.deskripsi, cab: String(p.cabang || '').toUpperCase(), jd: zz ? zz.jd : '', zn: p.zona || '', fn: add, ket: ket, pm: pmF, sm: smF });
       });
       return { rows: out, extra: extra };
     } catch (e) { return { rows: rows, extra: [] }; }
