@@ -200,199 +200,299 @@
   }
   const NF0 = '#,##0', NFDASH = '#,##0;-#,##0;"-"', NFPAR = '#,##0;(#,##0)', NFSEL = '+#,##0;-#,##0;0';
 
-  // ---- sheet 1: JADWAL (minggu ini + minggu depan) ----
+  // ===== Sheet Master mengikuti tampilan web (palet navy, kartu ringkasan, zebra, badge rank) =====
+  const W = { NAVY: 'FF232B63', NAV2: 'FF323B7C', INK: 'FF0F172A', INK2: 'FF334155', MU: 'FF64748B', MU2: 'FF94A3B8', HL: 'FFE6E9F2', LN2: 'FFEDEFF7', ZEB: 'FFF8F9FC', SOFT: 'FFF1F3F9', TOT: 'FFE9ECF6', RED: 'FFC2272D', LN: 'FFDDE1EE', WH: 'FFFFFFFF', FNT: 'Calibri' };
+  const dDotId = iso => String(iso).split('-').reverse().join('.');
+  const DAYF = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const dLongId = iso => DAYF[dowIso(iso)] + ', ' + longId(iso);
+  const NFNEG = '#,##0;[Red](#,##0)';
+  // bagi kolom 1..last menjadi n rentang berlebar kira-kira sama (untuk kartu ringkasan)
+  function splitCols(ws, last, n) {
+    const cum = []; let tot = 0;
+    for (let c = 1; c <= last; c++) { tot += (ws.getColumn(c).width || 9); cum.push(tot); }
+    const out = []; let from = 1;
+    for (let k = 1; k <= n; k++) {
+      let to = last;
+      if (k < n) {
+        const tgt = tot * k / n; to = from;
+        for (let c = from; c <= last - (n - k); c++) { to = c; if (cum[c - 1] >= tgt) { if (c > from && Math.abs(cum[c - 2] - tgt) < Math.abs(cum[c - 1] - tgt)) to = c - 1; break; } }
+      }
+      out.push([from, to]); from = to + 1;
+    }
+    return out;
+  }
+  // kartu ringkasan 3 baris (label, angka, keterangan) berbingkai tipis
+  function tile(ws, r, c1, c2, lb, v, sub, o) {
+    o = o || {};
+    const edge = (rr, c) => { const b = {}; if (rr === 0) b.top = bside(W.LN); if (rr === 2) b.bottom = bside(W.LN); if (c === c1) b.left = bside(W.LN); if (c === c2) b.right = bside(W.LN); return b; };
+    const rows = [
+      [lb, { sz: 9, b: true, fc: W.MU, h: 'left', wrap: true }],
+      [v, { sz: typeof v === 'string' ? (String(v).length > 16 ? 12 : 15) : 18, b: true, fc: o.vfc || W.NAVY, h: 'left', nf: o.nf }],
+      [sub, { sz: 9.5, fc: o.sfc || W.MU, b: !!o.sb, h: 'left' }]];
+    rows.forEach((x, rr) => {
+      for (let c = c1; c <= c2; c++) put(ws, r + rr, c, c === c1 ? x[0] : null, Object.assign({ bg: W.WH, bd: W.LN, bdx: edge(rr, c) }, x[1]));
+      if (c2 > c1) ws.mergeCells(r + rr, c1, r + rr, c2);
+      const cell = ws.getCell(r + rr, c1); cell.alignment = Object.assign({}, cell.alignment, { indent: 1 });
+    });
+    ws.getRow(r).height = 24; ws.getRow(r + 1).height = 28; ws.getRow(r + 2).height = 15;
+  }
+  const hdrOpt = (bg, o) => Object.assign({ b: true, sz: 10, fc: W.WH, bg: bg, h: 'center', wrap: true, bd: 'FF4A5395' }, o || {});
+
+  // ---- sheet 1: JADWAL (minggu ini + minggu depan), mengikuti halaman Jadwal Kirim ----
   function sheetJadwal(wb, jw, who, today) {
     const ws = wb.addWorksheet('JADWAL', { properties: { tabColor: { argb: 'FF3730A3' } } }); ws.views = [{ showGridLines: false }];
-    ws.getColumn(1).width = 22; for (let c = 2; c <= 8; c++) ws.getColumn(c).width = 17;
-    const BD = 'FFB8BFD6';
-    putM(ws, 1, 1, 1, 8, 'JADWAL KIRIM SAY BREAD', { sz: 15, b: true, fc: 'FF312E81' });
-    putM(ws, 2, 1, 2, 8, who + ' \u00b7 dibuat ' + nowJkt(), { fc: 'FF555555' });
-    let r = 4;
-    const curMon = monIso(today), weeks = [
-      { mon: curMon, lb: 'MINGGU INI (BERJALAN)', hd: 'FF3730A3', zn: 'FFDFF5E8', lab: 'FFF4FBF7', pbc: 'FF1F8F52' },
-      { mon: addDaysIso(curMon, 7), lb: 'MINGGU DEPAN', hd: 'FFB45309', zn: 'FFFFF1B8', lab: 'FFFFFAF0', pbc: 'FFB7791F' }];
-    const SUN = { hari: 'FFDC2626', tgl: 'FFEF4444', zn: 'FFFECACA', tk: 'FFFEE2E2' };   // kolom MINGGU berwarna merah
-    weeks.forEach(w => {
-      const dd = (jw.days || []).filter(x => monIso(x.d) === w.mon);
-      if (!dd.length) return;
+    ws.getColumn(1).width = 24; for (let c = 2; c <= 8; c++) ws.getColumn(c).width = 17;
+    const BD = 'FFE6EAF5', libur = jw.libur || {}, moved = jw.moved || {}, zpbd = jw.zpbd || {};
+    const isLib = d => Object.prototype.hasOwnProperty.call(libur, d);
+    putM(ws, 1, 1, 1, 8, 'JADWAL KIRIM SAY BREAD', { sz: 16, b: true, fc: W.NAVY });
+    putM(ws, 2, 1, 2, 8, who + ' \u00b7 dibuat ' + nowJkt(), { fc: W.MU });
+    const curMon = monIso(today);
+    const defs = [
+      { mon: curMon, isNow: true, pill: '\u25cf MINGGU INI \u00b7 BERJALAN', hd: 'FF3730A3', zn: 'FFDFF5E8', lab: 'FFF4FBF7', pbc: 'FF1F8F52', zfc: 'FF14532D' },
+      { mon: addDaysIso(curMon, 7), isNow: false, pill: 'MINGGU DEPAN', hd: 'FFB45309', zn: 'FFFFF1B8', lab: 'FFFFFAF0', pbc: 'FFB7791F', zfc: 'FF78350F' }];
+    const by = {}; (jw.days || []).forEach(x => by[x.d] = x.c || []);
+    const weeks = defs.map(w => {
       const dates = []; for (let i = 0; i < 7; i++) dates.push(addDaysIso(w.mon, i));
-      const by = {}; dd.forEach(x => by[x.d] = x.c || []);
-      let nz = 0, nt = 0, np = 0, nm = 0;
-      dd.forEach(x => { nm = Math.max(nm, (x.c || []).length); (x.c || []).forEach(c => { if (c) { nz++; nt += Number(c.n) || 0; np += Number(c.pb) || 0; } }); });
-      putM(ws, r, 1, r, 8, w.lb + ' \u00b7 ' + longId(w.mon) + ' \u2013 ' + longId(dates[6]) + ' \u00b7 ' + nz + ' zona \u00b7 ' + fid(nt) + ' toko \u00b7 ' + fid(np) + ' PB final', { sz: 12, b: true, fc: 'FFFFFFFF', bg: w.hd });
-      ws.getRow(r).height = 18; r++;
-      put(ws, r, 1, 'HARI', { b: true, fc: 'FFFFFFFF', bg: 'FF1E1B4B', h: 'center', bd: BD });
-      dates.forEach((d, i) => put(ws, r, i + 2, HARI[dowIso(d)] + (d === today ? ' (HARI INI)' : ''), { b: true, fc: 'FFFFFFFF', bg: i === 6 ? SUN.hari : 'FF312E81', h: 'center', bd: BD }));
-      r++;
-      put(ws, r, 1, 'TANGGAL', { b: true, fc: 'FFFFFFFF', bg: 'FF1E1B4B', h: 'center', bd: BD });
-      dates.forEach((d, i) => put(ws, r, i + 2, shortId(d), { fc: 'FFFFFFFF', bg: i === 6 ? SUN.tgl : 'FF4338CA', h: 'center', bd: BD, nf: '@' }));
-      r++;
-      const tt = dates.map(() => 0), tp = dates.map(() => 0);
-      for (let m = 0; m < nm; m++) {
-        put(ws, r, 1, 'ZONA KIRIM MOBIL ' + (m + 1), { b: true, bg: w.zn, bd: BD });
-        put(ws, r + 1, 1, 'TOTAL TOKO', { fc: 'FF666666', bg: w.lab, bd: BD });
-        put(ws, r + 2, 1, 'TOTAL PB FINAL', { fc: 'FF666666', bg: w.lab, bd: BD });
-        dates.forEach((d, i) => {
-          const c = (by[d] || [])[m], col = i + 2;
-          const sun = i === 6;
-          put(ws, r, col, c ? String(c.z) : null, { sz: 12, b: true, bg: sun ? SUN.zn : w.zn, h: 'center', bd: BD, nf: '@' });
-          put(ws, r + 1, col, c ? Number(c.n) || 0 : null, { b: true, bg: sun ? SUN.tk : 'FFFFFFFF', h: 'center', bd: BD });
-          put(ws, r + 2, col, c ? Number(c.pb) || 0 : null, { b: true, fc: w.pbc, bg: sun ? SUN.tk : w.lab, h: 'center', bd: BD });
-          if (c) { tt[i] += Number(c.n) || 0; tp[i] += Number(c.pb) || 0; }
-        });
-        ws.getRow(r).height = 16.5; r += 3;
-      }
-      put(ws, r, 1, 'TOTAL TOKO / HARI', { b: true, bg: 'FFE3E6F8', bd: BD });
-      put(ws, r + 1, 1, 'TOTAL PB FINAL / HARI', { b: true, bg: 'FFE3E6F8', bd: BD });
-      dates.forEach((d, i) => {
-        const has = (by[d] || []).some(x => x);
-        put(ws, r, i + 2, has ? tt[i] : null, { b: true, bg: 'FFEEF0FB', h: 'center', bd: BD });
-        put(ws, r + 1, i + 2, has ? tp[i] : null, { b: true, fc: w.pbc, bg: 'FFEEF0FB', h: 'center', bd: BD });
+      let zc = 0, tk = 0, pb = 0, np = 0, car = 0;
+      dates.forEach(d => (by[d] || []).forEach((c, ix) => { if (!c) return; car = Math.max(car, ix + 1); if (c.n > 0 || c.pb > 0) zc++; tk += Number(c.n) || 0; pb += Number(c.pb) || 0; np += Number(c.np) || 0; }));
+      return Object.assign({}, w, { dates: dates, zc: zc, tk: tk, pb: pb, np: np, car: car });
+    });
+    const a = weeks[0], b = weeks[1];
+    // kartu ringkasan (5 kartu, sama dengan web)
+    const tc = [[1, 1], [2, 3], [4, 5], [6, 7], [8, 8]];
+    tile(ws, 4, tc[0][0], tc[0][1], 'MINGGU INI \u00b7 TOTAL TOKO', a.tk, 'toko terjadwal', { nf: NF0 });
+    tile(ws, 4, tc[1][0], tc[1][1], 'MINGGU INI \u00b7 TOTAL PB FINAL', a.pb, 'ctn', { nf: NF0 });
+    tile(ws, 4, tc[2][0], tc[2][1], 'MINGGU INI \u00b7 TOKO SUDAH PB', fid(a.np) + ' / ' + fid(a.tk), 'toko');
+    tile(ws, 4, tc[3][0], tc[3][1], 'MINGGU DEPAN \u00b7 TOTAL TOKO', b.tk, 'toko terjadwal', { nf: NF0 });
+    tile(ws, 4, tc[4][0], tc[4][1], 'MINGGU DEPAN \u00b7 ZONA', b.zc, 'zona', { nf: NF0 });
+    let r = 8;
+    const SUN = { hari: 'FFDC2626', tgl: 'FFEF4444', zn: 'FFFEE2E2' }, LIB = { hari: 'FF7F1D1D', tgl: 'FFB91C1C', zn: 'FFFECACA' };
+    weeks.forEach(w => {
+      if (!w.car && !(w.dates.some(d => (by[d] || []).length))) { putM(ws, r, 1, r, 8, w.pill + ' \u00b7 ' + longId(w.mon) + ' \u2013 ' + longId(w.dates[6]) + ' \u00b7 belum ada jadwal', { sz: 12, b: true, fc: W.WH, bg: w.hd }); ws.getRow(r).height = 20; r += 2; return; }
+      const showPB = w.isNow || w.pb > 0;
+      let st = w.pill + '   ' + longId(w.mon) + ' \u2013 ' + longId(w.dates[6]) + '   |   ' + w.zc + ' zona  \u00b7  ' + fid(w.tk) + ' toko';
+      if (showPB) st += '  \u00b7  ' + fid(w.pb) + ' PB final  \u00b7  ' + fid(w.np) + ' toko sudah PB';
+      putM(ws, r, 1, r, 8, st, { sz: 12, b: true, fc: W.WH, bg: w.hd }); ws.getRow(r).height = 20; r++;
+      const todayI = w.dates.indexOf(today);
+      const bdc = (i, extra) => { const x = boxB(BD); if (i === todayI) { x.left = bside('FF635BFF', 'medium'); x.right = bside('FF635BFF', 'medium'); } return Object.assign(x, extra || {}); };
+      put(ws, r, 1, 'HARI', { b: true, sz: 10, fc: W.WH, bg: 'FF1E1B4B', h: 'center', bd: BD });
+      w.dates.forEach((d, i) => {
+        const lib = isLib(d), sub = lib ? 'LIBUR' + (libur[d] ? ' \u00b7 ' + libur[d] : '') : (d === today ? 'HARI INI' : '');
+        put(ws, r, i + 2, JD[i] + (sub ? '\n' + sub : ''), { b: true, sz: 10.5, fc: W.WH, bg: lib ? LIB.hari : (i === 6 ? SUN.hari : 'FF312E81'), h: 'center', wrap: true, bd: BD, bdx: d === today ? Object.assign(boxB(BD), { bottom: bside('FFFBBF24', 'medium') }) : null });
       });
-      r += 3;
+      ws.getRow(r).height = w.dates.some(d => isLib(d) || d === today) ? 27 : 18; r++;
+      put(ws, r, 1, 'TANGGAL', { b: true, sz: 10, fc: W.WH, bg: 'FF1E1B4B', h: 'center', bd: BD });
+      w.dates.forEach((d, i) => put(ws, r, i + 2, shortId(d), { sz: 10, fc: W.WH, bg: isLib(d) ? LIB.tgl : (i === 6 ? SUN.tgl : 'FF4338CA'), h: 'center', bd: BD, nf: '@' }));
+      ws.getRow(r).height = 16; r++;
+      for (let m = 0; m < w.car; m++) {
+        put(ws, r, 1, 'ZONA KIRIM MOBIL ' + (m + 1), { b: true, sz: 10, fc: w.zfc, bg: w.zn, bd: BD });
+        put(ws, r + 1, 1, 'TOTAL TOKO', { b: true, sz: 9, fc: 'FF6B7280', bg: w.lab, bd: BD });
+        if (showPB) put(ws, r + 2, 1, 'TOTAL PB FINAL', { b: true, sz: 9, fc: 'FF6B7280', bg: w.lab, bd: BD });
+        w.dates.forEach((d, i) => {
+          const c = (by[d] || [])[m], col = i + 2, off = isLib(d) || i === 6, offBg = isLib(d) ? LIB.zn : SUN.zn;
+          const mv = c && moved[d + '|' + c.k];
+          put(ws, r, col, c ? String(c.z) + (mv ? ' *' : '') : null, { sz: 12, b: true, fc: 'FF312E81', bg: off ? offBg : w.zn, h: 'center', bd: BD, bdx: bdc(i), nf: '@' });
+          put(ws, r + 1, col, c ? Number(c.n) || 0 : null, { b: true, sz: 10.5, fc: 'FF374151', bg: off ? offBg : W.WH, h: 'center', bd: BD, bdx: bdc(i), nf: NF0 });
+          if (showPB) {
+            let v = null, fc = w.pbc, bold = true;
+            if (c) { if (Number(c.pb) > 0) v = Number(c.pb); else if (zpbd[c.k] === d) { v = 0; fc = 'FFC0C6D6'; bold = false; } else { v = '\u2013'; fc = 'FFCBD2E0'; bold = false; } }
+            put(ws, r + 2, col, v, { b: bold, sz: 10.5, fc: fc, bg: off ? offBg : w.lab, h: 'center', bd: BD, bdx: bdc(i), nf: NF0 });
+          }
+        });
+        ws.getRow(r).height = 21; ws.getRow(r + 1).height = 16; if (showPB) ws.getRow(r + 2).height = 16;
+        r += showPB ? 3 : 2;
+      }
+      put(ws, r, 1, 'TOTAL HARI', { b: true, sz: 9.5, fc: 'FF4B5563', bg: 'FFE3E6F8', bd: BD });
+      w.dates.forEach((d, i) => {
+        let t = 0, p = 0; (by[d] || []).forEach(c => { if (c) { t += Number(c.n) || 0; p += Number(c.pb) || 0; } });
+        let txt = t ? fid(t) + ' toko' : ''; if (showPB && p) txt += (txt ? ' \u00b7 ' : '') + fid(p) + ' PB';
+        put(ws, r, i + 2, txt || null, { b: true, sz: 10, fc: 'FF4B5563', bg: isLib(d) ? LIB.zn : (i === 6 ? SUN.zn : 'FFEEF0FB'), h: 'center', bd: BD, bdx: bdc(i) });
+      });
+      ws.getRow(r).height = 17; r += 2;
     });
     return ws;
   }
+  const JD = ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU', 'MINGGU'];
 
-  // ---- sheet 2: SIMULASI OUTBOUND (tabel item x tanggal + PB PER ZONA) ----
+  // ---- sheet 2: SIMULASI OUTBOUND (kartu ringkasan + tabel item x tanggal + PB PER ZONA), mengikuti halaman web ----
   function sheetSimulasi(wb, ob, title) {
-    const ws = wb.addWorksheet('SIMULASI OUTBOUND', { properties: { tabColor: { argb: 'FF6D28D9' } } }); ws.views = [{ showGridLines: false }];
-    const od = ob.dates || [], nd = od.length, last = 3 + nd * 2 + 1, BD = 'FFC7CBE4';
-    [13.2, 27, 12, 10.1, 8.9, 10.1, 9.1, 11.4, 28.9, 9.1].forEach((w, i) => ws.getColumn(i + 1).width = w);
-    for (let c = 11; c <= last; c++) ws.getColumn(c).width = 9.1;
-    put(ws, 1, 1, 'SIMULASI OUTBOUND', { sz: 17, b: true, fc: 'FF3730A3' });
-    put(ws, 2, 1, 'PERIODE : ' + (title || ob.title || ''), { sz: 12, fc: 'FF475569' });
-    const H = { b: true, fc: 'FFFFFFFF', bg: 'FF3730A3', h: 'center', bd: BD, wrap: true }, HY = { b: true, fc: 'FF3B2F00', bg: 'FFFDE68A', h: 'center', bd: BD, wrap: true };
-    putM(ws, 4, 1, 5, 1, 'PLU', H); putM(ws, 4, 2, 5, 2, 'DESKRIPSI', H);
-    putM(ws, 4, 3, 5, 3, 'STOCK AKHIR\n' + dotYY(ob.stockDate), HY);
-    od.forEach((d, k) => {
-      const c = 4 + k * 2;
-      putM(ws, 4, c, 4, c + 1, isoDate(d), Object.assign({ nf: 'dd.mm.yyyy' }, H));
-      put(ws, 5, c, 'PB', H); put(ws, 5, c + 1, 'STOK', HY);
-    });
-    putM(ws, 4, last, 5, last, 'TOTAL PB', Object.assign({}, H, { bg: 'FF6D28D9' }));
-    ws.getRow(4).height = 16.5; ws.getRow(5).height = 15;
-    const stk = od.map(() => 0), pbT = od.map(() => 0);
-    ob.items.forEach((it, ri) => {
-      const r = 6 + ri, zb = ri % 2 ? 'FFF7F8FD' : 'FFFFFFFF'; let st = it.stock;
-      put(ws, r, 1, String(it.plu || ''), { fc: 'FF64748B', bg: zb, h: 'center', bd: BD, nf: '@' });
-      put(ws, r, 2, it.ds, { bg: zb, bd: BD });
-      put(ws, r, 3, it.stock, { bg: 'FFFFF7CC', h: 'right', bd: BD, nf: NF0 });
-      od.forEach((d, k) => {
-        st -= it.pb[k]; stk[k] += st; pbT[k] += it.pb[k]; const c = 4 + k * 2;
-        put(ws, r, c, it.pb[k] ? it.pb[k] : '-', { bg: zb, h: 'right', bd: BD, nf: NF0 });
-        put(ws, r, c + 1, st, { bg: 'FFFFF7CC', h: 'right', bd: BD, nf: NFPAR, fc: st < 0 ? 'FFC00000' : 'FF000000' });
-      });
-      put(ws, r, last, it.tot, { b: true, bg: 'FFEDE9FE', h: 'right', bd: BD, nf: NF0 });
-    });
-    let r = 6 + ob.items.length; const TOT = { b: true, bg: 'FFE0E7FF', bd: BD, h: 'right', nf: NF0 };
-    putM(ws, r, 1, r, 2, 'TOTAL', Object.assign({}, TOT, { h: 'center', nf: null }));
-    put(ws, r, 3, ob.items.reduce((a, i) => a + i.stock, 0), TOT);
-    od.forEach((d, k) => { const c = 4 + k * 2; put(ws, r, c, pbT[k], TOT); put(ws, r, c + 1, stk[k], Object.assign({}, TOT, { nf: NFPAR, fc: stk[k] < 0 ? 'FFC00000' : 'FF000000' })); });
-    put(ws, r, last, ob.items.reduce((a, i) => a + i.tot, 0), TOT);
-    // PB PER ZONA
-    r += 2; put(ws, r, 1, 'PB PER ZONA', { sz: 13, b: true, fc: 'FF3730A3' }); r++;
-    const zh = ['CABANG', 'TANGGAL KIRIM', 'ZONA', 'JML TOKO\nPER ZONA', 'PB\n(IN CTN)', 'JML TOKO\nYANG PB', 'AVG\nPB/TOKO', 'JARAK\nGROUP', 'AREA KIRIM'];
-    zh.forEach((t, i) => put(ws, r, i + 1, t, Object.assign({}, H, i >= 7 ? { bg: 'FF0F766E' } : {})));
-    ws.getRow(r).height = 24; r++;
-    let prev = '', gn = 0, gp = 0, gnp = 0;
-    // zona dihapus tidak ditampilkan; tanggal yang semua zonanya dihapus = satu baris LIBUR
+    const ws = wb.addWorksheet('SIMULASI OUTBOUND', { properties: { tabColor: { argb: 'FF232B63' } } }); ws.views = [{ showGridLines: false }];
+    const od = ob.dates || [], nd = od.length, last = 3 + nd * 2 + 1, BD = W.HL;
+    ws.getColumn(1).width = 12.5; ws.getColumn(2).width = 31; ws.getColumn(3).width = 12.5;
+    for (let k = 0; k < nd; k++) { ws.getColumn(4 + k * 2).width = 9.5; ws.getColumn(5 + k * 2).width = 10.5; }
+    ws.getColumn(last).width = 12; for (let c = last + 1; c <= 9; c++) ws.getColumn(c).width = 10;
+    const sdl = dotYY(ob.stockDate).replace(/\./g, '.');
+    // data zona (dipakai kartu & tabel PB PER ZONA)
     const zAll = ob.zones || [], zl = zAll.filter(z => !z.del), liveD = {};
     zl.forEach(z => { liveD[z.jd] = 1; });
     zAll.forEach(z => { if (z.del && !liveD[z.jd]) { liveD[z.jd] = 1; zl.push({ libur: true, jd: z.jd }); } });
     zl.sort((x, y) => (x.jd < y.jd ? -1 : x.jd > y.jd ? 1 : (x.libur ? 1 : 0) - (y.libur ? 1 : 0)));
+    const stT = ob.items.reduce((a, i) => a + i.stock, 0), pbT = od.map((d, k) => ob.items.reduce((a, i) => a + i.pb[k], 0)), stk = od.map(() => 0);
+    ob.items.forEach(it => { let st = it.stock; od.forEach((d, k) => { st -= it.pb[k]; stk[k] += st; }); });
+    const pbAll = pbT.reduce((a, b) => a + b, 0), lastI = nd - 1;
+    const neg = ob.items.filter(i => i.stock - i.pb.reduce((a, b) => a + b, 0) < 0).length;
+    const zActive = zl.filter(z => !z.libur), gnpAll = zActive.reduce((a, z) => a + z.np, 0);
+    putM(ws, 1, 1, 1, last, 'SIMULASI OUTBOUND', { sz: 20, b: true, fc: W.NAVY });
+    putM(ws, 2, 1, 2, last, 'Periode : ' + (title || ob.title || '') + '  \u00b7  dibuat ' + nowJkt(), { sz: 11.5, fc: W.MU });
+    ws.getRow(1).height = 28;
+    const tc = splitCols(ws, last, 4);
+    tile(ws, 4, tc[0][0], tc[0][1], 'TOTAL PB', pbAll, nd + ' hari kirim', { nf: '#,##0" ctn"' });
+    tile(ws, 4, tc[1][0], tc[1][1], 'STOCK AKHIR ' + sdl, stT, 'sebelum PB', { nf: NF0 });
+    tile(ws, 4, tc[2][0], tc[2][1], 'SISA STOK ' + dDotId(od[lastI]), stk[lastI], neg ? neg + ' item minus' : 'semua item aman', { nf: NFNEG, vfc: stk[lastI] < 0 ? W.RED : W.NAVY, sfc: neg ? W.RED : W.MU, sb: !!neg });
+    tile(ws, 4, tc[3][0], tc[3][1], 'TOKO YANG PB', gnpAll, zActive.length + ' zona kirim', { nf: NF0 });
+    // tabel 1
+    const R0 = 8;
+    const H1 = hdrOpt(W.NAVY), H2 = hdrOpt(W.NAV2);
+    putM(ws, R0, 1, R0 + 1, 1, 'PLU', H1); putM(ws, R0, 2, R0 + 1, 2, 'DESKRIPSI', H1);
+    putM(ws, R0, 3, R0 + 1, 3, 'STOCK AKHIR\n' + sdl, H1);
+    od.forEach((d, k) => { const c = 4 + k * 2; putM(ws, R0, c, R0, c + 1, dDotId(d), H1); put(ws, R0 + 1, c, 'PB', H2); put(ws, R0 + 1, c + 1, 'STOK', H2); });
+    putM(ws, R0, last, R0 + 1, last, 'TOTAL PB', H1);
+    ws.getRow(R0).height = 22; ws.getRow(R0 + 1).height = 18;
+    const sd = new Array(nd).fill(0);
+    const cb = (extra) => Object.assign({ bottom: bside(BD) }, extra || {});
+    ob.items.forEach((it, ri) => {
+      const r = R0 + 2 + ri, zb = ri % 2 ? W.ZEB : W.WH; let st = it.stock;
+      put(ws, r, 1, String(it.plu || ''), { sz: 10.5, fc: W.MU2, bg: zb, h: 'center', bd: BD, bdx: cb(), nf: '@' });
+      put(ws, r, 2, it.ds, { b: true, fc: W.INK, bg: zb, bd: BD, bdx: cb() });
+      put(ws, r, 3, it.stock, { b: true, fc: W.INK, bg: W.SOFT, h: 'right', bd: BD, bdx: cb({ left: bside(BD) }), nf: NF0 });
+      od.forEach((d, k) => {
+        st -= it.pb[k]; const c = 4 + k * 2;
+        put(ws, r, c, it.pb[k] ? it.pb[k] : '-', { fc: it.pb[k] ? W.INK : 'FFCBD5E1', bg: zb, h: 'right', bd: BD, bdx: cb({ left: bside(BD) }), nf: NF0 });
+        put(ws, r, c + 1, st, { b: true, fc: st < 0 ? W.RED : W.INK, bg: W.SOFT, h: 'right', bd: BD, bdx: cb(), nf: NFNEG });
+      });
+      put(ws, r, last, it.tot, { b: true, fc: W.NAVY, bg: W.TOT, h: 'right', bd: BD, bdx: cb({ left: bside(BD) }), nf: NF0 });
+      ws.getRow(r).height = 18;
+    });
+    let r = R0 + 2 + ob.items.length;
+    const FTB = { top: bside('FFB9C0DC', 'medium') }, TF = { b: true, fc: W.INK, bg: W.TOT, h: 'right', bd: BD, bdx: FTB, nf: NF0 };
+    putM(ws, r, 1, r, 2, 'TOTAL', Object.assign({}, TF, { h: 'center', nf: null }));
+    put(ws, r, 3, stT, TF);
+    od.forEach((d, k) => { const c = 4 + k * 2; put(ws, r, c, pbT[k], TF); put(ws, r, c + 1, stk[k], Object.assign({}, TF, { nf: NFNEG, fc: stk[k] < 0 ? W.RED : W.INK })); });
+    put(ws, r, last, pbAll, Object.assign({}, TF, { fc: W.NAVY }));
+    ws.getRow(r).height = 20;
+    // ---- PB PER ZONA ----
+    r += 2; putM(ws, r, 1, r, last, 'PB PER ZONA', { sz: 12.5, b: true, fc: W.NAVY }); ws.getRow(r).height = 22; r++;
+    const aLast = Math.max(9, last);
+    const zh = ['CABANG', 'TANGGAL KIRIM', 'ZONA', 'JML TOKO\nPER ZONA', 'PB\n(IN CTN)', 'JML TOKO\nYANG PB', 'AVG\nPB/TOKO', 'JARAK\nGROUP', 'AREA KIRIM'];
+    zh.forEach((t, i) => {
+      const o = hdrOpt(W.NAVY, { sz: 10 });
+      if (i === 8) { putM(ws, r, 9, r, aLast, t, o); }
+      else put(ws, r, i + 1, t, i === 7 ? Object.assign(o, { bdx: Object.assign(boxB('FF4A5395'), { left: bside('FF8F99C4', 'medium') }) }) : o);
+    });
+    ws.getRow(r).height = 30; r++;
+    let prev = '', gn = 0, gp = 0, gnp = 0, anyMv = false, anyHi = false;
     zl.forEach((z, ri) => {
       const first = z.jd !== prev; prev = z.jd;
-      const bdx = boxB(BD); if (first && ri > 0) bdx.top = bside('FF3730A3', 'medium');
+      const topB = (first && ri > 0) ? { top: bside('FF8F99C4', 'medium') } : {};
+      const bdx = Object.assign(boxB(BD), topB);
       if (z.libur) {
-        const o = (e) => Object.assign({ bg: 'FFEF4444', fc: 'FFFFFFFF', bd: BD, bdx: bdx }, e);
-        put(ws, r, 1, '', o());
-        put(ws, r, 2, z.jd ? isoDate(z.jd) : '', o({ b: true, nf: 'dddd, dd mmmm yyyy' }));
-        putM(ws, r, 3, r, 9, 'LIBUR', o({ b: true, h: 'center' }));
-        r++; return;
+        const o = e => Object.assign({ bg: 'FFEF4444', fc: W.WH, b: true, bd: BD, bdx: bdx }, e);
+        put(ws, r, 1, '', o()); put(ws, r, 2, dLongId(z.jd), o({ h: 'left' }));
+        putM(ws, r, 3, r, aLast, 'LIBUR', o({ h: 'center' })); ws.getRow(r).height = 16; r++; return;
       }
+      const mvd = !!z.mv; if (mvd) anyMv = true;
       gn += z.n; gp += z.pb; gnp += z.np;
-      const zb = z.mv ? 'FFFDE6D6' : (ri % 2 ? 'FFF7F8FD' : 'FFFFFFFF');
-      const o = (e) => Object.assign({ bg: zb, bd: BD, bdx: bdx }, e);
-      put(ws, r, 1, z.nama, o());
-      put(ws, r, 2, z.jd ? isoDate(z.jd) : '', o({ b: true, nf: 'dddd, dd mmmm yyyy' }));
-      put(ws, r, 3, z.zn, o({ b: true, h: 'center' }));
+      const zb = ri % 2 ? W.ZEB : W.WH, hi = (!mvd && z.pb > 300); if (hi) anyHi = true;
+      const o = e => Object.assign({ bg: zb, bd: BD, bdx: bdx, fc: W.INK }, e);
+      put(ws, r, 1, z.nama, o({ b: true, bdx: mvd ? Object.assign({}, bdx, { left: bside(W.NAV2, 'thick') }) : bdx }));
+      put(ws, r, 2, dLongId(z.jd), o({ b: true }));
+      put(ws, r, 3, String(z.zn) + (mvd ? ' *' : ''), o({ b: true, h: 'center', nf: '@' }));
       put(ws, r, 4, z.n, o({ h: 'right', nf: NF0 }));
-      put(ws, r, 5, z.pb, (!z.mv && z.pb > 300) ? o({ b: true, bg: 'FFFECACA', fc: 'FF991B1B', h: 'right', nf: NF0 }) : o({ b: true, h: 'right', nf: NF0 }));
+      put(ws, r, 5, z.pb, o({ b: true, h: 'right', nf: hi ? '#,##0" \u25b2"' : NF0, fc: hi ? W.RED : W.INK }));
       put(ws, r, 6, z.np, o({ h: 'right', nf: NF0 }));
       put(ws, r, 7, Math.round(z.avg), o({ h: 'right', nf: NF0 }));
-      const bj = Object.assign({}, bdx, { left: bside('FF0F766E', 'medium') });
-      put(ws, r, 8, z.jarak || '', { bg: 'FFCCFBF1', fc: 'FF134E4A', h: 'center', bd: BD, bdx: bj });
-      put(ws, r, 9, z.area || '', { bg: 'FFCCFBF1', fc: 'FF134E4A', bd: BD, bdx: bdx });
-      r++;
+      put(ws, r, 8, z.jarak || '', o({ h: 'center', b: true, sz: 9, fc: 'FF475569', bdx: Object.assign({}, bdx, { left: bside('FFAEB6D3', 'medium') }) }));
+      putM(ws, r, 9, r, aLast, z.area || '', o({ fc: W.INK2 }));
+      ws.getRow(r).height = 16.5; r++;
     });
-    putM(ws, r, 1, r, 3, 'TOTAL', Object.assign({}, TOT, { h: 'center', nf: null }));
-    put(ws, r, 4, gn, TOT); put(ws, r, 5, gp, TOT); put(ws, r, 6, gnp, TOT); put(ws, r, 7, gnp ? Math.round(gp / gnp) : 0, TOT);
+    const TZ = { b: true, fc: W.INK, bg: W.TOT, h: 'right', bd: BD, bdx: FTB, nf: NF0 };
+    putM(ws, r, 1, r, 3, 'TOTAL', Object.assign({}, TZ, { h: 'center', nf: null }));
+    put(ws, r, 4, gn, TZ); put(ws, r, 5, gp, TZ); put(ws, r, 6, gnp, TZ); put(ws, r, 7, gnp ? Math.round(gp / gnp) : 0, TZ);
+    putM(ws, r, 8, r, aLast, '', Object.assign({}, TZ, { nf: null })); ws.getRow(r).height = 18; r++;
+    if (anyMv || anyHi) {
+      const t = (anyMv ? '* Zona dipindah jadwalnya     ' : '') + (anyHi ? '\u25b2 PB di atas 300 ctn' : '');
+      putM(ws, r + 1, 1, r + 1, aLast, t, { sz: 10, fc: W.MU });
+    }
     return ws;
   }
 
   // item ditampilkan jika punya PLU (terdaftar di master item) atau total PB-nya > 0
   const keepPivotItem = it => String((it && it.plu) || '').trim() !== '' || Number(it && it.t) > 0;
 
-  // ---- sheet 3: PB PER CABANG (item x cabang) ----
+  // ---- sheet 3: PB PER CABANG (kartu ringkasan + tabel Rincian per Item), mengikuti halaman Rekap Cabang ----
   function sheetPivot(wb, pv, title) {
     const ws = wb.addWorksheet('PB PER CABANG', { properties: { tabColor: { argb: 'FF16A34A' } } }); ws.views = [{ showGridLines: false }];
-    const pc = pv.cabs || [], nc = 3 + pc.length, BD = 'FFC7CBE4';
-    ws.getColumn(1).width = 10.8; ws.getColumn(2).width = 28.9; for (let c = 3; c <= nc; c++) ws.getColumn(c).width = 12;
-    put(ws, 1, 1, 'PB PER CABANG', { sz: 17, b: true, fc: 'FF3730A3' });
-    put(ws, 2, 1, 'Minggu depan \u00b7 kirim ' + (title || ''), { sz: 12, fc: 'FF475569' });
-    const H = { b: true, fc: 'FFFFFFFF', bg: 'FF3730A3', h: 'center', bd: BD };
-    ['PLU', 'DESKRIPSI'].concat(pc.map(c => String(c.nama).toUpperCase()), ['TOTAL']).forEach((t, i) => put(ws, 4, i + 1, t, H));
-    pv.items.forEach((it, ri) => {
-      const r = 5 + ri;
-      put(ws, r, 1, String(it.plu || ''), { fc: 'FF64748B', bg: 'FFFFFFFF', h: 'center', bd: BD, nf: '@' });
-      put(ws, r, 2, it.ds, { bg: 'FFFFFFFF', bd: BD });
-      it.v.forEach((v, k) => put(ws, r, 3 + k, v, { bg: 'FFFFFFFF', h: 'right', bd: BD, nf: NF0 }));
-      put(ws, r, nc, it.t, { b: true, bg: 'FFEDE9FE', h: 'right', bd: BD, nf: NF0 });
+    const pc = pv.cabs || [], nc = 4 + pc.length, BD = W.LN2, items = pv.items || [];
+    ws.getColumn(1).width = 5; ws.getColumn(2).width = 11.5; ws.getColumn(3).width = 31;
+    for (let c = 4; c < nc; c++) ws.getColumn(c).width = 12; ws.getColumn(nc).width = 15;
+    putM(ws, 1, 1, 1, nc, 'PB PER CABANG', { sz: 20, b: true, fc: W.NAVY }); ws.getRow(1).height = 28;
+    putM(ws, 2, 1, 2, nc, 'Minggu depan \u00b7 kirim ' + (title || '') + '  \u00b7  dibuat ' + nowJkt(), { sz: 11.5, fc: W.MU });
+    const mx = Math.max.apply(null, items.map(i => i.t).concat([1])), tot = pv.tot || [], gt = pv.gt || 0;
+    let best = 0; tot.forEach((v, k) => { if (v > tot[best]) best = k; });
+    const act = items.filter(i => i.t > 0).length, share = gt ? Math.round((tot[best] || 0) * 100 / gt) : 0, top = items[0] || { ds: '-', t: 0 };
+    const tc = splitCols(ws, nc, 4);
+    tile(ws, 4, tc[0][0], tc[0][1], 'TOTAL PB FINAL', gt, 'minggu depan', { nf: NF0 });
+    tile(ws, 4, tc[1][0], tc[1][1], 'ITEM AKTIF', act, 'dari ' + items.length + ' item', { nf: NF0 });
+    tile(ws, 4, tc[2][0], tc[2][1], 'CABANG TERBESAR', String((pc[best] && pc[best].nama) || '-'), fid(tot[best] || 0) + ' \u00b7 ' + share + '% dari total');
+    tile(ws, 4, tc[3][0], tc[3][1], 'ITEM TERLARIS', String(top.ds), fid(top.t) + ' CTN \u00b7 ' + (gt ? Math.round(top.t * 100 / gt) : 0) + '%');
+    const R0 = 8, HB = { bottom: bside('FFE1E4F3') };
+    const HH = { b: true, sz: 10, fc: 'FF4A5275', bg: 'FFF2F4FC', bd: BD, bdx: HB, h: 'right' };
+    ['#', 'PLU', 'DESKRIPSI'].forEach((t, i) => put(ws, R0, i + 1, t, Object.assign({}, HH, { h: i === 0 ? 'center' : 'left' })));
+    pc.forEach((c, k) => put(ws, R0, 4 + k, String(c.nama).toUpperCase(), HH));
+    put(ws, R0, nc, 'TOTAL', HH); ws.getRow(R0).height = 22;
+    const rankBg = ['FFF59E0B', 'FF94A3B8', 'FFC2864A'];
+    items.forEach((it, ri) => {
+      const r = R0 + 1 + ri, bdx = { bottom: bside(BD) };
+      put(ws, r, 1, ri + 1, { b: true, sz: 10, fc: ri < 3 ? W.WH : W.MU2, bg: ri < 3 ? rankBg[ri] : W.WH, h: 'center', bd: BD, bdx: bdx });
+      put(ws, r, 2, String(it.plu || ''), { sz: 10.5, fc: W.MU, bg: W.WH, bd: BD, bdx: bdx, nf: '@' });
+      put(ws, r, 3, it.ds, { b: true, fc: W.INK, bg: W.WH, bd: BD, bdx: bdx });
+      it.v.forEach((v, k) => put(ws, r, 4 + k, v, { fc: v ? W.INK2 : 'FFC3C8DD', bg: W.WH, h: 'right', bd: BD, bdx: bdx, nf: NF0 }));
+      put(ws, r, nc, it.t, { b: true, fc: W.INK, bg: W.WH, h: 'right', bd: BD, bdx: bdx, nf: NF0 });
+      ws.getRow(r).height = 18;
     });
-    const r = 5 + pv.items.length, T = { b: true, bg: 'FFE0E7FF', bd: BD, h: 'right', nf: NF0 };
-    putM(ws, r, 1, r, 2, 'TOTAL', Object.assign({}, T, { h: 'center', nf: null }));
-    pv.tot.forEach((v, k) => put(ws, r, 3 + k, v, T)); put(ws, r, nc, pv.gt, T);
+    const r = R0 + 1 + items.length, T = { b: true, fc: W.INK, bg: 'FFF2F4FC', bd: BD, bdx: { top: bside('FFCFD4F1', 'medium') }, h: 'right', nf: NF0 };
+    putM(ws, r, 1, r, 3, 'TOTAL', Object.assign({}, T, { h: 'left', nf: null }));
+    tot.forEach((v, k) => put(ws, r, 4 + k, v, T)); put(ws, r, nc, gt, T); ws.getRow(r).height = 20;
+    if (items.length) ws.addConditionalFormatting({ ref: ws.getCell(R0 + 1, nc).address + ':' + ws.getCell(R0 + items.length, nc).address, rules: [{ type: 'dataBar', priority: 1, gradient: false, cfvo: [{ type: 'num', value: 0 }, { type: 'max' }], color: { argb: 'FFC7CDFC' } }] });
     return ws;
   }
 
-  // ---- sheet 4: STOCK-DC VS PB (urut SELISIH paling kecil / paling kurang di atas) ----
+  // ---- sheet 4: STOCK-DC VS PB, mengikuti halaman web (satu kolom per cabang: "PB -> JATAH (-kurang)") ----
   function sheetStock(wb, sp, title, stockDate) {
     const ws = wb.addWorksheet('STOCK-DC VS PB', { properties: { tabColor: { argb: 'FFF59E0B' } } }); ws.views = [{ showGridLines: false }];
-    const sc = sp.cabs || [], nc = 5 + sc.length * 3, BD = 'FFCDD3E6';
-    ws.getColumn(1).width = 30; [10.8, 10.8, 10.8, 10.1].forEach((w, i) => ws.getColumn(i + 2).width = w);
-    for (let c = 6; c <= nc; c++) ws.getColumn(c).width = 9.5;
-    put(ws, 1, 1, 'STOCK-DC vs PB', { sz: 17, b: true, fc: 'FF3730A3' });
-    put(ws, 2, 1, 'PERIODE : ' + (title || '') + (sp.stkLbl ? ' \u00b7 STOK = ' + sp.stkLbl + ' (' + dotYY(sp.stockDate) + ')' : (stockDate ? ' \u00b7 STOCK AKHIR ' + dotYY(stockDate) : '')), { sz: 12, fc: 'FF475569' });
-    const H = { b: true, fc: 'FFFFFFFF', bg: 'FF3730A3', h: 'center', bd: BD };
-    ['DESKRIPSI', sp.stkLbl || 'STOCK-DC', 'TOTAL PB', 'SELISIH', 'STATUS'].forEach((t, i) => putM(ws, 4, i + 1, 5, i + 1, t, H));
-    sc.forEach((c, ci) => {
-      const b = 6 + ci * 3;
-      putM(ws, 4, b, 4, b + 2, String(c.nama).toUpperCase(), Object.assign({}, H, { bg: 'FF4F46E5' }));
-      put(ws, 5, b, 'PB', H); put(ws, 5, b + 1, 'JATAH', H); put(ws, 5, b + 2, 'KURANGI', Object.assign({}, H, { bg: 'FFB91C1C' }));
-    });
+    const sc = sp.cabs || [], nc = 5 + sc.length, BD = 'FFEDF0F8', IND = 'FF3730A3';
+    ws.getColumn(1).width = 32; [12, 11, 11, 11].forEach((w, i) => ws.getColumn(i + 2).width = w);
+    for (let c = 6; c <= nc; c++) ws.getColumn(c).width = 19;
+    const lbl = sp.stkLbl || 'STOCK-DC', sdate = sp.stockDate || stockDate;
+    putM(ws, 1, 1, 1, nc, 'STOCK-DC vs PB', { sz: 20, b: true, fc: W.NAVY }); ws.getRow(1).height = 28;
+    putM(ws, 2, 1, 2, nc, 'Minggu depan \u00b7 ' + (title || '') + ' \u00b7 stok = ' + lbl + (sdate ? ' (' + dotYY(sdate) + ')' : '') + ' \u00b7 dibuat ' + nowJkt(), { sz: 11.5, fc: W.MU });
     const items = sp.items.slice().sort((a, b) => (a.sel - b.sel) || (b.pb - a.pb) || String(a.ds).localeCompare(String(b.ds)));
+    const kur = items.filter(i => i.sel < 0), tk = kur.reduce((t, i) => t + (-i.sel), 0);
+    const tc = splitCols(ws, nc, 3);
+    tile(ws, 4, tc[0][0], tc[0][1], 'ITEM DIPANTAU', items.length, 'punya PB minggu depan', { nf: NF0 });
+    tile(ws, 4, tc[1][0], tc[1][1], 'ITEM STOK KURANG', kur.length, kur.length ? 'perlu pengurangan PB' : 'semua cukup', { nf: NF0, vfc: kur.length ? 'FFB91C1C' : 'FF15803D' });
+    tile(ws, 4, tc[2][0], tc[2][1], 'TOTAL KEKURANGAN', tk, 'pcs/ctn sesuai satuan PB', { nf: NF0, vfc: tk ? 'FFB91C1C' : 'FF15803D' });
+    putM(ws, 8, 1, 8, nc, 'Bila stok kurang, stok dibagi proporsional sesuai kontribusi sales tiap cabang (maksimal sebesar PB cabang itu; cabang tanpa sales dibagi sesuai PB). JATAH = rekomendasi stok untuk cabang, KURANGI (angka merah dalam kurung) = PB yang perlu dikurangi dari PB final cabang.', { sz: 10, fc: W.MU, wrap: true, h: 'left' });
+    ws.getRow(8).height = 28;
+    const R0 = 10, H = { b: true, sz: 10.5, fc: W.WH, bg: IND, bd: 'FF4F46E5', h: 'right', wrap: true };
+    put(ws, R0, 1, 'DESKRIPSI', Object.assign({}, H, { h: 'left' })); put(ws, R0, 2, lbl, H); put(ws, R0, 3, 'TOTAL PB', H); put(ws, R0, 4, 'SELISIH', H); put(ws, R0, 5, 'STATUS', Object.assign({}, H, { h: 'center' }));
+    const F = { name: W.FNT, size: 11 };
+    sc.forEach((c, ci) => put(ws, R0, 6 + ci, { richText: [{ text: String(c.nama).toUpperCase() + '\n', font: Object.assign({}, F, { bold: true, size: 10.5, color: { argb: W.WH } }) }, { text: 'PB \u2192 JATAH', font: Object.assign({}, F, { size: 9, color: { argb: W.WH } }) }] }, H));
+    ws.getRow(R0).height = 30;
     items.forEach((i, ri) => {
-      const r = 6 + ri, bad = i.sel < 0;
-      put(ws, r, 1, i.ds, { bg: 'FFFFFFFF', bd: BD });
-      put(ws, r, 2, i.stock, { bg: 'FFFFFFFF', h: 'right', bd: BD, nf: NFDASH });
-      put(ws, r, 3, i.pb, { bg: 'FFFFFFFF', h: 'right', bd: BD, nf: NFDASH });
-      put(ws, r, 4, i.sel, { b: true, fc: bad ? 'FFB91C1C' : 'FF15803D', bg: 'FFFFFFFF', h: 'right', bd: BD, nf: NFSEL });
-      put(ws, r, 5, bad ? 'KURANG' : 'CUKUP', { b: true, fc: bad ? 'FFB91C1C' : 'FF15803D', bg: bad ? 'FFFEE2E2' : 'FFDCFCE7', h: 'center', bd: BD });
+      const r = R0 + 1 + ri, bad = i.sel < 0, zb = ri % 2 ? 'FFFAFBFF' : W.WH, bdx = { bottom: bside(BD) }, o = e => Object.assign({ bg: zb, bd: BD, bdx: bdx, fc: W.INK }, e);
+      put(ws, r, 1, i.ds, o());
+      put(ws, r, 2, i.stock, o({ h: 'right', nf: NF0 })); put(ws, r, 3, i.pb, o({ h: 'right', nf: NF0 }));
+      put(ws, r, 4, i.sel, o({ b: true, h: 'right', nf: NFSEL, fc: bad ? 'FFB91C1C' : 'FF15803D' }));
+      put(ws, r, 5, bad ? 'KURANG' : 'CUKUP', o({ b: true, sz: 10, h: 'center', bg: bad ? 'FFFEE2E2' : 'FFDCFCE7', fc: bad ? 'FFB91C1C' : 'FF15803D' }));
       sc.forEach((c, ci) => {
-        const b = 6 + ci * 3, pb = i.pbc[ci], j = i.jat[ci];
-        put(ws, r, b, pb ? pb : '-', { bg: 'FFFFFFFF', h: 'right', bd: BD, nf: NFDASH });
-        put(ws, r, b + 1, pb ? j : '-', { bg: 'FFFFFFFF', h: 'right', bd: BD, nf: NFDASH });
-        put(ws, r, b + 2, pb > j ? j - pb : null, { b: true, fc: 'FFB91C1C', bg: pb > j ? 'FFFEE2E2' : 'FFFFFFFF', h: 'right', bd: BD, nf: NFDASH });
+        const pb = i.pbc[ci], j = i.jat[ci], kr = pb - j;
+        if (!pb) { put(ws, r, 6 + ci, '-', o({ h: 'right', fc: W.MU2 })); return; }
+        const rt = [{ text: fid(pb) + ' \u2192 ', font: Object.assign({}, F, { color: { argb: W.INK } }) }, { text: fid(j), font: Object.assign({}, F, { bold: true, color: { argb: W.INK } }) }];
+        if (kr > 0) rt.push({ text: ' (\u2212' + fid(kr) + ')', font: Object.assign({}, F, { bold: true, color: { argb: 'FFB91C1C' } }) });
+        put(ws, r, 6 + ci, { richText: rt }, o({ h: 'right' }));
       });
-    });
-    const r = 6 + items.length, T = { b: true, bg: 'FFE4E8FB', bd: BD, h: 'right' };
-    const ts = items.reduce((a, i) => a + i.stock, 0), tp = items.reduce((a, i) => a + i.pb, 0);
-    put(ws, r, 1, 'TOTAL', Object.assign({}, T, { h: 'center' }));
-    put(ws, r, 2, ts, Object.assign({ nf: NFDASH }, T)); put(ws, r, 3, tp, Object.assign({ nf: NFDASH }, T)); put(ws, r, 4, ts - tp, Object.assign({ nf: NFSEL }, T)); put(ws, r, 5, null, T);
-    sc.forEach((c, ci) => {
-      const b = 6 + ci * 3; let a = 0, j = 0; items.forEach(i => { a += i.pbc[ci]; j += i.jat[ci]; });
-      put(ws, r, b, a, Object.assign({ nf: NFDASH }, T)); put(ws, r, b + 1, j, Object.assign({ nf: NFDASH }, T)); put(ws, r, b + 2, j - a, Object.assign({ nf: NFDASH }, T));
+      ws.getRow(r).height = 17;
     });
     return ws;
   }

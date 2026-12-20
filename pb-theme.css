@@ -812,7 +812,7 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 @media (max-width:760px){.sxw>div:first-child{flex-wrap:wrap}}
 
 /* ===== Status PB per BAS: ringkasan + satu tabel per cabang yang sejajar ===== */
-.rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
+div.rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
 .rkc{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:11px 16px 10px}
 .rkc small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
 .rkc b{display:block;font-size:24px;font-weight:800;color:#232b63;line-height:1.3;font-variant-numeric:tabular-nums}
@@ -841,6 +841,24 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 .rst i{width:6px;height:6px;border-radius:50%;background:currentColor}
 .rst.ok{background:#e7f6ee;color:#1b7a4a}.rst.no{background:#fdeaea;color:#b42323}
 .rlg{font-size:11.5px;color:var(--mu);padding:10px 4px 0}
-@media (max-width:860px){.rk{grid-template-columns:repeat(2,minmax(0,1fr))}.rgh .bp{flex-basis:70px}}
+@media (max-width:860px){div.rk{grid-template-columns:repeat(2,minmax(0,1fr))}.rgh .bp{flex-basis:70px}}
 
 @media (max-width:760px){.rtw{overflow-x:auto}.rt thead th{position:static}}
+
+
+/* ===== Input PB: baris seragam, kolom PB_FINAL rata kanan (input tidak lagi tertimpa .rk milik kartu Status BAS) ===== */
+#tbl td.cf{text-align:right;vertical-align:middle}
+#tbl td.cf .pf{display:inline-block;margin:0;vertical-align:middle;box-sizing:border-box;height:24px;line-height:18px}
+#tbl tr.it>td{vertical-align:middle;height:30px}
+@media (max-width:640px){#tbl tr.it>td{height:auto}#tbl td.cf .pf{height:26px}}
+
+/* ===== Rekap Cabang > Rincian per Item: baris rapat, tidak memanjang ke bawah ===== */
+.dtb td{padding-top:2px!important;padding-bottom:2px!important;line-height:1.25;vertical-align:middle}
+.dtb th{padding-top:6px!important;padding-bottom:6px!important}
+.dtb td.rk{display:table-cell;margin:0;width:30px;padding-left:6px!important;padding-right:4px!important}
+.dtb td.rk span{width:18px;height:18px;border-radius:6px;font-size:10.5px}
+.dtb td.tb{width:96px;min-width:88px}
+.dtb td.tb::before{top:3px;bottom:3px}
+.dtb tbody tr{height:26px}
+.dtb tfoot td{padding-top:4px!important;padding-bottom:4px!important}
+.dg.b .dtw{max-height:none}

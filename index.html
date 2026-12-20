@@ -447,8 +447,8 @@ button.b,.nb,.chip.solid a{font-weight:600}
   .pf{padding:0 5px;font-size:11.5px;border-radius:6px;width:54px}
   .tw{margin-top:6px;border-radius:10px;max-height:82vh}
 }
-.pf.rk::placeholder{color:#635bff;opacity:.7;font-weight:600}
-.pf.rk::placeholder{color:#c6cbed;opacity:1;font-weight:400}
+.pf.pfr::placeholder{color:#635bff;opacity:.7;font-weight:600}
+.pf.pfr::placeholder{color:#c6cbed;opacity:1;font-weight:400}
 .zs{position:relative}
 .zsb{width:100%;text-align:left;cursor:pointer;display:flex;justify-content:space-between;gap:6px;align-items:center}
 .zsp{display:none;position:absolute;z-index:80;left:0;right:0;top:100%;margin-top:3px;background:#fff;border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px}
@@ -1993,7 +1993,7 @@ function itemRow(r){
   const t=D.d.tk[r[1]],pc=r[9]*r[5],q=r[6],pz=r[20]||0;
   const man=r[11]?` <span class="mb" title="Manual: ${esc(r[12])}">${ic('plus','o')}</span><a class="del" data-id="${esc(r[11])}" title="Hapus data manual">${ic('trash','o')}</a>`:(r[15]>0?` <span class="mb" title="Sudah termasuk PB manual ${r[15]}${r[16]?' — '+esc(r[16]):''}">${ic('plus','o')}${r[15]}</span>`:'');
   const xr=r[18]===1;   /* baris tambahan: ada di sales/stock tapi tidak ada di toko per item */
-  return `<tr class="it${xr?' xr':''}" data-d="2" data-i="${r[13]}"${xr?' title="Tidak ada di daftar toko per item — hanya untuk melihat QPD & stock asli (PB final tidak bisa diedit)"':''}><td>${esc(t[0])}</td><td title="${esc(t[1])}">${esc(t[1])}${man}</td><td title="${esc(D.d.ds[r[2]])}">${esc(D.d.ds[r[2]])}</td><td class="r">${f1(q)}</td><td class="r${pz>0?' pzc':''}">${pz>0?`<sup class="pzt" title="Stock sudah termasuk tambahan PB minggu lalu (zona T & toko kirim mingguan): ${f0(r[19]||0)} ctn = ${f0(pz)} pcs${r[21]?' (kirim '+esc(fmtD(r[21]))+')':''}">+${f0(pz)}</sup> `:''}${f0(r[7])}</td><td class="r">${f0(q?r[7]/q:0)}</td><td class="r cf"><input class="pf${isSus(r)?' sus':''}${!r[11]&&r[8]>0?' rk':''}${!r[11]&&r[9]&&r[9]!==r[8]?' ed':''}" type="number" min="0" step="1" placeholder="${!r[11]&&r[8]>0?r[8]:'-'}" title="${!r[11]?'Rekomendasi: '+r[8]:''}" value="${xr?'0':fq(r[9])}" data-i="${r[13]}"${xr?' disabled':''}></td><td class="r pc">${f0(pc)}</td><td class="r sp">${f0(r[7]+pc)}</td><td class="r sx kr">${(()=>{const k=kr(r);return k===null?'-':f0(k)})()}</td><td class="r da">${f0(q?(r[7]+pc)/q:0)}</td><td class="cz zn">${esc(D.d.zn[r[3]])}</td><td class="cz">${esc(D.d.jd[r[4]]?DL.jd[r[4]]:'')}</td></tr>`;
+  return `<tr class="it${xr?' xr':''}" data-d="2" data-i="${r[13]}"${xr?' title="Tidak ada di daftar toko per item — hanya untuk melihat QPD & stock asli (PB final tidak bisa diedit)"':''}><td>${esc(t[0])}</td><td title="${esc(t[1])}">${esc(t[1])}${man}</td><td title="${esc(D.d.ds[r[2]])}">${esc(D.d.ds[r[2]])}</td><td class="r">${f1(q)}</td><td class="r${pz>0?' pzc':''}">${pz>0?`<sup class="pzt" title="Stock sudah termasuk tambahan PB minggu lalu (zona T & toko kirim mingguan): ${f0(r[19]||0)} ctn = ${f0(pz)} pcs${r[21]?' (kirim '+esc(fmtD(r[21]))+')':''}">+${f0(pz)}</sup> `:''}${f0(r[7])}</td><td class="r">${f0(q?r[7]/q:0)}</td><td class="r cf"><input class="pf${isSus(r)?' sus':''}${!r[11]&&r[8]>0?' pfr':''}${!r[11]&&r[9]&&r[9]!==r[8]?' ed':''}" type="number" min="0" step="1" placeholder="${!r[11]&&r[8]>0?r[8]:'-'}" title="${!r[11]?'Rekomendasi: '+r[8]:''}" value="${xr?'0':fq(r[9])}" data-i="${r[13]}"${xr?' disabled':''}></td><td class="r pc">${f0(pc)}</td><td class="r sp">${f0(r[7]+pc)}</td><td class="r sx kr">${(()=>{const k=kr(r);return k===null?'-':f0(k)})()}</td><td class="r da">${f0(q?(r[7]+pc)/q:0)}</td><td class="cz zn">${esc(D.d.zn[r[3]])}</td><td class="cz">${esc(D.d.jd[r[4]]?DL.jd[r[4]]:'')}</td></tr>`;
 }
 function trOf(n){return document.querySelector('tr.gh[data-n="'+n.id+'"]')}
 function openNode(n,tr){tr.insertAdjacentHTML('beforebegin',n.sk.map(itemRow).join(''));n.open=true;tr.classList.add('op')}
