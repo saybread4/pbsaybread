@@ -1080,6 +1080,7 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
   <button class="nb on" id="nbL"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-bar"/></svg></span><span class="nt">Input PB</span></button>
   <div class="nd"><button class="nb" id="nbM"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-pen"/></svg></span><span class="nt">PB Manual</span></button></div>
   <button class="nb" id="nbJ"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-truck"/></svg></span><span class="nt">Jadwal Kirim</span></button>
+  <button class="nb" id="nbSim"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-package"/></svg></span><span class="nt">Simulasi Outbound</span></button>
   <button class="nb" id="nbC"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-building"/></svg></span><span class="nt">Rekap Cabang</span></button>
   <button class="nb" id="nbI"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-info"/></svg></span><span class="nt">Info</span></button>
 </div></nav>
@@ -1120,7 +1121,6 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
 
   <!-- ===== Jadwal Kirim ===== -->
   <div id="vJdw" style="display:none">
-    <div class="seg" id="j_seg" style="display:none;margin-bottom:10px"><button class="on" data-t="jd"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg>Jadwal</button><button data-t="sim"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg>Simulasi Outbound</button></div>
     <div id="j_main">
     <div class="card">
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
@@ -1142,7 +1142,11 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
     </div>
     <div id="j_out"></div>
     </div>
-    <div id="j_sim" style="display:none">
+  </div>
+
+  <!-- ===== Simulasi Outbound ===== -->
+  <div id="vSim" style="display:none">
+    <div id="j_sim">
       <div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <div><h3 style="margin:0;color:var(--br)"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg>Simulasi Outbound</h3><div id="sim_sub" class="note" style="padding:0"></div></div>
         <span style="flex:1"></span><div class="seg" id="sim_seg"><button class="on" data-w="next">Minggu Depan</button><button data-w="cur">Minggu Berjalan</button></div> <span id="sim_btn" style="position:relative;display:inline-block"><button class="b s" id="sim_dl"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>Download<svg class="ic r" aria-hidden="true"><use href="#i-chev"/></svg></button><div id="sim_menu" style="display:none;position:absolute;right:0;top:100%;margin-top:4px;z-index:40;background:#fff;border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:4px;min-width:150px"><button class="b s" id="sim_xls" style="display:block;width:100%;text-align:left;margin:0"><svg class="ic" aria-hidden="true"><use href="#i-bar"/></svg>Excel (.xls)</button><button class="b s" id="sim_jpg" style="display:block;width:100%;text-align:left;margin:2px 0 0"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg>Gambar (.jpg)</button></div></span><button class="b s" id="sim_rl"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Muat ulang</button></div>
@@ -1179,10 +1183,10 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
     <div id="stk_out"></div>
     <div id="c_bad2"></div>
     <div class="sect" style="margin-top:18px"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Status PB per BAS</div>
-    <div class="card"><div class="bar" style="justify-content:center">
+    <div class="card rbar"><div class="bar">
       <input class="in" id="r_q" placeholder="Cari BAS…" style="max-width:220px">
       <select class="in" id="r_k" style="max-width:170px"><option value="">Semua keterangan</option><option value="BELUM">BELUM INPUT</option><option value="SUDAH">SUDAH INPUT</option></select>
-      <span id="r_cnt" class="cnt"></span>
+      <span id="r_cnt" class="cnt"></span><span style="flex:1"></span>
       <button class="b s" id="r_jpg" disabled><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>Unduh JPG</button>
     </div></div>
     <div id="r_out"></div>
@@ -1379,7 +1383,7 @@ function bootStep(msg){const b=$('#boot');if(!b.classList.contains('on'))return;
 <script>
 window.__blk=3;
 /* ---------- Menu / tampilan ---------- */
-const VID={lap:'#vLap',edit:'#vEdit',info:'#vInfo',jdw:'#vJdw',cab:'#vCab'};
+const VID={lap:'#vLap',edit:'#vEdit',info:'#vInfo',jdw:'#vJdw',sim:'#vSim',cab:'#vCab'};
 function applyView(v){
   VIEW=v;
   Object.keys(VID).forEach(k=>{const e=$(VID[k]);
@@ -1391,6 +1395,7 @@ function applyView(v){
   $('#nbI').classList.toggle('on',v==='info');
   $('#nbM').classList.toggle('on',v==='edit');
   $('#nbJ').classList.toggle('on',v==='jdw');
+  $('#nbSim').classList.toggle('on',v==='sim');
   $('#nbC').classList.toggle('on',v==='cab');
   document.querySelectorAll('.ns a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   $('.nd').classList.remove('open');
@@ -1402,12 +1407,14 @@ function showView(v){
   if(v==='edit')loadManual();
   if(v==='info')loadInfo(false);
   if(v==='jdw')loadJadwal(false);
+  if(v==='sim')loadSim(false);
   if(v==='cab')loadCab(false);
 }
 $('#nbL').onclick=e=>{e.stopPropagation();showView('lap')};
 $('#nbI').onclick=e=>{e.stopPropagation();showView('info')};
 $('#nbM').onclick=e=>{e.stopPropagation();showView('edit')};
 $('#nbJ').onclick=e=>{e.stopPropagation();showView('jdw')};
+$('#nbSim').onclick=e=>{e.stopPropagation();showView('sim')};
 $('#nbC').onclick=e=>{e.stopPropagation();showView('cab')};
 /* Input PB & PB Manual: ditutup untuk non-admin saat status NONAKTIF; yang tampil langsung Jadwal Kirim */
 function inClosed(){return !!D&&!D.open&&!(D.user&&D.user.admin)}
@@ -1886,7 +1893,7 @@ function init(d,keep,lazy){
   showApp(D.user);
   updWk();
   updWeb();applyAccess();updNoBas();
-  {const ad=!!(D.user&&D.user.admin);$('#m_items').style.display=ad?'':'none';$('#j_adm').style.display=ad?'':'none';$('#j_seg').style.display=ad?'':'none';if(!ad)jTab('jd')}
+  {const ad=!!(D.user&&D.user.admin);$('#m_items').style.display=ad?'':'none';$('#j_adm').style.display=ad?'':'none'}
   if(!$('#filters').children.length)buildFilters();
   {const cf=document.querySelector('.field[data-k=cab]');if(cf)cf.style.display=INFO_ADM()?'':'none';const bf=document.querySelector('.field[data-k=bas]');if(bf)bf.style.display=HIDE_BAS()?'none':''}   /* filter CABANG hanya untuk administrator */
   KEYS.forEach(k=>SEL[k]=new Set());
@@ -2382,13 +2389,24 @@ function renderRekap(){
   $('#r_jpg').disabled=!list.length;
   if(!list.length){$('#r_out').innerHTML='<div class="card empty" style="margin-top:12px"><div class="e">'+ic('search','o')+'</div><div>Tidak ada BAS yang cocok.</div></div>';return}
   const by={};list.forEach(x=>(by[x.cab||'-']=by[x.cab||'-']||[]).push(x));
-  const nm=D.cabNames||{};
-  const cards=Object.keys(by).sort().map(c=>{
+  const cabs=Object.keys(by).sort(),sudah=list.filter(x=>x.ok).length,belum=list.length-sudah,pctAll=Math.round(sudah*100/list.length);
+  const tnt=list.reduce((t,x)=>t+x.nt,0);
+  const vc=v=>v>0?'vp':v<0?'vn':'';
+  /* ringkasan */
+  const kpi=`<div class="rk"><div class="rkc"><small>Total BAS</small><b>${list.length}</b><span>${cabs.length} cabang · ${f0(tnt)} toko</span></div>`
+   +`<div class="rkc"><small>Sudah input</small><b>${sudah}</b><span>${pctAll}% dari BAS</span><i class="rkb"><u style="width:${pctAll}%"></u></i></div>`
+   +`<div class="rkc"><small>Belum input</small><b class="${belum?'rd':''}">${belum}</b><span>${belum?'perlu mengisi / merevisi PB Final':'semua BAS sudah mengisi'}</span></div>`
+   +`<div class="rkc"><small>PB Final</small><b>${f0(tfn)}</b><span>Rekom ${f0(trk)} · Varian <span class="${vc(tfn-trk)}">${sg(tfn-trk)}</span></span></div></div>`;
+  /* satu tabel, dikelompokkan per cabang: kolom sejajar dari atas sampai bawah */
+  const body=cabs.map(c=>{
     const a=by[c],done=a.filter(x=>x.ok).length,pct=Math.round(done*100/a.length),rk=a.reduce((t,x)=>t+x.rk,0),fn=a.reduce((t,x)=>t+x.fn,0),nt=a.reduce((t,x)=>t+x.nt,0);
-    const rows=a.map(x=>`<tr><td style="text-align:left">${esc(BN(x.bas))}</td><td class="n">${f0(x.nt)}</td><td class="n">${f0(x.rk)}</td><td class="n">${f0(x.fn)}</td><td class="n ${x.v>0?'vp':x.v<0?'vn':''}">${sg(x.v)}</td><td style="text-align:center"><span class="bdg ${x.ok?'ok':'cek'}">${x.ok?'SUDAH':'BELUM'}</span></td></tr>`).join('');
-    return `<div class="bcard"><div class="bh"><b>${esc(c)}</b><span class="bp"><i style="width:${pct}%"></i></span><span><b>${done}/${a.length}</b> BAS</span><button type="button" class="ib e bdl" data-cab="${esc(c)}" title="Unduh JPG cabang ${esc(c)}" aria-label="Unduh JPG cabang ${esc(c)}">${ic('down','o')}</button></div><table class="pvt bt"><thead><tr><th>BAS</th><th>JML TOKO</th><th>PB_REKOM</th><th>PB_FINAL</th><th>VARIAN</th><th>STATUS</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>TOTAL</td><td class="n">${f0(nt)}</td><td class="n">${f0(rk)}</td><td class="n">${f0(fn)}</td><td class="n">${sg(fn-rk)}</td><td></td></tr></tfoot></table></div>`;
+    const rows=a.map(x=>`<tr><td class="l">${esc(BN(x.bas))}</td><td>${f0(x.nt)}</td><td>${f0(x.rk)}</td><td>${f0(x.fn)}</td><td class="${vc(x.v)}">${sg(x.v)}</td><td class="c"><span class="rst ${x.ok?'ok':'no'}"><i></i>${x.ok?'SUDAH':'BELUM'}</span></td></tr>`).join('');
+    return `<tr class="rg"><td colspan="6"><div class="rgh"><b>${esc(c)}</b><span class="rgn">${done}/${a.length} BAS</span><span class="bp"><i style="width:${pct}%"></i></span><button type="button" class="ib e bdl" data-cab="${esc(c)}" title="Unduh JPG cabang ${esc(c)}" aria-label="Unduh JPG cabang ${esc(c)}">${ic('down','o')}</button></div></td></tr>${rows}`
+      +`<tr class="rs"><td class="l">Total ${esc(c)}</td><td>${f0(nt)}</td><td>${f0(rk)}</td><td>${f0(fn)}</td><td class="${vc(fn-rk)}">${sg(fn-rk)}</td><td></td></tr>`;
   }).join('');
-  $('#r_out').innerHTML=`<div class="note"><span class="blg"><span class="bdg ok">SUDAH</span> sudah mengisi / revisi PB Final</span><span class="blg"><span class="bdg cek">BELUM</span> belum mengisi / revisi PB Final</span></div><div class="bgrid" style="justify-content:center">${cards}</div>`;
+  const foot=`<tfoot><tr><td class="l">TOTAL SEMUA CABANG</td><td>${f0(tnt)}</td><td>${f0(trk)}</td><td>${f0(tfn)}</td><td class="${vc(tfn-trk)}">${sg(tfn-trk)}</td><td></td></tr></tfoot>`;
+  $('#r_out').innerHTML=kpi+`<div class="rtw"><table class="rt"><thead><tr><th class="l">BAS</th><th>JML TOKO</th><th>PB REKOM</th><th>PB FINAL</th><th>VARIAN</th><th class="c">STATUS</th></tr></thead><tbody>${body}</tbody>${foot}</table></div>`
+   +`<div class="rlg"><span class="rst ok"><i></i>SUDAH</span> sudah mengisi / revisi PB Final <span class="rst no" style="margin-left:14px"><i></i>BELUM</span> belum mengisi / revisi PB Final</div>`;
 }
 $('#r_q').oninput=deb(150,renderRekap);
 $('#r_k').onchange=renderRekap;
@@ -3221,17 +3239,11 @@ $('#c_tpl').onclick=()=>{
 </script>
 <script>
 window.__blk=26;
-/* ---------- Simulasi Outbound (administrator) ---------- */
+/* ---------- Simulasi Outbound (halaman sendiri, semua pengguna) ---------- */
 const DAYF=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const dLong=iso=>DAYF[new Date(iso+'T00:00:00').getDay()]+', '+jLong(iso);
 const dDot=iso=>iso.split('-').reverse().join('.');
 const stkF=v=>v<0?'<span class="neg">('+f0(-v)+')</span>':f0(v);
-function jTab(t){
-  $('#j_main').style.display=t==='jd'?'':'none';$('#j_sim').style.display=t==='sim'?'':'none';
-  document.querySelectorAll('#j_seg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  if(t==='sim')loadSim(false);
-}
-$('#j_seg').onclick=e=>{const b=e.target.closest('button');if(b)jTab(b.dataset.t)};
 function loadSim(force){
   if(SIMC[SIMW]&&!force){SIM=SIMC[SIMW];renderSim();return}
   if(SIMB)return;SIMB=true;const w=SIMW;
@@ -3242,58 +3254,56 @@ $('#sim_rl').onclick=()=>loadSim(true);
 $('#sim_dl').onclick=e=>{e.stopPropagation();const m=$('#sim_menu');m.style.display=m.style.display==='none'?'block':'none'};
 document.addEventListener('click',()=>{const m=$('#sim_menu');if(m)m.style.display='none'});
 $('#sim_seg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.w===SIMW)return;SIMW=b.dataset.w;SIM=SIMC[SIMW]||null;loadSim(false)};
-/* ===== Simulasi Outbound: desain modern (web & JPG). Semua gaya inline supaya ikut tergambar di JPG ===== */
+/* ===== Simulasi Outbound: desain ringkas & tenang (web & JPG). Satu warna dasar (biru tua + abu), merah hanya untuk angka minus/di atas 300. Semua gaya inline agar ikut tergambar di JPG ===== */
 function simBuildM(R,o){
-  const FS=12.5,FF="font-family:Inter,'Segoe UI',Calibri,Arial,sans-serif;",N=v=>f0(v),NS=v=>stkF(v);
-  const INK='#0f172a',MU='#64748b',HL='#e9ecf5',NAVY='#312e81',IND='#4338ca';
-  const td=(t,bg,ex,al)=>`<td style="${FF}font-size:${FS}px;padding:6px 10px;border-bottom:1px solid ${HL};white-space:nowrap;text-align:${al||'right'};color:${INK};${bg?'background-color:'+bg+';':''}${ex||''}">${t}</td>`;
-  const th=(t,bg,fg,at,ex)=>`<th${at||''} style="${FF}font-size:${FS-1.5}px;font-weight:700;letter-spacing:.04em;text-align:center;vertical-align:middle;padding:9px 10px;white-space:nowrap;background-color:${bg};color:${fg};border-left:1px solid rgba(255,255,255,.16);${ex||''}">${t}</th>`;
-  const wrap=h=>`<div style="border:1px solid #dfe3f1;border-radius:14px;overflow:${o.web?'auto':'hidden'};background:#fff;box-shadow:0 1px 2px rgba(16,24,64,.04)">${h}</div>`;
+  const FS=12.5,FZ=12,FF="font-family:Inter,'Segoe UI',Calibri,Arial,sans-serif;",N=v=>f0(v),NS=v=>stkF(v);
+  const INK='#0f172a',MU='#64748b',HL='#e6e9f2',NAVY='#232b63',NAV2='#323b7c',RED='#c2272d';
+  const td=(t,bg,ex,al,pd,fs)=>`<td style="${FF}font-size:${fs||FS}px;padding:${pd||'5px 10px'};border-bottom:1px solid ${HL};white-space:nowrap;text-align:${al||'right'};color:${INK};line-height:1.25;${bg?'background-color:'+bg+';':''}${ex||''}">${t}</td>`;
+  const th=(t,bg,at,ex,fs,pd)=>`<th${at||''} style="${FF}font-size:${(fs||FS)-1.5}px;font-weight:700;letter-spacing:.04em;text-align:center;vertical-align:middle;padding:${pd||'8px 10px'};white-space:nowrap;background-color:${bg};color:#fff;border-left:1px solid rgba(255,255,255,.14);${ex||''}">${t}</th>`;
+  const wrap=h=>`<div style="border:1px solid #dde1ee;border-radius:12px;overflow:${o.web?'auto':'hidden'};background:#fff">${h}</div>`;
   const sp=R.stockDate.split('-'),sdl=sp[2]+'.'+sp[1]+'.'+sp[0].slice(2);
   const stT=R.items.reduce((a,i)=>a+i.stock,0),pbT=R.dates.map((d,k)=>R.items.reduce((a,i)=>a+i.pb[k],0)),stk=R.dates.map(()=>0);
-  const AMB='#fffbeb',VIO='#f5f3ff',ZEB='#fafbff',NEGBG='#fef2f2';
+  const ZEB='#f8f9fc',SOFT='#f1f3f9',TOT='#e9ecf6';
   const body=R.items.map((it,ri)=>{
     let st=it.stock;const zb=ri%2?ZEB:'#ffffff';
-    const cells=R.dates.map((d,k)=>{st-=it.pb[k];stk[k]+=st;const ng=st<0;return td(it.pb[k]?N(it.pb[k]):'<span style="color:#cbd5e1">-</span>',zb,'border-left:1px solid '+HL+';')+td(NS(st),ng?NEGBG:AMB,ng?'color:#dc2626;font-weight:600;':'')}).join('');
-    return `<tr>${td(esc(it.plu),zb,'color:#94a3b8;font-size:'+(FS-1)+'px;','center')}${td(esc(it.ds),zb,'font-weight:600;','left')}${td(N(it.stock),AMB,'border-left:1px solid '+HL+';')}${cells}${td(N(it.tot),VIO,'font-weight:800;color:#5b21b6;border-left:1px solid '+HL+';')}</tr>`;
+    const cells=R.dates.map((d,k)=>{st-=it.pb[k];stk[k]+=st;return td(it.pb[k]?N(it.pb[k]):'<span style="color:#cbd5e1">-</span>',zb,'border-left:1px solid '+HL+';')+td(NS(st),SOFT,st<0?'color:'+RED+';font-weight:600;':'font-weight:600;')}).join('');
+    return `<tr>${td(esc(it.plu),zb,'color:#94a3b8;font-size:'+(FS-1)+'px;','center')}${td(esc(it.ds),zb,'font-weight:600;','left')}${td(N(it.stock),SOFT,'border-left:1px solid '+HL+';font-weight:600;')}${cells}${td(N(it.tot),TOT,'font-weight:800;color:'+NAVY+';border-left:1px solid '+HL+';')}</tr>`;
   }).join('');
-  const FT='font-weight:800;border-top:2px solid #c7d2fe;border-bottom:0;';
-  const t1h=`<thead><tr>${th('PLU',NAVY,'#fff',' rowspan="2"','border-left:0;')}${th('DESKRIPSI',NAVY,'#fff',' rowspan="2"')}${th('STOCK AKHIR<br/>'+sdl,'#fcd34d','#78350f',' rowspan="2"')}${R.dates.map(d=>th(dDot(d),NAVY,'#fff',' colspan="2"')).join('')}${th('TOTAL PB','#6d28d9','#fff',' rowspan="2"')}</tr><tr>${R.dates.map(()=>th('PB',IND,'#fff')+th('STOK','#fde68a','#78350f')).join('')}</tr></thead>`;
-  const t1f=`<tfoot><tr>${td('TOTAL','#eef2ff',FT+'text-align:center;letter-spacing:.06em;','center').replace('<td ','<td colspan="2" ')}${td(N(stT),'#eef2ff',FT)}${R.dates.map((d,k)=>td(N(pbT[k]),'#eef2ff',FT)+td(NS(stk[k]),'#eef2ff',FT+(stk[k]<0?'color:#dc2626;':''))).join('')}${td(N(pbT.reduce((a,b)=>a+b,0)),'#ede9fe',FT+'color:#5b21b6;')}</tr></tfoot>`;
+  const FT='font-weight:800;border-top:2px solid #b9c0dc;border-bottom:0;';
+  const t1h=`<thead><tr>${th('PLU',NAVY,' rowspan="2"','border-left:0;')}${th('DESKRIPSI',NAVY,' rowspan="2"')}${th('STOCK AKHIR<br/>'+sdl,NAVY,' rowspan="2"')}${R.dates.map(d=>th(dDot(d),NAVY,' colspan="2"')).join('')}${th('TOTAL PB',NAVY,' rowspan="2"')}</tr><tr>${R.dates.map(()=>th('PB',NAV2)+th('STOK',NAV2)).join('')}</tr></thead>`;
+  const t1f=`<tfoot><tr>${td('TOTAL',TOT,FT+'letter-spacing:.06em;','center').replace('<td ','<td colspan="2" ')}${td(N(stT),TOT,FT)}${R.dates.map((d,k)=>td(N(pbT[k]),TOT,FT)+td(NS(stk[k]),TOT,FT+(stk[k]<0?'color:'+RED+';':''))).join('')}${td(N(pbT.reduce((a,b)=>a+b,0)),TOT,FT+'color:'+NAVY+';')}</tr></tfoot>`;
   const t1=wrap(`<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;min-width:${o.web?960:0}px">${t1h}<tbody>${body}</tbody>${t1f}</table>`);
 
-  /* PB PER ZONA */
+  /* PB PER ZONA (dirapatkan: baris pendek, jarak antar kolom kecil) */
+  const ZP='3px 9px',ZT=(t,bg,ex,al)=>td(t,bg,ex,al,ZP,FZ);
   const ZL=R.zones.filter(z=>!z.del),liveD={};ZL.forEach(z=>{liveD[z.jd]=1});
   R.zones.forEach(z=>{if(z.del&&!liveD[z.jd]){liveD[z.jd]=1;ZL.push({libur:1,jd:z.jd})}});
   ZL.sort((x,y)=>x.jd<y.jd?-1:x.jd>y.jd?1:(x.libur?1:0)-(y.libur?1:0));
-  const cn=[...new Set(ZL.filter(z=>!z.libur).map(z=>z.nama))].sort(),cc=n=>PALD[cn.indexOf(n)%PALD.length];
-  const PILL={DEKAT:['#dcfce7','#166534'],MENENGAH:['#fef3c7','#92400e'],JAUH:['#ffe4e6','#9f1239']};
-  const pill=j=>{const k=PILL[String(j||'').toUpperCase()]||['#e2e8f0','#475569'];return j?`<span style="display:inline-block;padding:2px 11px;border-radius:99px;font-size:${FS-1.5}px;font-weight:700;letter-spacing:.03em;background-color:${k[0]};color:${k[1]}">${esc(j)}</span>`:''};
+  const JK={DEKAT:'#475569',MENENGAH:'#475569',JAUH:'#475569'};
   let prev='',zr='',gn=0,gp=0,gnp=0,anyMv=false,anyHi=false;
   ZL.forEach((z,ri)=>{
     const first=z.jd!==prev;prev=z.jd;
-    const ln=first&&ri>0?'border-top:2px solid #c7d2fe;':'';
+    const ln=first&&ri>0?'border-top:1px solid #aeb6d3;':'';
     if(z.libur){
-      zr+=`<tr>${td('','#fff1f2',ln,'left')}${td(esc(dLong(z.jd)),'#fff1f2',ln+'font-weight:700;color:#be123c;','left')}${td('LIBUR','#fff1f2',ln+'font-weight:800;color:#be123c;letter-spacing:.2em;','center').replace('<td ','<td colspan="7" ')}</tr>`;
+      zr+=`<tr>${ZT('',SOFT,ln,'left')}${ZT(esc(dLong(z.jd)),SOFT,ln+'font-weight:700;color:'+MU+';','left')}${ZT('LIBUR',SOFT,ln+'font-weight:700;color:'+MU+';letter-spacing:.2em;','center').replace('<td ','<td colspan="7" ')}</tr>`;
       return;
     }
     const mvd=!!z.mv;if(mvd)anyMv=true;
     gn+=z.n;gp+=z.pb;gnp+=z.np;
-    const zb=mvd?'#fff7ed':(ri%2?ZEB:'#ffffff'),hi=(!mvd&&z.pb>300);if(hi)anyHi=true;
-    const dt=first?'font-weight:700;':'color:#94a3b8;font-weight:500;';   /* tanggal diulang tapi diredam agar mudah dipindai */
-    const dot=`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:${cc(z.nama)};margin-right:7px"></span>`;
-    zr+=`<tr>${td(dot+esc(z.nama),zb,ln+'font-weight:600;'+(mvd?'border-left:4px solid #fb923c;':''),'left')}${td(esc(dLong(z.jd)),zb,ln+dt,'left')}${td('<b>'+esc(z.zn)+'</b>',zb,ln,'center')}${td(N(z.n),zb,ln)}${td(hi?`<span style="display:inline-block;padding:1px 9px;border-radius:8px;background-color:#fee2e2;color:#b91c1c;font-weight:800">${N(z.pb)}</span>`:N(z.pb),zb,ln+'font-weight:800;')}${td(N(z.np),zb,ln)}${td(N(Math.round(z.avg)),zb,ln)}${td(pill(z.jarak),zb,ln,'center')}${td(esc(z.area||''),zb,ln+'color:#334155;','left')}</tr>`;
+    const zb=ri%2?ZEB:'#ffffff',hi=(!mvd&&z.pb>300);if(hi)anyHi=true;
+    const dt=first?'font-weight:700;':'color:#94a3b8;font-weight:500;';
+    zr+=`<tr>${ZT(esc(z.nama),zb,ln+'font-weight:600;'+(mvd?'border-left:3px solid '+NAV2+';':''),'left')}${ZT(esc(dLong(z.jd)),zb,ln+dt,'left')}${ZT('<b>'+esc(z.zn)+(mvd?' *':'')+'</b>',zb,ln,'center')}${ZT(N(z.n),zb,ln)}${ZT(N(z.pb)+(hi?' ▲':''),zb,ln+'font-weight:800;'+(hi?'color:'+RED+';':''))}${ZT(N(z.np),zb,ln)}${ZT(N(Math.round(z.avg)),zb,ln)}${ZT(esc(z.jarak||''),zb,ln+'color:#475569;font-size:'+(FZ-1)+'px;font-weight:600;letter-spacing:.03em;','center')}${ZT(esc(z.area||''),zb,ln+'color:#334155;','left')}</tr>`;
   });
   const hh=['CABANG','TANGGAL KIRIM','ZONA','JML TOKO<br/>PER ZONA','PB<br/>(IN CTN)','JML TOKO<br/>YANG PB','AVG<br/>PB/TOKO','JARAK<br/>GROUP','AREA KIRIM'];
-  const t2h=`<thead><tr>${hh.map((h,i)=>th(h,NAVY,'#fff','',i?'':'border-left:0;')).join('')}</tr></thead>`;
-  const t2f=`<tfoot><tr>${td('TOTAL','#eef2ff',FT+'letter-spacing:.06em;','center').replace('<td ','<td colspan="3" ')}${td(N(gn),'#eef2ff',FT)}${td(N(gp),'#eef2ff',FT)}${td(N(gnp),'#eef2ff',FT)}${td(gnp?N(Math.round(gp/gnp)):'0','#eef2ff',FT)}${td('','#eef2ff',FT).replace('<td ','<td colspan="2" ')}</tr></tfoot>`;
+  const t2h=`<thead><tr>${hh.map((h,i)=>th(h,NAVY,'',i?'':'border-left:0;',FZ,'6px 9px')).join('')}</tr></thead>`;
+  const t2f=`<tfoot><tr>${ZT('TOTAL',TOT,FT+'letter-spacing:.06em;','center').replace('<td ','<td colspan="3" ')}${ZT(N(gn),TOT,FT)}${ZT(N(gp),TOT,FT)}${ZT(N(gnp),TOT,FT)}${ZT(gnp?N(Math.round(gp/gnp)):'0',TOT,FT)}${ZT('',TOT,FT).replace('<td ','<td colspan="2" ')}</tr></tfoot>`;
   const t2=wrap(`<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;min-width:${o.web?960:0}px">${t2h}<tbody>${zr}</tbody>${t2f}</table>`);
-  const lg=(anyMv||anyHi)?`<div style="${FF}font-size:11px;color:${MU};padding:8px 2px 0">${anyMv?'<span style="display:inline-block;width:10px;height:10px;border-radius:3px;background-color:#fff7ed;border-left:3px solid #fb923c;margin-right:5px"></span>Zona dipindah jadwalnya &#160;&#160; ':''}${anyHi?'<span style="display:inline-block;padding:0 6px;border-radius:6px;background-color:#fee2e2;color:#b91c1c;font-weight:800;margin-right:5px">300+</span>PB di atas 300 ctn':''}</div>`:'';
-  const ttl=t=>`<div style="${FF}font-weight:800;font-size:13px;letter-spacing:.05em;color:${NAVY};padding:20px 0 9px"><span style="display:inline-block;width:4px;height:14px;border-radius:2px;background-color:#6366f1;margin-right:8px;vertical-align:-2px"></span>${t}</div>`;
-  /* ringkasan */
+  const lg=(anyMv||anyHi)?`<div style="${FF}font-size:11px;color:${MU};padding:7px 2px 0">${anyMv?'* Zona dipindah jadwalnya &#160;&#160;':''}${anyHi?'<span style="color:'+RED+';font-weight:700">▲</span> PB di atas 300 ctn':''}</div>`:'';
+  const ttl=t=>`<div style="${FF}font-weight:800;font-size:12.5px;letter-spacing:.06em;color:${NAVY};padding:18px 0 8px">${t}</div>`;
+  /* ringkasan: kartu putih polos, hanya angka */
   const last=R.dates.length-1,neg=R.items.filter(i=>i.stock-i.pb.reduce((a,b)=>a+b,0)<0).length,pbAll=pbT.reduce((a,b)=>a+b,0);
-  const kc=(lb,v,sub,col)=>`<div style="flex:1 1 0;min-width:0;border:1px solid #dfe3f1;border-radius:14px;padding:11px 15px;background-color:#fff;border-left:4px solid ${col}"><div style="${FF}font-size:10.5px;font-weight:700;letter-spacing:.06em;color:${MU};text-transform:uppercase">${lb}</div><div style="${FF}font-size:23px;font-weight:800;color:${INK};line-height:1.25">${v}</div><div style="${FF}font-size:11px;color:${MU}">${sub}</div></div>`;
-  const k=`<div style="display:flex;gap:12px;margin:0 0 14px">${kc('Total PB',N(pbAll)+' <span style="font-size:12px;font-weight:600;color:'+MU+'">ctn</span>',R.dates.length+' hari kirim','#6366f1')}${kc('Stock akhir '+sdl,N(stT),'sebelum PB','#f59e0b')}${kc('Sisa stok '+dDot(R.dates[last]),`<span style="${stk[last]<0?'color:#dc2626':''}">${NS(stk[last])}</span>`,neg?`<span style="color:#dc2626;font-weight:700">${neg} item minus</span>`:'semua item aman','#10b981')}${kc('Toko yang PB',N(gnp),N(ZL.filter(z=>!z.libur).length)+' zona kirim','#8b5cf6')}</div>`;
+  const kc=(lb,v,sub)=>`<div style="flex:1 1 0;min-width:0;border:1px solid #dde1ee;border-radius:12px;padding:10px 15px;background-color:#fff"><div style="${FF}font-size:10.5px;font-weight:700;letter-spacing:.06em;color:${MU};text-transform:uppercase">${lb}</div><div style="${FF}font-size:22px;font-weight:800;color:${NAVY};line-height:1.3">${v}</div><div style="${FF}font-size:11px;color:${MU}">${sub}</div></div>`;
+  const k=`<div style="display:flex;gap:10px;margin:0 0 12px">${kc('Total PB',N(pbAll)+' <span style="font-size:12px;font-weight:600;color:'+MU+'">ctn</span>',R.dates.length+' hari kirim')}${kc('Stock akhir '+sdl,N(stT),'sebelum PB')}${kc('Sisa stok '+dDot(R.dates[last]),`<span style="${stk[last]<0?'color:'+RED:''}">${NS(stk[last])}</span>`,neg?`<span style="color:${RED};font-weight:700">${neg} item minus</span>`:'semua item aman')}${kc('Toko yang PB',N(gnp),N(ZL.filter(z=>!z.libur).length)+' zona kirim')}</div>`;
   return {k:k,t1:t1,t2:ttl('PB PER ZONA')+t2+lg};
 }
 function simBuild(R,o){
@@ -3354,7 +3364,7 @@ function renderSim(){
 }
 function simPage(R,xls){
   const b=simBuild(R,{xls:xls});
-  if(!xls)return `<div style="width:1240px;box-sizing:border-box;background-color:#ffffff;padding:26px 28px 24px;font-family:Inter,'Segoe UI',Calibri,Arial,sans-serif"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:16px"><div><div style="font-weight:800;font-size:25px;letter-spacing:.02em;color:#1e1b4b">SIMULASI OUTBOUND</div><div style="font-size:13.5px;color:#64748b;padding-top:3px">Periode : ${esc(R.title)}</div></div><div style="text-align:right;font-size:11px;color:#94a3b8;line-height:1.5"><b style="color:#6366f1;font-size:12px;letter-spacing:.08em">PB SAY BREAD</b><br/>diperbarui ${esc(R.updated)}</div></div>${b.k}${b.t1}${b.t2}</div>`;
+  if(!xls)return `<div style="width:1240px;box-sizing:border-box;background-color:#ffffff;padding:26px 28px 24px;font-family:Inter,'Segoe UI',Calibri,Arial,sans-serif"><div style="display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:16px"><div><div style="font-weight:800;font-size:24px;letter-spacing:.02em;color:#232b63">SIMULASI OUTBOUND</div><div style="font-size:13.5px;color:#64748b;padding-top:3px">Periode : ${esc(R.title)}</div></div><div style="text-align:right;font-size:11px;color:#94a3b8;line-height:1.5"><b style="color:#475569;font-size:12px;letter-spacing:.08em">PB SAY BREAD</b><br/>diperbarui ${esc(R.updated)}</div></div>${b.k}${b.t1}${b.t2}</div>`;
   return `<div style="display:inline-block;background-color:#ffffff;padding:14px 16px;font-family:Calibri,Arial,sans-serif"><div style="font-family:Calibri,Arial,sans-serif;font-weight:bold;font-size:17px;color:#3730a3;text-align:left">SIMULASI OUTBOUND</div><div style="font-family:Calibri,Arial,sans-serif;font-size:12px;color:#475569;text-align:left;padding-bottom:4px">PERIODE : ${esc(R.title)}</div>${b.t1}${b.t2}</div>`;
 }
 $('#sim_xls').onclick=()=>{
