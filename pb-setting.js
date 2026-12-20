@@ -1,5 +1,5 @@
 /* PB SAY BREAD — halaman Setting.
-   Satu tempat untuk: Item, PO TAKAKI, PB Titipan, Toko/Zona/Jadwal, Akses, Tampilan & Data, dan pengguna yang sedang online.
+   Satu tempat untuk: Item, PO TAKAKI, PB Titipan, Toko/Zona/Jadwal, Akses, Tampilan & Data, Bersihkan Arsip, dan pengguna yang sedang online.
    - Item memakai ulang halaman "Pengaturan Item" milik pb-stokdcf.js (dipindah ke sini, logikanya tidak berubah).
    - Pengguna online butuh migrasi-online.sql (tabel user_presence + fungsi presence_ping / presence_list). */
 (function () {
@@ -22,6 +22,7 @@
     { id: 'akses', t: 'Akses & Pengguna', s: 'Buka/tutup, sesi', ic: 'lock', admin: true },
     { id: 'user', t: 'Pengelola User', s: 'Setujui, area, reset password', ic: 'user', admin: true, badge: 'stBadgeU' },
     { id: 'tampil', t: 'Tampilan & Data', s: 'Kepadatan, huruf, cache', ic: 'gear', admin: true },
+    { id: 'arsip', t: 'Bersihkan Arsip', s: 'Isi, umur, hapus data lama', ic: 'inbox', admin: true },
     { id: 'online', t: 'Sedang Online', s: 'Pengguna aktif', ic: 'user', admin: true, badge: true }
   ];
   const ST = { pane: null, kend: null, cfg: null, online: [], onlineErr: null, tmr: 0 };
@@ -54,7 +55,7 @@
     clearInterval(ST.tmr); ST.tmr = 0;
     const el = Q('#stPane'); if (!el) return;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
-    ({ item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, online: paneOnline }[ST.pane] || paneTampil)(el);
+    ({ item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, arsip: paneArsip, online: paneOnline }[ST.pane] || paneTampil)(el);
   }
 
   /* ---------------- Item (memakai pb-stokdcf.js) ---------------- */
@@ -125,6 +126,12 @@
   function paneTitipan(el) {
     if (!window.PBTITIPAN) { el.innerHTML = head('parcel', 'PB Titipan', 'Modul belum termuat') + '<div class="snote">Modul <code>pb-titipan.js</code> belum termuat. Muat ulang halaman.</div>'; return; }
     window.PBTITIPAN.renderSetting(el, { head: head });
+  }
+
+  /* ---------------- Bersihkan Arsip (pb-arsip.js) ---------------- */
+  function paneArsip(el) {
+    if (!window.PBARSIP) { el.innerHTML = head('inbox', 'Bersihkan Arsip', 'Modul belum termuat') + '<div class="snote">Modul <code>pb-arsip.js</code> belum termuat. Muat ulang halaman.</div>'; return; }
+    window.PBARSIP.render(el, { head: head });
   }
 
   /* ---------------- Jadwal & Zona (pb-jadwal.js) ---------------- */

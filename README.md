@@ -19,6 +19,8 @@ Web PB (permintaan barang) SAY BREAD. Situs statis (tanpa build) dengan database
 | `pb-theme.css` | Tema v5: sidebar/bottom-bar, Inter, dashboard, motion (dimuat setelah CSS di `index.html`) |
 | `pb-shell.js` | Judul halaman, label grup menu, count-up angka, preferensi tampilan |
 | `pb-setting.js` | Halaman **Setting** (Item, PO TAKAKI, Toko/Zona/Jadwal, Akses, Tampilan & Data, Sedang Online) |
+| `pb-arsip.js` | Setting > **Bersihkan Arsip** (administrator): lihat isi arsip (baris, ukuran, umur data, sebaran per bulan) dan hapus arsip yang lebih lama dari N bulan |
+| `migrasi-arsip.sql` | Fungsi `arsip_info()`, `arsip_bersihkan()`, `arsip_sumber()` untuk Bersihkan Arsip. **Jalankan sekali di Supabase SQL Editor** (aman diulang, tidak menghapus data) |
 | `pb-jadwal.js` | Setting > **Jadwal & Zona**: papan jadwal minggu (geser, urutan mobil, hapus, libur, keterangan), pola tetap, zona & area |
 | `migrasi-jadwal.sql` | **Jalankan sekali di Supabase SQL Editor** sebelum memakai Jadwal & Zona (tabel `jadwal_ovr`, `jadwal_libur`, view `v_jadwal`, dst.) |
 | `migrasi-user.sql` | **Sistem User baru** (NIK, daftar akun, jabatan BAS / Team 8 / BAM, Pengelola User). Jalankan sekali di Supabase SQL Editor **sebelum** deploy versi ini |
@@ -90,7 +92,7 @@ Menu di kanan Stock DCF, isi mengikuti Excel *EST. PO TAKAKI JATIM*. Satuan CTN;
 
 ## Tampilan v5 & halaman Setting
 - Navigasi: **sidebar** di komputer, **bottom-bar** di HP. Menu dikelompokkan: Operasional · Analisis · Stok & PO; **Setting** di bawah.
-- **Setting** (tombol di bawah sidebar): *Item* (dulu sub halaman Pengaturan Item di Stock DCF), *PO TAKAKI* (target DSI, ctn/pallet, tonase kendaraan), *Toko, Zona & Jadwal* (toko kirim mingguan + pintasan), *Akses & Pengguna* (buka/tutup Input PB, sesi), *Pengelola User*, *Tampilan & Data* (kepadatan tabel, ukuran huruf, animasi, cache lokal; tersimpan di browser), *Sedang Online* (admin).
+- **Setting** (tombol di bawah sidebar): *Item* (dulu sub halaman Pengaturan Item di Stock DCF), *PO TAKAKI* (target DSI, ctn/pallet, tonase kendaraan), *Toko, Zona & Jadwal* (toko kirim mingguan + pintasan), *Akses & Pengguna* (buka/tutup Input PB, sesi), *Pengelola User*, *Tampilan & Data* (kepadatan tabel, ukuran huruf, animasi, cache lokal; tersimpan di browser), *Bersihkan Arsip* (admin), *Sedang Online* (admin).
 - **Sedang Online** butuh `migrasi-online.sql`. Sebelum dijalankan, halaman menampilkan petunjuk dan tidak ada permintaan berulang ke database.
 - Font Inter diambil dari folder `fonts/` (tanpa CDN), sesuai CSP `font-src 'self'`.
 
@@ -130,6 +132,16 @@ Tombol **Kunci sidebar** (ikon pin, di dasar sidebar) membuat sidebar tetap terb
 - **Setting > Pengelola User** (hanya administrator; lencana oranye di tombol Setting = jumlah pendaftar menunggu): Setujui / Tolak pendaftaran, **Edit area** (BAS boleh lebih dari satu, Team 8/BAM per cabang, ubah jabatan), **Reset password** (otomatis atau ditentukan sendiri; password sementara tampil sekali), Nonaktifkan / Aktifkan, Hapus (hanya akun non-aktif).
 - Keamanan: password baru **tidak disimpan** di tabel `users` (langsung ke Supabase Auth lalu kolomnya dikosongkan). Sisa password teks-biasa akun lama bisa dikosongkan dengan perintah opsional di akhir `migrasi-user.sql`. Akun admin yang lupa password dan satu-satunya admin direset lewat Supabase (Authentication) / SQL Editor.
 - Dijaga di database untuk BAS: `get_data_core`, `data_core_c` (cache per area), `simpan_pb`, `man_check` (tambah/ubah PB manual), `del_manual`, `update_manual_group`, `get_manual`, `daftar_bas`. Halaman rekap tingkat cabang (Rekap Cabang, Jadwal Kirim, Info) tetap tingkat cabang.
+
+## Bersihkan Arsip (Setting, hanya administrator)
+**Jalankan `migrasi-arsip.sql` di Supabase dulu** (hanya menambah fungsi; tidak mengubah atau menghapus data). Tab **Setting > Bersihkan Arsip** berisi:
+- **4 kartu ringkasan**: total arsip (baris, ukuran, % dari database), data tertua (umur dan tanggalnya), baris yang melewati batas, dan catatan pembersihan terakhir (tanggal, jumlah baris, siapa).
+- **Batas simpan arsip**: 1-36 bulan (default **2**), lewat tombol - / + , isian angka, atau pilihan cepat 1 / 2 / 3 / 6 bulan. Tersimpan otomatis di `settings`, key `arsip_cfg`. Di bawahnya tampil tanggal batas ("Dihapus: arsip sebelum 20 Okt 2026"). Batas 1 bulan diberi peringatan karena rata-rata PB di PO TAKAKI memakai 4 minggu terakhir.
+- **Sebaran umur data**: grafik batang jumlah baris arsip per bulan (biru = disimpan, kuning = bulan batas / sebagian dihapus, merah = dihapus).
+- **Isi arsip**: tabel per arsip (baris, ukuran, data tertua & terbaru, baris melewati batas), checklist per arsip, lalu tombol **Bersihkan sekarang**. Ada dialog konfirmasi berisi rincian jumlah baris per arsip. Penghapusan berjalan per 5.000 baris dengan bar kemajuan agar tidak kena batas waktu query (±8 detik). Setelah selesai, cache PO TAKAKI dibersihkan dan ringkasan dimuat ulang.
+- **Arsip yang dikenali**: `arsip_pb_item` (PB per item per minggu), `arsip_pb_toko_item` (PB zona T & toko mingguan), `pb_titipan` (item ikut terhapus lewat ON DELETE CASCADE), dan tabel lain berawalan `arsip_` (terdeteksi otomatis). Data aktif (PB, jadwal, item, stok, akun) tidak pernah disentuh.
+- **Kolom tanggal** dicari otomatis (urutan: `tgl_kirim`, `minggu`, `tanggal`, `tgl`, `tgl_data`, `tgl_arsip`, `snap_date`, `tgl_snap`, `dibuat_at`, `created_at`). Bila salah atau tabel tampil "kolom tanggal tidak dikenali", tentukan sendiri: `insert into settings (key, value) values ('arsip_kolom', '{"nama_tabel":"nama_kolom"}') on conflict (key) do update set value = settings.value || excluded.value;`
+- Keamanan: fungsi memeriksa `is_admin()`, hanya menerima tabel yang ada di daftar arsip (bukan nama tabel bebas), dan EXECUTE untuk `anon` dicabut. Data yang sudah dihapus tidak bisa dikembalikan; ukuran fisik di Supabase baru mengecil setelah autovacuum.
 
 ## Pengumuman di kartu login
 Sapaan "Selamat pagi" di kartu login diganti kartu **Pengumuman** yang mengikuti saklar *Input PB* milik administrator
