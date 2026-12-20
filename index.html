@@ -2034,8 +2034,7 @@ function drawTop(){
   const sus=TOPOPEN==='sus',L=(sus?CUR.filter(isSus):CUR.filter(r=>r[9]>0)).sort((a,b)=>b[9]-a[9]).slice(0,sus?30:10);
   el.style.display='block';
   el.innerHTML=`<div class="stph"><b>${sus?'PB perlu dicek (jauh di atas rekomendasi)':'10 PB tertinggi'}</b><a id="stpX">Tutup</a></div>`
-   +(L.length?`<table><thead><tr><th>TOKO</th><th>ITEM</th><th class="r">REKOM</th><th class="r">PB_FINAL</th><th class="r">x REKOM</th></tr></thead><tbody>${L.map(r=>{const k=D.d.tk[r[1]],x=r[8]>0?(r[9]/r[8]).toFixed(1)+'x':'-';return `<tr${isSus(r)?' class="sus"':''}><td>${esc(k[1])} <small>${esc(k[0])}</small></td><td>${esc(D.d.ds[r[2]])}</td><td class="r">${f0(r[8])}</td><td class="r"><b>${f0(r[9])}</b></td><td class="r">${x}</td></tr>`}).join('')}</tbody></table>`:'<div class="note">Tidak ada data.</div>')
-   +'<div class="note" style="padding:4px 2px 0">Baris berwarna merah = PB_FINAL jauh di atas rekomendasi. Periksa kembali bila ada salah ketik (mis. 2 menjadi 22).</div>';
+   +(L.length?`<table><thead><tr><th>TOKO</th><th>ITEM</th><th class="r">REKOM</th><th class="r">PB_FINAL</th><th class="r">x REKOM</th></tr></thead><tbody>${L.map(r=>{const k=D.d.tk[r[1]],x=r[8]>0?(r[9]/r[8]).toFixed(1)+'x':'-';return `<tr${isSus(r)?' class="sus"':''}><td>${esc(k[1])} <small>${esc(k[0])}</small></td><td>${esc(D.d.ds[r[2]])}</td><td class="r">${f0(r[8])}</td><td class="r"><b>${f0(r[9])}</b></td><td class="r">${x}</td></tr>`}).join('')}</tbody></table>`:'<div class="note">Tidak ada data.</div>');
   $('#stpX').onclick=()=>{TOPOPEN=false;drawTop()};
 }
 /* Tabel Input PB: bila lebar cukup, halaman yang menggulir (header menempel di bawah bar atas, tanpa ruang kosong & tanpa scroll ganda). Bila sempit, tabel menggulir sendiri. */
