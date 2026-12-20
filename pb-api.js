@@ -127,7 +127,8 @@
     if (hdrFill) for (let c = 1; c <= ncol; c++) ws.getRow(1).getCell(c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: hdrFill } };
   }
   // Susun workbook rekap: sheet FIX PB (+ PERLU REVISI bila ada baris tidak sesuai jadwal)
-  async function buildRekapBook(d, lenient, wbIn) {
+  async function buildRekapBook(d, lenient, wbIn, opt) {
+    opt = opt || {};
     const names = d.names || {}, nameOf = k => String(names[k] || k).toUpperCase();
     const rows = d.rows || [];
     // baris tanpa PLU tidak ikut di sheet FIX PB (kecuali ada PB > 0, supaya PB yang nyata tidak hilang)
@@ -135,12 +136,12 @@
     const good = rows.filter(r => !r.why && adaPlu(r)).sort(cmpRow), bad = rows.filter(r => r.why && r.fn > 0).sort(cmpRow);
     if (!good.length && !lenient) throw new Error('Tidak ada PB yang sesuai jadwal minggu depan. Periksa jadwal / zona.');
     const EJ = await loadExcelJS(), wb = wbIn || new EJ.Workbook();
-    const ws = wb.addWorksheet('FIX PB');
+    const ws = wb.addWorksheet(opt.sheetName || 'FIX PB');
     ws.addRow(['Kode', 'Toko', 'Plu', 'Desc', 'Cabang', 'Jadwal Kirim', 'Zona', 'PB (Ctn)', 'KETR']);
     good.forEach(x => ws.addRow([x.kode, x.toko, x.plu, proper(x.ds), nameOf(x.cab), x.jd ? isoDate(x.jd) : '', x.zn, x.fn, x.ket]));
     const tt = (d.titipan || []).filter(adaPlu);   // PB TITIPAN: paling bawah FIX PB
     tt.forEach(x => ws.addRow([x.kode, x.toko, x.plu, proper(x.ds), x.cab, x.jd ? isoDate(x.jd) : '', x.zn, x.fn, x.ket]));
-    styleSheet(ws, 9, [55, 190, 62, 190, 85, 71, 41, 71, 167]);   // lebar mengikuti Master contoh
+    styleSheet(ws, 9, [55, 190, 62, 190, 85, 100, 41, 71, 167]);   // lebar mengikuti Master contoh; kolom Jadwal Kirim dilebarkan agar tanggal tidak tampil ####
     const n = good.length + tt.length + 1;
     for (let r = 1; r <= n; r++) {
       ws.getCell(r, 1).numFmt = '@'; ws.getCell(r, 3).numFmt = '@';
@@ -151,7 +152,7 @@
       }
     }
     for (let c = 1; c <= 9; c++) ws.getCell(1, c).border = { bottom: { style: 'thin' } };
-    // warna baris berdasarkan KETR (kolom PB tetap kuning): TURUN -> ungu muda, pemenuhan (+/-) -> biru muda, keterangan lain -> oranye muda,
+    // warna baris berdasarkan KETR (kolom PB ikut diwarnai; baris tanpa warna, kolom PB tetap kuning): TURUN -> ungu muda, pemenuhan (+/-) -> biru muda, keterangan lain -> oranye muda,
     // PB Titipan -> satu warna per KODE titipan. Warna pastel pekat + huruf hitam agar tetap terbaca.
     const CL = { turun: 'FFD8B4FE', pm: 'FF7DD3FC', lain: 'FFFDBA74' };
     const CT = { 'P032': 'FF86EFAC', 'P036': 'FFF9A8D4', 'PCSA': 'FFFDE047', 'IGRMLG': 'FF5EEAD4', 'SAMPLE': 'FFFCA5A5' };
@@ -167,7 +168,6 @@
       if (!argb) return;
       used[lg] = argb;
       for (let c = 1; c <= 9; c++) {
-        if (c === 8) continue;   // kolom PB (Ctn) tetap kuning
         const cell = ws.getCell(i + 2, c); cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb } };
         cell.font = Object.assign({}, cell.font || {}, { color: { argb: 'FF000000' } });
       }
@@ -178,7 +178,7 @@
       ws.getCell(1, 11).value = 'KETERANGAN WARNA'; ws.getCell(1, 11).font = { name: 'Calibri', size: 11, bold: true };
       lgk.forEach((t, j) => { const c = ws.getCell(j + 2, 11); c.value = t; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: used[t] } }; c.font = { name: 'Calibri', size: 11, color: { argb: 'FF000000' } }; });
     }
-    if (bad.length) {
+    if (bad.length && !opt.noRevisi) {
       const rv = wb.addWorksheet('PERLU REVISI', { properties: { tabColor: { argb: 'FFDC2626' } } });
       rv.addRow(['Kode', 'Toko', 'Plu', 'Desc', 'Cabang', 'Zona', 'Jadwal', 'PB (Ctn)', 'KETR', 'ALASAN (mohon direvisi)']);
       bad.forEach(x => rv.addRow([x.kode, x.toko, x.plu, proper(x.ds), nameOf(x.cab), x.zn, slash(x.jd), x.fn, x.ket, x.why]));
@@ -601,14 +601,9 @@
 
   async function buildMasterBook(d, jw, who, today) {
     const EJ = await loadExcelJS(), wb = new EJ.Workbook(), ob = d.outbound || {};
-    if (jw && (jw.days || []).length) sheetJadwal(wb, jw, who, today);
-    if ((ob.items || []).length) sheetSimulasi(wb, ob, d.title);
-    const pv = d.pivot || {};
-    if ((pv.items || []).length) sheetPivot(wb, Object.assign({}, pv, { items: pv.items.filter(it => keepPivotItem(it)) }), d.title);   // item tidak aktif tidak ikut
-    const sp = d.stock || {};
-    if ((sp.items || []).length) sheetStock(wb, sp, d.title, ob.stockDate);
+    // Download Master kini hanya berisi sheet PB (sheet JADWAL, SIMULASI OUTBOUND, PB PER CABANG, STOCK-DC VS PB, PERLU REVISI dihilangkan)
     const pm = await mergePemenuhan(ob, d.rows || []);   // Pemenuhan Selisih: FISIK / NPB masuk baris toko + item yang sama
-    const b = await buildRekapBook({ names: d.names, rows: pm.rows, titipan: (await titipanRows(ob)).concat(pm.extra) }, true, wb);   // FIX PB (+ PB TITIPAN di baris paling bawah) + PERLU REVISI
+    const b = await buildRekapBook({ names: d.names, rows: pm.rows, titipan: (await titipanRows(ob)).concat(pm.extra) }, true, wb, { sheetName: 'PB', noRevisi: true });   // hanya sheet PB (+ PB TITIPAN di baris paling bawah)
     return { wb: wb, bad: b.bad };
   }
 
@@ -874,11 +869,7 @@
     async getOutbound(token, force, w) { const cur = w === 'cur'; return withPemenuhan(await withTitipan(await snap(cur ? 'outbound_cur' : 'outbound_next', !!force, () => rpc('get_outbound', { p_force: !!force, p_w: cur ? 'cur' : 'next' })))); },
     async exportMaster() {
       const d = await rpc('export_master'), today = todayJkt();
-      let jw = null, who = 'Administrator \u00b7 SEMUA CAB';
-      try { const r = await Promise.all([rpc('jadwal_live'), rpc('arsip_read')]); jw = mergeJadwal(r[0], r[1], today, null); } catch (e) { jw = null; }   // sheet JADWAL dilewati bila gagal dimuat
-      try { const u = await me(); who = u.name + ' \u00b7 ' + (u.admin ? 'SEMUA CAB' : u.cabs.join(', ')); } catch (e) { /* pakai teks bawaan */ }
-      try { if (d.stock && d.stock.items && window.stkUseEst) await window.stkUseEst(d.stock, false); } catch (e) { /* tetap pakai stok bawaan */ }   // stok = Est. STOCK Stock DCF
-      try { if (d.outbound && d.outbound.items && window.simUseEst) await window.simUseEst(d.outbound, 'next', false); } catch (e) { /* tetap pakai stok bawaan */ }   // STOCK AKHIR simulasi = Est. STOCK
+      const jw = null, who = '';
       // PLU & nama item mengacu ke Setting > Item (tabel stokdcf_item); dicocokkan lewat PLU, atau lewat nama yang spasinya sudah dirapikan
       try {
         const q = await sb.from('stokdcf_item').select('plu_dc,deskripsi');

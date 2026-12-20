@@ -3156,13 +3156,13 @@ function dlCab(force,okd){
 }
 $('#c_dl').onclick=()=>dlCab(false);
 $('#mst_dl').onclick=()=>{
-  const b=$('#mst_dl');if(b.disabled)return;b.disabled=true;const t=b.innerHTML;b.textContent='Menyiapkan…';toast('Menyiapkan Download Master (beberapa sheet), mohon tunggu…');
+  const b=$('#mst_dl');if(b.disabled)return;b.disabled=true;const t=b.innerHTML;b.textContent='Menyiapkan…';toast('Menyiapkan Download Master, mohon tunggu…');
   const back=()=>{b.innerHTML=t;b.disabled=false};
   run('exportMaster',[TOKEN],r=>{
     back();
     const bin=atob(r.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
     save(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),r.name);
-    toast(r.bad>0?'File master diunduh — '+f0(r.bad)+' baris PB tidak sesuai jadwal ada di sheet PERLU REVISI':'File master diunduh',r.bad>0);
+    toast(r.bad>0?'File master diunduh — '+f0(r.bad)+' baris PB tidak sesuai jadwal tidak dimasukkan ke sheet PB':'File master diunduh',r.bad>0);
   },e=>{back();failH(e)});
 };
 $('#c_out').addEventListener('click',e=>{
