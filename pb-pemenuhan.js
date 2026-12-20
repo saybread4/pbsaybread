@@ -123,12 +123,11 @@
   function ensureModal() {
     if (Q('#ovPM')) return;
     const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ovPM';
-    ov.innerHTML = '<div class="card frm" style="max-height:92vh;overflow:auto;width:min(94vw,600px)">'
+    ov.innerHTML = '<div class="card frm" style="max-height:92vh;overflow:auto;width:min(94vw,640px)">'
       + '<h3 style="margin:0;color:var(--br)">Tambah Pemenuhan Selisih</h3>'
       + '<label>TOKO <span style="font-weight:400">(ketik kode atau nama, lalu pilih)</span></label><input class="in" id="pmT" list="pmDl" autocomplete="off" placeholder="mis. FCLW atau JOMBOK KESAMBEN"><datalist id="pmDl"></datalist>'
       + '<div id="pmInfo" class="note" style="padding:3px 0 0;min-height:16px"></div>'
-      + '<div class="dr hd" style="margin-top:10px;grid-template-columns:1fr 70px 120px 28px"><span>ITEM</span><span class="r">QTY (CTN)</span><span>JENIS</span><span></span></div>'
-      + '<div id="pmL"></div>'
+      + '<div id="pmL" style="margin-top:6px"></div>'
       + '<div class="bar"><button class="b s" id="pmAL">' + ic('plus') + 'Tambah item</button></div>'
       + '<label>CATATAN <span style="font-weight:400">(opsional, tidak masuk KETR)</span></label><input class="in" id="pmN" maxlength="200" placeholder="mis. kurang kiriman 16 Des / selisih NPB minggu lalu">'
       + '<div class="bar" style="justify-content:flex-end"><button class="b s" id="pmX">Batal</button><button class="b p" id="pmOk">Simpan</button></div></div>';
@@ -138,7 +137,7 @@
     Q('#pmAL').onclick = () => addLine();
     Q('#pmOk').onclick = save;
     Q('#pmT').addEventListener('input', info); Q('#pmT').addEventListener('change', info);
-    Q('#pmL').addEventListener('click', e => { const x = e.target.closest('[data-rm]'); if (x) { x.closest('.dr').remove(); if (!Q('#pmL .dr')) addLine(); } });
+    Q('#pmL').addEventListener('click', e => { const x = e.target.closest('[data-rm]'); if (x) { x.closest('.pm-ln').remove(); if (!Q('#pmL .pm-ln')) addLine(); } });
     const d = gD(), st = (d && d.stores) || {};
     Q('#pmDl').innerHTML = Object.keys(st).sort().map(k => '<option value="' + E(k + ' — ' + String(st[k][0] || '')) + '"></option>').join('');
   }
@@ -151,11 +150,15 @@
     h.textContent = s.toko + ' · ' + s.cab + ' · zona ' + (s.zona || '-') + (jd ? ' · kirim ' + fdl(jd) : ' · belum terjadwal minggu depan (tonase FISIK belum bisa dihitung)');
   }
   function addLine(it) {
-    const items = P.items || [], d = document.createElement('div'); d.className = 'dr'; d.style.gridTemplateColumns = '1fr 70px 120px 28px';
-    d.innerHTML = '<select class="in pm-i"><option value="">— pilih item —</option>' + items.map((x, i) => '<option value="' + i + '">' + E(x.ds) + '</option>').join('') + '</select>'
-      + '<input class="in pm-q" type="number" min="0" step="0.5" placeholder="0" style="text-align:right">'
-      + '<select class="in pm-j"><option value="FISIK">FISIK SAJA</option><option value="NPB">NPB SAJA</option></select>'
-      + '<button type="button" class="ib d" data-rm="1" title="Hapus baris">' + icb('x') + '</button>';
+    const items = P.items || [], d = document.createElement('div'); d.className = 'pm-ln';
+    d.style.cssText = 'border:1px solid #e3e6f3;border-radius:10px;padding:8px 10px 10px;margin-top:8px;background:#fafbff';
+    const W = 'width:100%;box-sizing:border-box;', L = 'display:block;font-size:11px;margin:0 0 3px';
+    d.innerHTML = '<div><label style="' + L + '">ITEM</label><select class="in pm-i" style="' + W + '"><option value="">— pilih item —</option>' + items.map((x, i) => '<option value="' + i + '">' + E(x.ds) + '</option>').join('') + '</select></div>'
+      + '<div style="display:flex;gap:8px;align-items:flex-end;margin-top:8px">'
+      + '<div style="flex:0 0 96px"><label style="' + L + '">QTY (CTN)</label><input class="in pm-q" type="text" inputmode="numeric" maxlength="4" placeholder="0" style="' + W + 'text-align:right"></div>'
+      + '<div style="flex:1 1 auto;min-width:0"><label style="' + L + '">JENIS</label><select class="in pm-j" style="' + W + '"><option value="FISIK">FISIK SAJA</option><option value="NPB">NPB SAJA</option></select></div>'
+      + '<button type="button" class="ib d" data-rm="1" title="Hapus baris item" style="flex:0 0 auto;margin-bottom:2px">' + icb('x') + '</button></div>';
+    d.querySelector('.pm-q').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^0-9]/g, ''); });   // CTN = bilangan bulat
     Q('#pmL').appendChild(d);
   }
   async function openForm() {
@@ -166,11 +169,11 @@
   async function save() {
     const s = storeOf(kodeIn()); if (!s) return msg('Pilih toko yang valid dari daftar', true);
     const lines = [];
-    for (const d of document.querySelectorAll('#pmL .dr')) {
+    for (const d of document.querySelectorAll('#pmL .pm-ln')) {
       const i = d.querySelector('.pm-i').value, q = d.querySelector('.pm-q').value.trim(), j = d.querySelector('.pm-j').value;
       if (i === '' && q === '') continue;
       if (i === '') return msg('Ada baris qty tanpa item', true);
-      const n = Number(q.replace(',', '.')); if (!(n > 0)) return msg('Qty harus lebih dari 0 (' + P.items[+i].ds + ')', true);
+      const n = Number(q); if (!Number.isInteger(n) || n < 1) return msg('Qty harus bilangan bulat CTN, minimal 1 (' + P.items[+i].ds + ')', true);
       lines.push({ it: P.items[+i], n: n, j: j });
     }
     if (!lines.length) return msg('Isi minimal 1 item', true);
@@ -238,7 +241,7 @@
     rows.slice(1).forEach((r, i) => {
       const g = k => (C[k] > -1 ? String(r[C[k]] == null ? '' : r[C[k]]).trim() : ''), n = i + 2, why = [];
       const kode = g('kode').toUpperCase(), s = storeOf(kode); if (!s) why.push('kode toko tidak dikenal');
-      const qty = Number(g('qty').replace(',', '.')); if (!(qty > 0)) why.push('QTY harus > 0');
+      const qty = Number(g('qty').replace(',', '.')); if (!Number.isInteger(qty) || qty < 1) why.push('QTY harus bilangan bulat CTN (min. 1)');
       const jr = nk(g('j')), j = jr.startsWith('FISIK') ? 'FISIK' : jr.startsWith('NPB') ? 'NPB' : ''; if (!j) why.push('JENIS harus FISIK / NPB');
       const plu = g('plu'), ds = g('ds'); const it = items.find(x => (plu && x.plu && x.plu === plu) || (ds && nk(x.ds) === nk(ds))); if (!it) why.push('item tidak ada di master');
       if (why.length) bad.push('baris ' + n + ': ' + why.join(', ')); else good.push({ kode: kode, plu: it.plu, ds: it.ds, n: qty, j: j, nt: g('nt') || null });
