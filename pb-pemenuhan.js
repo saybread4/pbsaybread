@@ -123,9 +123,10 @@
   function ensureModal() {
     if (Q('#ovPM')) return;
     const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ovPM';
-    ov.innerHTML = '<div class="card frm" style="max-height:92vh;overflow:auto;width:min(94vw,640px)">'
+    ov.innerHTML = '<div class="card frm" style="max-height:92vh;overflow:auto;width:min(94vw,700px)">'
       + '<h3 style="margin:0;color:var(--br)">Tambah Pemenuhan Selisih</h3>'
-      + '<label>TOKO <span style="font-weight:400">(ketik kode atau nama, lalu pilih)</span></label><input class="in" id="pmT" list="pmDl" autocomplete="off" placeholder="mis. FCLW atau JOMBOK KESAMBEN"><datalist id="pmDl"></datalist>'
+      + '<div style="display:flex;gap:8px;align-items:flex-end;margin-top:8px"><div style="flex:0 0 130px"><label style="display:block;margin:0 0 3px">KODE</label><input class="in" id="pmT" list="pmDl" autocomplete="off" placeholder="mis. FCLW" style="width:100%;box-sizing:border-box;text-transform:uppercase"><datalist id="pmDl"></datalist></div>'
+      + '<div style="flex:1 1 auto;min-width:0"><label style="display:block;margin:0 0 3px">TOKO <span style="font-weight:400">(otomatis)</span></label><input class="in" id="pmTk" readonly tabindex="-1" placeholder="terisi setelah kode dipilih" style="width:100%;box-sizing:border-box;background:#f3f4f8"></div></div>'
       + '<div id="pmInfo" class="note" style="padding:3px 0 0;min-height:16px"></div>'
       + '<div id="pmL" style="margin-top:6px"></div>'
       + '<div class="bar"><button class="b s" id="pmAL">' + ic('plus') + 'Tambah item</button></div>'
@@ -139,35 +140,34 @@
     Q('#pmT').addEventListener('input', info); Q('#pmT').addEventListener('change', info);
     Q('#pmL').addEventListener('click', e => { const x = e.target.closest('[data-rm]'); if (x) { x.closest('.pm-ln').remove(); if (!Q('#pmL .pm-ln')) addLine(); } });
     const d = gD(), st = (d && d.stores) || {};
-    Q('#pmDl').innerHTML = Object.keys(st).sort().map(k => '<option value="' + E(k + ' — ' + String(st[k][0] || '')) + '"></option>').join('');
+    Q('#pmDl').innerHTML = Object.keys(st).sort().map(k => '<option value="' + E(k) + '" label="' + E(String(st[k][0] || '')) + '"></option>').join('');
   }
-  const kodeIn = () => { const v = Q('#pmT').value.trim(); const m = v.split(/\s+—\s+/)[0].trim().toUpperCase(); return m; };
+  const kodeIn = () => Q('#pmT').value.trim().toUpperCase();
   function info() {
-    const s = storeOf(kodeIn()), h = Q('#pmInfo');
-    if (!s) { h.style.color = Q('#pmT').value.trim() ? '#b00020' : ''; h.textContent = Q('#pmT').value.trim() ? 'Kode toko tidak ditemukan.' : 'Pilih toko: cabang & zona terisi otomatis.'; return; }
+    const s = storeOf(kodeIn()), h = Q('#pmInfo'); Q('#pmTk').value = s ? s.toko : '';
+    if (!s) { h.style.color = Q('#pmT').value.trim() ? '#b00020' : ''; h.textContent = Q('#pmT').value.trim() ? 'Kode toko tidak ditemukan.' : 'Isi KODE: toko, cabang & zona terisi otomatis.'; return; }
     const jd = zoneJd(s.zona);
     h.style.color = s.zona && jd ? '' : '#b45309';
-    h.textContent = s.toko + ' · ' + s.cab + ' · zona ' + (s.zona || '-') + (jd ? ' · kirim ' + fdl(jd) : ' · belum terjadwal minggu depan (tonase FISIK belum bisa dihitung)');
+    h.textContent = s.cab + ' · zona ' + (s.zona || '-') + (jd ? ' · kirim ' + fdl(jd) : ' · belum terjadwal minggu depan (tonase FISIK belum bisa dihitung)');
   }
   function addLine(it) {
     const items = P.items || [], d = document.createElement('div'); d.className = 'pm-ln';
-    d.style.cssText = 'border:1px solid #e3e6f3;border-radius:10px;padding:8px 10px 10px;margin-top:8px;background:#fafbff';
-    const W = 'width:100%;box-sizing:border-box;', L = 'display:block;font-size:11px;margin:0 0 3px';
-    d.innerHTML = '<div><label style="' + L + '">ITEM</label><select class="in pm-i" style="' + W + '"><option value="">— pilih item —</option>' + items.map((x, i) => '<option value="' + i + '">' + E(x.ds) + '</option>').join('') + '</select></div>'
-      + '<div style="display:flex;gap:8px;align-items:flex-end;margin-top:8px">'
-      + '<div style="flex:0 0 96px"><label style="' + L + '">QTY (CTN)</label><input class="in pm-q" type="text" inputmode="numeric" maxlength="4" placeholder="0" style="' + W + 'text-align:right"></div>'
-      + '<div style="flex:1 1 auto;min-width:0"><label style="' + L + '">JENIS</label><select class="in pm-j" style="' + W + '"><option value="FISIK">FISIK SAJA</option><option value="NPB">NPB SAJA</option></select></div>'
-      + '<button type="button" class="ib d" data-rm="1" title="Hapus baris item" style="flex:0 0 auto;margin-bottom:2px">' + icb('x') + '</button></div>';
+    d.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;border:1px solid #e3e6f3;border-radius:10px;padding:7px 9px 8px;margin-top:8px;background:#fafbff';
+    const W = 'width:100%;box-sizing:border-box;font-size:12.5px;padding:5px 8px;', L = 'display:block;font-size:10.5px;margin:0 0 2px';
+    d.innerHTML = '<div style="flex:1 1 220px;min-width:0"><label style="' + L + '">ITEM</label><select class="in pm-i" style="' + W + '"><option value="">— pilih item —</option>' + items.map((x, i) => '<option value="' + i + '">' + E(x.ds) + '</option>').join('') + '</select></div>'
+      + '<div style="flex:0 0 66px"><label style="' + L + '">QTY (CTN)</label><input class="in pm-q" type="text" inputmode="numeric" maxlength="4" placeholder="0" style="' + W + 'text-align:right"></div>'
+      + '<div style="flex:0 0 108px"><label style="' + L + '">JENIS</label><select class="in pm-j" style="' + W + '"><option value="FISIK">FISIK SAJA</option><option value="NPB">NPB SAJA</option></select></div>'
+      + '<button type="button" class="ib d" data-rm="1" title="Hapus baris item" style="flex:0 0 auto;margin-bottom:1px">' + icb('x') + '</button>';
     d.querySelector('.pm-q').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^0-9]/g, ''); });   // CTN = bilangan bulat
     Q('#pmL').appendChild(d);
   }
   async function openForm() {
     await loadItems().catch(() => {});
-    ensureModal(); Q('#pmT').value = ''; Q('#pmN').value = ''; Q('#pmL').innerHTML = ''; addLine(); info();
+    ensureModal(); Q('#pmT').value = ''; Q('#pmTk').value = ''; Q('#pmN').value = ''; Q('#pmL').innerHTML = ''; addLine(); info();
     Q('#ovPM').classList.add('show');
   }
   async function save() {
-    const s = storeOf(kodeIn()); if (!s) return msg('Pilih toko yang valid dari daftar', true);
+    const s = storeOf(kodeIn()); if (!s) return msg('Isi KODE toko yang valid (pilih dari daftar)', true);
     const lines = [];
     for (const d of document.querySelectorAll('#pmL .pm-ln')) {
       const i = d.querySelector('.pm-i').value, q = d.querySelector('.pm-q').value.trim(), j = d.querySelector('.pm-j').value;
