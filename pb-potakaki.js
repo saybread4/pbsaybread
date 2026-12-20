@@ -2,7 +2,7 @@
    Isi halaman mengikuti Excel EST. PO TAKAKI JATIM:
    - PO 1, PO 2, dst. (satu PO = satu mobil, bisa ditambah/dihapus; kendaraan, tanggal kirim, ctn per pallet bisa diubah)
    - STOCK (tanpa forecast) = Est. STOCK terakhir di Stock DCF (mis. Est. STOCK 22 Nov); STOCK (ada forecast) = STOCK + total PO
-   - BUFFER % = DSI akhir / target DSI - 1 (negatif = di bawah target)
+   - BUFFER % = (STOCK - rata-rata PB per minggu) / rata-rata PB per minggu, minimal 0
    - DSI = STOCK / QPD (Ctn);  QPD (Ctn) = sales per hari / FRC (sama dengan Stock DCF)
    - JML TOKO JUAL dan rata-rata PB per minggu dari fungsi database potakaki_info()
    - Rekomendasi jumlah PO: kebutuhan CTN agar semua item mencapai target DSI -> jumlah & jenis kendaraan paling pas
@@ -342,7 +342,7 @@
       const inf = P.info[r.plu] || { toko: 0, avg: 0 };
       const ctn = pos.map(po => toCtn(palOf(po.id, r.plu), cpOf(po)));
       const tot = ctn.reduce((a, b) => a + b, 0), s2 = r.s1 + tot;
-      const tg = P.cfg.target, buf = s => r.qc > 0 && tg > 0 ? s / (tg * r.qc) - 1 : null;   // BUFFER % = DSI / target DSI - 1
+      const buf = s => inf.avg > 0 ? Math.max(0, (s - inf.avg) / inf.avg) : 0;
       return { r, inf, ctn, tot, s2, b1: buf(r.s1), b2: buf(s2), d1: r.qc > 0 ? r.s1 / r.qc : null, d2: r.qc > 0 ? s2 / r.qc : null };
     });
     const T = { pal: pos.map(() => 0), ctn: pos.map(() => 0), tot: 0, s1: 0, s2: 0, qc: 0, avg: 0 };
@@ -381,7 +381,7 @@
   const f1 = v => v ? fmtP1(v) : '0';
   // warna DSI akhir: < target-5 merah, target-5 .. < target kuning, >= target hijau (nilai dibulatkan seperti yang tampil)
   const bdc = (d, T) => { const v = Math.round(d); return v < T - 5 ? 'r' : (v < T ? 'y' : 'g'); };
-  const pctTxt = v => { if (v == null) return '-'; const p = Math.round(v * 100); return (p > 0 ? '+' : '') + n0(p) + '%'; };
+  const pctTxt = v => n0((v || 0) * 100) + '%';
   const legDsi = T => { const lo = T - 5; return ['DSI < ' + txT(lo), 'DSI ' + txT(lo) + '–' + (Number.isInteger(T) ? String(T - 1) : txT(T)), 'DSI ≥ ' + txT(T)]; };
   // lima kartu ringkasan (dipakai halaman, JPG, dan Excel)
   function kpis(R, C) {
@@ -440,7 +440,7 @@
         + '<td data-k="d1|' + k + '"></td><td data-k="d2|' + k + '"></td><td>' + q1(r.qc) + '</td><td class="pt-jt">' + (inf.toko ? n0(inf.toko) : '-') + '</td><td class="avg">' + (inf.avg ? n0(inf.avg) : '-') + '</td></tr>';
     });
     h += '<tr class="gt"><td class="l skg" colspan="3">Grand Total</td><td></td>' + (np ? pos.map(po => '<td data-k="gp|' + po.id + '"></td><td data-k="gc|' + po.id + '"></td>').join('') : '<td></td><td></td>')
-      + '<td data-k="gt"></td><td data-k="gs1"></td><td data-k="gs2"></td><td></td><td data-k="gd1"></td><td class="gdc"><input class="pt-gd" inputmode="decimal" title="Klik untuk mengatur DSI total akhir: pallet semua PO disesuaikan proporsional" value=""></td><td data-k="gq"></td><td></td><td data-k="ga"></td></tr>'
+      + '<td data-k="gt"></td><td data-k="gs1"></td><td data-k="gs2"></td><td data-k="gb2"></td><td data-k="gd1"></td><td class="gdc"><input class="pt-gd" inputmode="decimal" title="Klik untuk mengatur DSI total akhir: pallet semua PO disesuaikan proporsional" value=""></td><td data-k="gq"></td><td></td><td data-k="ga"></td></tr>'
       + '<tr class="cp"><td class="l skg" colspan="3">Muatan kendaraan</td><td></td>' + (np ? pos.map(po => '<td colspan="2" data-k="cap|' + po.id + '"></td>').join('') : '<td colspan="2"></td>') + '<td colspan="9"></td></tr>'
       + '</tbody></table></div>';
     return h;
@@ -449,7 +449,7 @@
     const L = legDsi(P.cfg.target);
     return '<div class="pt-leg"><span><i class="pt-sw cr"></i>Item core</span><span><i class="pt-sw dc"></i>Item discontinue</span>'
       + '<span><i class="pt-sw r"></i><u id="ptL1" style="text-decoration:none">' + E(L[0]) + '</u></span><span><i class="pt-sw y"></i><u id="ptL2" style="text-decoration:none">' + E(L[1]) + '</u></span><span><i class="pt-sw g"></i><u id="ptL3" style="text-decoration:none">' + E(L[2]) + '</u></span>'
-      + '<span>Rata-rata PB per minggu = ' + (P.nw ? 'rata-rata ' + P.nw + ' minggu terakhir' : 'belum ada data') + ' (arsip PB) · JML TOKO JUAL = jumlah toko yang punya item tersebut · BUFFER % = DSI akhir ÷ target DSI − 1</span></div>';
+      + '<span>Rata-rata PB per minggu = ' + (P.nw ? 'rata-rata ' + P.nw + ' minggu terakhir' : 'belum ada data') + ' (arsip PB) · JML TOKO JUAL = jumlah toko yang punya item tersebut</span></div>';
   }
   function tonHtml() {
     return '<div class="pt-ton"><b>Tonase Kendaraan (ctn)</b><table>' + kendKeys().map(k => '<tr><td><input class="pt-cap" data-k="' + E(k) + '" inputmode="numeric" value="' + n0(P.cfg.kend[k]) + '"></td><td>' + E(k) + '</td></tr>').join('') + '</table></div>';
@@ -501,7 +501,7 @@
       const cap = capOf(po), left = cap - T.ctn[k], c = cellOf('cap|' + po.id);
       if (c) { c.textContent = muatText(po, T.ctn[k]); c.title = 'Muatan ' + n0(T.ctn[k]) + ' dari ' + n0(cap) + ' ctn (' + po.kendaraan + ')'; c.classList.toggle('neg', left < 0); c.style.textAlign = 'center'; }
     });
-    setT('gt', T.tot ? n0(T.tot) : '-'); setT('gs1', n0(T.s1)); setT('gs2', n0(T.s2));
+    setT('gt', T.tot ? n0(T.tot) : '-'); setT('gs1', n0(T.s1)); setT('gs2', n0(T.s2)); setT('gb2', pctTxt(T.avg > 0 ? Math.max(0, (T.s2 - T.avg) / T.avg) : 0));
     setT('gd1', T.qc > 0 ? n0(T.s1 / T.qc) : '-'); { const gi = Q('#vPoTakaki input.pt-gd'); if (gi && document.activeElement !== gi) gi.value = T.qc > 0 ? n0(T.s2 / T.qc) : ''; } setT('gq', q1(T.qc)); setT('ga', n0(T.avg));
     const kp = Q('#ptKpi'); if (kp) kp.innerHTML = kpiHtml(R, C);
     const ap = Q('#ptApply'); if (ap && !P.busy) ap.disabled = !R.veh.length;
@@ -515,7 +515,7 @@
 
   // JPG: tampilan sama dengan halaman Hitung PO (header gelap, kartu ringkasan, tabel, legenda, tonase). Gaya inline agar ikut ke gambar.
   async function downloadJpg() {
-    const C = calc(), R = reco(), pos = P.pos, np = pos.length, T = C.T, tg = P.cfg.target, K = kpis(R, C), d1 = dss(hdrD());
+    const C = calc(), R = reco(), pos = P.pos, np = pos.length, T = C.T, tg = P.cfg.target, d1 = dss(hdrD());
     const FF = "font-family:'Segoe UI','Helvetica Neue',Calibri,Arial,sans-serif;";
     const NV0 = '#0d1433', NV2 = '#1a2656', NV3 = '#27346f', GD = '#f5b800', TL = '#0e8583', TL2 = '#0b6f6d', LT = '#e8ebf6', LT2 = '#f1f3fa', ZB = '#f7f8fc', LN = '#eef0f7', INK = '#161d3f', MU = '#6b7392';
     const th = (t, bg, fg, at, xs) => '<th ' + (at || '') + ' style="' + FF + 'background-color:' + bg + ';color:' + fg + ';font-size:11px;font-weight:700;letter-spacing:.05em;text-align:center;white-space:nowrap;padding:9px 13px;border-right:1px solid rgba(255,255,255,.1);line-height:1.35;' + (xs || '') + '">' + t + '</th>';
@@ -532,11 +532,6 @@
       + '<td style="vertical-align:middle;padding-right:15px"><div style="width:46px;height:46px;border-radius:13px;background-color:#f7931e;text-align:center;line-height:46px;font-size:24px">&#128666;</div></td>'
       + '<td style="vertical-align:middle;white-space:nowrap"><div style="' + FF + 'font-weight:800;font-size:21px;color:#ffffff;line-height:1.25">EST. PO TAKAKI JATIM</div>'
       + '<div style="' + FF + 'font-size:13px;color:#aab3d6;padding-top:2px">' + E(reqLine()) + ' · satuan CTN · hanya administrator</div></td></tr></table></div>'
-      // kartu ringkasan
-      + '<div style="display:flex;gap:12px;margin-top:14px">' + K.map(k => '<div style="flex:1;background-color:#ffffff;border:1px solid #e3e7f3;border-left:5px solid ' + k.c + ';border-radius:16px;padding:13px 18px 12px 16px">'
-        + '<div style="font-size:10.5px;font-weight:700;letter-spacing:.07em;color:' + MU + ';text-transform:uppercase;white-space:nowrap">' + E(k.l) + '</div>'
-        + '<div style="font-size:29px;font-weight:800;color:' + NV0 + ';line-height:1.2;white-space:nowrap">' + E(k.v) + '</div>'
-        + '<div style="font-size:12.5px;color:#7a8199;white-space:nowrap">' + E(k.s || '') + '&#160;</div></div>').join('') + '</div>'
       // tabel
       + '<div style="margin-top:14px;background-color:#ffffff;border:1px solid #dfe3f1;border-radius:16px;overflow:hidden"><table cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:0"><thead>'
       + '<tr>' + th('NO', NV0, '#fff', 'rowspan="3"') + th('PLU DC', NV0, '#fff', 'rowspan="3"', 'text-align:left;') + th('DESCRIPTION', NV0, '#fff', 'rowspan="3"', 'text-align:left;') + th('FRC', NV0, '#fff', 'rowspan="3"')
@@ -558,7 +553,7 @@
     const g = 'background-color:' + NV0 + ';color:#ffffff;font-weight:800;border-bottom:0;padding:9px 13px;';
     h += '<tr>' + td('Grand Total', NV0, g + 'text-align:left;', 'colspan="3"') + td('', NV0, g)
       + (np ? pos.map((po, k) => td(fmtP1(T.pal[k]), NV0, g) + td(T.ctn[k] ? n0(T.ctn[k]) : '-', NV0, g)).join('') : td('', NV0, g) + td('', NV0, g))
-      + td(T.tot ? n0(T.tot) : '-', NV0, g) + td(n0(T.s1), NV0, g) + td(n0(T.s2), NV0, g) + td('', NV0, g)
+      + td(T.tot ? n0(T.tot) : '-', NV0, g) + td(n0(T.s1), NV0, g) + td(n0(T.s2), NV0, g) + td(pctTxt(T.avg > 0 ? Math.max(0, (T.s2 - T.avg) / T.avg) : 0), NV0, g)
       + td(T.qc > 0 ? n0(T.s1 / T.qc) : '-', NV0, g) + td(T.qc > 0 ? '<span style="display:inline-block;min-width:34px;text-align:center;background-color:' + GD + ';color:#1a1400;border-radius:99px;padding:1px 10px;font-weight:800">' + n0(T.s2 / T.qc) + '</span>' : '-', NV0, g + 'text-align:center;')
       + td(q1(T.qc), NV0, g) + td('', NV0, g) + td(n0(T.avg), NV0, g) + '</tr>';
     if (np) {
@@ -571,7 +566,7 @@
     h += '</tbody></table></div>'
       + '<div style="padding:13px 4px 0;font-size:11.5px;color:' + MU + ';white-space:nowrap">' + sw('#e9f7ee', '#9fd9b8') + 'Item core &#160;&#160;&#160;' + sw('#fdeff1', '#f0aab3') + 'Item discontinue &#160;&#160;&#160;'
       + sw('#fde2e4', '#f0aab3') + E(L[0]) + ' &#160;&#160;&#160;' + sw('#fff0b8', '#ecd277') + E(L[1]) + ' &#160;&#160;&#160;' + sw('#d8f3e2', '#9fd9b8') + E(L[2]) + ' &#160;&#160;&#160;'
-      + 'Rata-rata PB per minggu = ' + (P.nw ? 'rata-rata ' + P.nw + ' minggu terakhir' : 'belum ada data') + ' (arsip PB) · JML TOKO JUAL = jumlah toko yang punya item tersebut · BUFFER % = DSI akhir ÷ target DSI − 1</div>'
+      + 'Rata-rata PB per minggu = ' + (P.nw ? 'rata-rata ' + P.nw + ' minggu terakhir' : 'belum ada data') + ' (arsip PB) · JML TOKO JUAL = jumlah toko yang punya item tersebut</div>'
       + '<div style="display:inline-block;margin-top:12px;background-color:#fff1df;border:1px solid #f1d3ad;border-radius:12px;padding:9px 16px;font-size:12px;color:#8a5200"><b>Tonase Kendaraan (ctn)</b>'
       + kendKeys().map(k => '<div><b style="display:inline-block;width:50px;text-align:right;color:#1f4fd8">' + n0(P.cfg.kend[k]) + '</b> ' + E(k) + '</div>').join('') + '</div></div>';
     await htmlToJpg(h, fname('jpg'));
@@ -635,15 +630,7 @@
     ws.getCell(3, 3).value = tg; ws.getCell(3, 4).value = 'ctn/plt'; ws.getCell(3, 4).font = { name: 'Calibri', size: 9, italic: true }; ws.getCell(3, 4).alignment = { horizontal: 'right' };
     pos.forEach((po, k) => { const c = ws.getCell(3, 5 + 2 * k); c.value = cpOf(po); c.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1F4FD8' } }; c.alignment = { horizontal: 'center' }; });
     ws.getRow(3).hidden = true;
-    // --- lima kartu ringkasan ---
-    const col = { '#f5b800': 'FFF5B800', '#1a2656': 'FF1A2656', '#ef6b7b': 'FFEF6B7B', '#2fb67c': 'FF2FB67C' };
-    for (let i = 0; i < 5; i++) {
-      const a = Math.floor(i * NC / 5) + 1, b = Math.floor((i + 1) * NC / 5), k = K[i];
-      const cell = merge(4, a, 4, b, null, { fill: 'FFFFFFFF', h: 'left', wrap: true, bd: { top: bs(), bottom: bs(), right: bs(), left: { style: 'thick', color: { argb: col[k.c] } } } });
-      cell.value = { richText: [{ text: k.l.toUpperCase() + '\n', font: { name: 'Calibri', size: 8, bold: true, color: { argb: MU } } }, { text: k.v + '\n', font: { name: 'Calibri', size: 17, bold: true, color: { argb: NV0 } } }, { text: k.s || ' ', font: { name: 'Calibri', size: 9, color: { argb: 'FF7A8199' } } }] };
-      cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true, indent: 1 };
-    }
-    ws.getRow(4).height = 58; ws.getRow(5).height = 8;
+    ws.getRow(4).hidden = true; ws.getRow(5).height = 8;
     // --- header tabel ---
     const H = (bg, fg) => ({ font: { bold: true, size: 10, color: { argb: fg || 'FFFFFFFF' } }, h: 'center', wrap: true, fill: bg });
     ['NO', 'PLU DC', 'DESCRIPTION', 'FRC'].forEach((t, i) => merge(h1, i + 1, h3, i + 1, t, Object.assign(H(NV0), i === 1 || i === 2 ? { h: 'left' } : {})));
@@ -659,7 +646,7 @@
     merge(h1, cj, h2, cj, 'JML TOKO JUAL', H(LT, 'FF1B2352')); put(h3, cj, '(toko)', H(LT2, 'FF1B2352'));
     put(h1, ca, 'AVERAGE', H(LT, 'FF1B2352')); put(h2, ca, 'OUTB (PB)', H(LT, 'FF1B2352')); put(h3, ca, 'PER WEEK', H(LT2, 'FF1B2352'));
     ws.getRow(h1).height = 30; ws.getRow(h2).height = 32; ws.getRow(h3).height = 18;
-    const NI = '#,##0', NPL = 'General', NBF = '+0%;-0%;0%';
+    const NI = '#,##0', NPL = 'General';
     C.rows.forEach((x, i) => {
       const r = R0 + i, rr = x.r, zb = i % 2 ? ZB : 'FFFFFFFF', wb = rr.disc ? 'FFFDEFF1' : zb, cb = rr.core ? 'FFE9F7EE' : wb, f = (fml, res) => ({ formula: fml, result: res });
       const barC = rr.core ? 'FF34B27B' : (rr.disc ? 'FFE5737F' : null);
@@ -673,7 +660,7 @@
       put(r, cT, np ? f('SUM(' + pos.map((po, k) => L(6 + 2 * k) + r).join(',') + ')', x.tot) : 0, { nf: '#,##0;-#,##0;"-"', font: { bold: true, size: 10 }, fill: 'FFFFF6D6' });
       put(r, c1, rr.s1, { nf: NI, fill: wb });
       put(r, cs2, f(L(c1) + r + '+' + L(cT) + r, x.s2), { nf: NI, fill: wb });
-      put(r, cb2, f('IF(AND(' + L(cq) + r + '>0,$C$3>0),' + L(cs2) + r + '/($C$3*' + L(cq) + r + ')-1,"-")', x.b2 == null ? '-' : x.b2), { nf: NBF, fill: wb, font: { color: { argb: MU } } });
+      put(r, cb2, f('IF(' + L(ca) + r + '>0,MAX(0,(' + L(cs2) + r + '-' + L(ca) + r + ')/' + L(ca) + r + '),0)', x.b2), { nf: '0%', fill: wb, font: { color: { argb: MU } } });
       put(r, cd1, f('IF(' + L(cq) + r + '>0,' + L(c1) + r + '/' + L(cq) + r + ',"-")', x.d1 == null ? '-' : x.d1), { nf: NI, fill: wb, h: 'right' });
       put(r, cd2, f('IF(' + L(cq) + r + '>0,' + L(cs2) + r + '/' + L(cq) + r + ',"-")', x.d2 == null ? '-' : x.d2), { nf: NI, fill: wb, h: 'center', font: { bold: true } });
       put(r, cq, rr.qc, { nf: rr.qc >= 10 ? NI : '#,##0.0', fill: wb }); put(r, cj, x.inf.toko || null, { nf: NI, fill: 'FFFFF6C8' }); put(r, ca, x.inf.avg, { nf: NI, fill: wb, font: { color: { argb: MU } } });
@@ -684,7 +671,7 @@
     pos.forEach((po, k) => { put(RG, 5 + 2 * k, { formula: n ? sum(5 + 2 * k) : '0', result: T.pal[k] }, gd({ nf: NPL })); put(RG, 6 + 2 * k, { formula: n ? sum(6 + 2 * k) : '0', result: T.ctn[k] }, gd({ nf: NI })); });
     if (!np) { put(RG, 5, null, G0); put(RG, 6, null, G0); }
     put(RG, cT, { formula: n ? sum(cT) : '0', result: T.tot }, gd({ nf: NI })); put(RG, c1, { formula: n ? sum(c1) : '0', result: T.s1 }, gd({ nf: NI })); put(RG, cs2, { formula: n ? sum(cs2) : '0', result: T.s2 }, gd({ nf: NI }));
-    put(RG, cb2, null, G0);
+    put(RG, cb2, { formula: 'IF(' + L(ca) + RG + '>0,MAX(0,(' + L(cs2) + RG + '-' + L(ca) + RG + ')/' + L(ca) + RG + '),0)', result: T.avg > 0 ? Math.max(0, (T.s2 - T.avg) / T.avg) : 0 }, gd({ nf: '0%' }));
     put(RG, cd1, { formula: 'IF(' + L(cq) + RG + '>0,' + L(c1) + RG + '/' + L(cq) + RG + ',"-")', result: T.qc > 0 ? T.s1 / T.qc : '-' }, gd({ nf: NI, h: 'right' }));
     put(RG, cd2, { formula: 'IF(' + L(cq) + RG + '>0,' + L(cs2) + RG + '/' + L(cq) + RG + ',"-")', result: T.qc > 0 ? T.s2 / T.qc : '-' }, { nf: NI, h: 'center', fill: GD, font: { bold: true, size: 10, color: { argb: 'FF1A1400' } } });
     put(RG, cq, { formula: n ? sum(cq) : '0', result: T.qc }, gd({ nf: NI })); put(RG, cj, null, G0); put(RG, ca, { formula: n ? sum(ca) : '0', result: T.avg }, gd({ nf: NI }));
@@ -713,7 +700,7 @@
     rr2 += 2; ws.getCell(rr2, 1).value = 'Tonase Kendaraan (ctn)'; ws.getCell(rr2, 1).font = { name: 'Calibri', size: 10, bold: true, color: { argb: BR } };
     kendKeys().forEach((k, i) => { const r = rr2 + 1 + i; put(r, 1, null, { fill: PCF }); put(r, 2, P.cfg.kend[k], { nf: NI, fill: PCF, font: { bold: true, color: { argb: 'FF1F4FD8' } } }); put(r, 3, k, { h: 'left', fill: PCF, font: { color: { argb: BR } } }); });
     const nk = Object.keys(P.cfg.kend).length;
-    ws.getCell(rr2 + nk + 2, 1).value = 'Warna DSI AKHIR otomatis mengikuti target DSI (sel C3, baris 3 disembunyikan: klik kanan nomor baris > Unhide). BUFFER % = DSI akhir / target DSI - 1. Kolom CTN, STOCK AKHIR, BUFFER, DSI memakai rumus sehingga ikut berubah bila PALLET / ctn per pallet / target diubah.';
+    ws.getCell(rr2 + nk + 2, 1).value = 'Warna DSI AKHIR otomatis mengikuti target DSI (sel C3, baris 3 disembunyikan: klik kanan nomor baris > Unhide). Kolom CTN, STOCK AKHIR, BUFFER, DSI memakai rumus sehingga ikut berubah bila PALLET / ctn per pallet / target diubah.';
     ws.getCell(rr2 + nk + 2, 1).font = { name: 'Calibri', size: 9, italic: true, color: { argb: MU } };
     // --- lebar kolom, bekukan header ---
     const wd = { 1: 5, 2: 12, 3: 30, 4: 6 }; wd[cT] = 10; wd[c1] = 10; wd[cs2] = 10; wd[cb2] = 10; wd[cd1] = 8; wd[cd2] = 8; wd[cq] = 9; wd[cj] = 11; wd[ca] = 11;
