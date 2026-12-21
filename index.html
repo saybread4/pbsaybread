@@ -2931,12 +2931,40 @@ function renderStk(){
   h+='<div style="overflow:auto"><table style="border-collapse:collapse;width:100%"><thead><tr><th style="'+th+';text-align:left">DESKRIPSI</th><th style="'+th+';text-align:right">'+esc(R.stkLbl||'STOCK-DC')+'</th><th style="'+th+';text-align:right">TOTAL PB</th><th style="'+th+';text-align:right">SELISIH</th><th style="'+th+'">STATUS</th>'+R.cabs.map(c=>`<th style="${th};text-align:right">${esc(c.nama.toUpperCase())}<br><span style="font-weight:normal;font-size:10px">PB → JATAH</span></th>`).join('')+'</tr></thead><tbody>';
   rows.forEach((i,n)=>{
     const bg=n%2?'#fafbff':'#fff',bad=i.sel<0;
-    h+=`<tr style="background:${bg}"><td style="${td}">${esc(i.ds)}</td><td style="${td};text-align:right">${f0(i.stock)}</td><td style="${td};text-align:right">${f0(i.pb)}</td><td style="${td};text-align:right;font-weight:bold;color:${bad?'#b91c1c':'#15803d'}">${sg(i.sel)}</td><td style="${td};text-align:center"><span style="padding:1px 8px;border-radius:8px;font-size:10px;font-weight:bold;background:${bad?'#fee2e2':'#dcfce7'};color:${bad?'#b91c1c':'#15803d'}">${bad?'KURANG':'CUKUP'}</span></td>`+
+    h+=`<tr ${bad?`data-kur="${R.items.indexOf(i)}" title="Klik untuk rekomendasi BAS" style="cursor:pointer;background:${bg}"`:`style="background:${bg}"`}><td style="${td}">${esc(i.ds)}</td><td style="${td};text-align:right">${f0(i.stock)}</td><td style="${td};text-align:right">${f0(i.pb)}</td><td style="${td};text-align:right;font-weight:bold;color:${bad?'#b91c1c':'#15803d'}">${sg(i.sel)}</td><td style="${td};text-align:center"><span style="padding:1px 8px;border-radius:8px;font-size:10px;font-weight:bold;background:${bad?'#fee2e2':'#dcfce7'};color:${bad?'#b91c1c':'#15803d'}">${bad?'KURANG ▾':'CUKUP'}</span></td>`+
     R.cabs.map((c,ci)=>{const pb=i.pbc[ci],j=i.jat[ci],kr=pb-j;if(!pb)return`<td style="${td};text-align:right;color:#94a3b8">-</td>`;return`<td style="${td};text-align:right">${f0(pb)} → <b>${f0(j)}</b>${kr>0?` <span style="color:#b91c1c;font-weight:bold">(−${f0(kr)})</span>`:''}</td>`}).join('')+'</tr>';
   });
   h+='</tbody></table></div></div>';
   $('#stk_out').innerHTML=h;bindStk();
 }
+/* Klik baris KURANG: rekomendasi BAS yang mengurangi PB, proporsional sesuai porsi PB tiap BAS */
+function bagiBas(m,kr){
+  const A=[...m].map(([b,pb])=>({b:b,pb:pb})).sort((a,b)=>b.pb-a.pb),tot=A.reduce((n,a)=>n+a.pb,0),T=Math.min(Math.ceil(kr),Math.floor(tot));
+  A.forEach(a=>{const x=tot?T*a.pb/tot:0;a.k=Math.floor(x);a.s=x-a.k});
+  let left=T-A.reduce((n,a)=>n+a.k,0);
+  A.slice().sort((a,b)=>b.s-a.s).forEach(a=>{if(left>0&&a.k+1<=a.pb){a.k++;left--}});
+  return A.filter(a=>a.k>0);
+}
+function itemRekHTML(R,i,rows){
+  const K=v=>String(v||'').toUpperCase().replace(/\s+/g,' ').trim(),adm=!!(D&&D.user&&D.user.admin);
+  const own=new Set(rows.map(r=>K(r.cab)));
+  return R.cabs.map((c,ci)=>{
+    const kr=i.pbc[ci]-i.jat[ci];if(!(kr>0)||!(adm||own.has(K(c.nama))))return '';
+    const m=new Map();rows.filter(r=>K(r.cab)===K(c.nama)&&K(r.ds)===K(i.ds)).forEach(r=>m.set(r.bas,(m.get(r.bas)||0)+(+r.pb)));
+    const A=bagiBas(m,kr),sisa=kr-A.reduce((n,a)=>n+a.k,0);
+    return `<div style="display:inline-block;vertical-align:top;min-width:200px;margin:0 18px 8px 0"><b style="color:#b91c1c">${esc(c.nama.toUpperCase())}</b> <small>kurangi ${f0(kr)}</small>`
+      +A.map(a=>`<div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed #e2e8f0"><span>${esc(a.b?BN(a.b):'(tanpa BAS)')} <small>PB ${f0(a.pb)}</small></span><b>− ${f0(a.k)}</b></div>`).join('')
+      +(sisa>0?`<div><small>Sisa ${f0(sisa)} di luar PB BAS.</small></div>`:'')+'</div>';
+  }).join('')||'<small>Tidak ada pengurangan PB untuk cabang Anda pada item ini.</small>';
+}
+document.addEventListener('click',e=>{
+  const tr=e.target.closest&&e.target.closest('tr[data-kur]');if(!tr||!STK)return;
+  const nx=tr.nextElementSibling;if(nx&&nx.className==='kurd'){nx.remove();return}
+  const i=STK.items[+tr.dataset.kur],d=document.createElement('tr');d.className='kurd';
+  d.innerHTML='<td colspan="'+tr.cells.length+'" style="padding:8px 12px;background:#fff7f7;font-size:12px"><span class="spin"></span></td>';
+  tr.after(d);
+  run('getItemBas',[],r=>{d.cells[0].innerHTML=itemRekHTML(STK,i,r||[])},er=>{d.cells[0].innerHTML='Gagal memuat: '+esc((er&&er.message)||er)});
+});
 function bindStk(){
   const f=$('#stk_f');if(f)f.onchange=()=>{STKF=f.checked;renderStk()};
   const b=$('#stk_rl');if(b)b.onclick=()=>loadStk(true);
