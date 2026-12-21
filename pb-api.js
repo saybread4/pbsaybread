@@ -851,6 +851,7 @@
     async getRekapCab(token, force) { return snap('rekap_cab', !!force, () => rpc('get_rekap_cab')); },
     async getBadPB() { return rpc('get_bad_pb'); },
     async getStatusBas() { return rpc('get_status_bas'); },   // migrasi-status-bas.sql
+    async getZonaBas() { return rpc('get_zona_bas'); },       // migrasi-zona-bas.sql
     async getZonaCab() { return rpc('get_zona_cab'); },       // migrasi-status-bas.sql
     async delCsvPB(token, cab) { await rpc('del_csv_pb', { p_cab: String(cab || '') }); return true; },
     async kosongkanPB(token) { return rpc('kosongkan_pb'); },
