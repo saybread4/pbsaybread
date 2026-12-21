@@ -935,3 +935,10 @@ div.rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margi
   #side .nb{padding-top:6px!important;padding-bottom:6px!important}
   #side:hover .sinfo-slot,#side:has(:focus-visible) .sinfo-slot{margin-top:6px}
 }
+
+/* panel Sedang Online: maksimal 2 baris per user */
+#onBox .olr{padding:7px 4px}
+#onBox .olr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#onBox .olr .nm small{overflow:hidden;text-overflow:ellipsis}
+#onBox .olr .pg{flex:none;white-space:nowrap}
+@media(max-width:560px){#onBox .olr{gap:8px}#onBox .olr .pg{font-size:10.5px}}

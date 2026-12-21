@@ -452,7 +452,7 @@
     clearInterval(ST.tmr);
     const m = document.createElement('div'); m.id = 'onBox';
     m.style.cssText = 'position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px';
-    m.innerHTML = '<div style="background:#fff;color:#0f172a;width:min(460px,100%);max-height:85vh;overflow:auto;border-radius:14px;padding:14px"><div style="text-align:right"><button type="button" id="onX" class="b s">Tutup</button></div><div id="onBody"></div></div>';
+    m.innerHTML = '<div style="background:#fff;color:#0f172a;width:min(760px,100%);max-height:85vh;overflow:auto;border-radius:14px;padding:14px"><div style="text-align:right"><button type="button" id="onX" class="b s">Tutup</button></div><div id="onBody"></div></div>';
     m.onclick = e => { if (e.target === m || e.target.closest('#onX')) closeOnline(); };
     document.body.appendChild(m); paneOnline(Q('#onBody'));
   }
