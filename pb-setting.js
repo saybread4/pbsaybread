@@ -22,8 +22,7 @@
     { id: 'akses', t: 'Akses & Pengguna', s: 'Buka/tutup, sesi', ic: 'lock', admin: true },
     { id: 'user', t: 'Pengelola User', s: 'Setujui, area, reset password', ic: 'user', admin: true, badge: 'stBadgeU' },
     { id: 'tampil', t: 'Tampilan & Data', s: 'Kepadatan, huruf, cache', ic: 'gear', admin: true },
-    { id: 'arsip', t: 'Bersihkan Arsip', s: 'Isi, umur, hapus data lama', ic: 'inbox', admin: true },
-    { id: 'online', t: 'Sedang Online', s: 'Pengguna aktif', ic: 'user', admin: true, badge: true }
+    { id: 'arsip', t: 'Bersihkan Arsip', s: 'Isi, umur, hapus data lama', ic: 'inbox', admin: true }
   ];
   const ST = { pane: null, kend: null, cfg: null, online: [], onlineErr: null, tmr: 0 };
 
@@ -55,7 +54,7 @@
     clearInterval(ST.tmr); ST.tmr = 0;
     const el = Q('#stPane'); if (!el) return;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
-    ({ item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, arsip: paneArsip, online: paneOnline }[ST.pane] || paneTampil)(el);
+    ({ item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, arsip: paneArsip }[ST.pane] || paneTampil)(el);
   }
 
   /* ---------------- Item (memakai pb-stokdcf.js) ---------------- */
@@ -443,7 +442,32 @@
     el.innerHTML = head('user', 'Sedang Online', 'Pengguna online dan kapan terakhir online', '<span class="sbadge" id="stOc">… online</span>')
       + '<div class="sc"><div id="stOl"><div class="card empty"><span class="spin"></span><div>Memuat…</div></div></div></div>';
     const go = () => loadOnline().then(drawOnline).catch(e => { ST.onlineErr = e.message; drawOnline(); });
-    go(); ST.tmr = setInterval(() => { if (ST.pane !== 'online' || !Q('#stOl')) { clearInterval(ST.tmr); ST.tmr = 0; return; } go(); }, 20000);
+    go(); ST.tmr = setInterval(() => { if (!Q('#stOl')) { clearInterval(ST.tmr); ST.tmr = 0; return; } go(); }, 20000);
+  }
+
+  /* menu Sedang Online di sidebar (di bawah PO TAKAKI), hanya administrator; daftar tampil sebagai panel */
+  function closeOnline() { clearInterval(ST.tmr); ST.tmr = 0; const m = Q('#onBox'); if (m) m.remove(); }
+  function openOnline() {
+    if (Q('#onBox')) return closeOnline();
+    clearInterval(ST.tmr);
+    const m = document.createElement('div'); m.id = 'onBox';
+    m.style.cssText = 'position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px';
+    m.innerHTML = '<div style="background:#fff;color:#0f172a;width:min(460px,100%);max-height:85vh;overflow:auto;border-radius:14px;padding:14px"><div style="text-align:right"><button type="button" id="onX" class="b s">Tutup</button></div><div id="onBody"></div></div>';
+    m.onclick = e => { if (e.target === m || e.target.closest('#onX')) closeOnline(); };
+    document.body.appendChild(m); paneOnline(Q('#onBody'));
+  }
+  function navOnline() {
+    let b = Q('#nbOn');
+    if (!b) {
+      const after = Q('#nbPT'); if (!after) return;
+      b = document.createElement('button'); b.type = 'button'; b.className = 'nb'; b.id = 'nbOn'; b.style.display = 'none';
+      b.innerHTML = '<span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-user"/></svg></span><span class="nt">Sedang Online</span><span id="stBadge" style="display:none;margin-left:auto;background:#22c55e;color:#fff;border-radius:99px;padding:0 7px;font-size:10.5px;font-weight:700"></span>';
+      b.onclick = e => { e.stopPropagation(); if (adm()) openOnline(); };
+      after.after(b);
+    }
+    const show = adm(), was = b.style.display !== 'none';
+    b.style.display = show ? '' : 'none';
+    if (!show) closeOnline(); else if (!was) loadOnline().catch(() => {});
   }
 
   /* ---------------- pemasangan ---------------- */
@@ -455,6 +479,8 @@
     window.applyView = function (x) { av(x); if (x !== 'setting') leaveItem(); };
     const b = Q('#nbS');
     if (b) b.onclick = e => { e.stopPropagation(); if (!adm()) return; goView('setting'); shell(); };
+    setInterval(navOnline, 1500);
+    setInterval(() => { if (adm() && !document.hidden) loadOnline().catch(() => {}); }, 60000);
     // heartbeat pengguna online
     setInterval(pingNow, 60000); setTimeout(pingNow, 8000);
     setInterval(refreshPend, 60000); setTimeout(refreshPend, 6000);
