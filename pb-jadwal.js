@@ -432,7 +432,7 @@
       const gk = x.del ? 'DEL' : x.to, ln = (gk !== pk && i > 0) ? 'border-top:2px solid #3730a3;' : ''; pk = gk;   // sekat antar tanggal kirim
       const tz = (t, bg, ex) => td(t, bg, (ex || '') + ';' + ln);
       const ch = x.del || mvd(x), bg = x.del ? '#fee2e2' : mvd(x) ? '#dbeafe' : x.ket ? '#fffbeb' : (i % 2 ? '#f8fafc' : '#ffffff');
-      const big = x.pb > 300;   // di atas 300 ctn = over tonase, diberi tanda merah
+      const big = x.pb > (window.PB_ZMAX || 300);   // di atas 300 ctn = over tonase, diberi tanda merah
       const after = x.del ? 'DIHAPUS' : sdn(x.to);
       const ket = x.ket || (mvd(x) ? 'GESER ' + dn(x.to).toUpperCase() : '');
       return '<tr>' + tz('<b>' + E(x.z) + '</b>', bg, 'text-align:center') + tz(E(x.cab), bg, 'text-align:center') + tz('<b>' + f0(x.pb) + '</b>', big ? '#fecaca' : bg, 'text-align:right;min-width:62px;' + (big ? 'color:#991b1b;' : ''))

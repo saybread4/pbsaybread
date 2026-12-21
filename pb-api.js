@@ -427,7 +427,7 @@
       }
       const mvd = !!z.mv; if (mvd) anyMv = true;
       gn += z.n; gp += z.pb; gnp += z.np;
-      const zb = ri % 2 ? W.ZEB : W.WH, hi = (!mvd && z.pb > 300); if (hi) anyHi = true;
+      const zb = ri % 2 ? W.ZEB : W.WH, hi = (!mvd && z.pb > (window.PB_ZMAX || 300)); if (hi) anyHi = true;
       const o = e => Object.assign({ bg: zb, bd: BD, bdx: bdx, fc: W.INK }, e);
       put(ws, r, 1, z.nama, o({ b: true, bdx: mvd ? Object.assign({}, bdx, { left: bside(W.NAV2, 'thick') }) : bdx }));
       put(ws, r, 2, dLongId(z.jd), o({ b: true }));
@@ -445,7 +445,7 @@
     put(ws, r, 4, gn, TZ); put(ws, r, 5, gp, TZ); put(ws, r, 6, gnp, TZ); put(ws, r, 7, gnp ? Math.round(gp / gnp) : 0, TZ);
     putM(ws, r, 8, r, aLast, '', Object.assign({}, TZ, { nf: null })); ws.getRow(r).height = 18; r++;
     if (anyMv || anyHi) {
-      const t = (anyMv ? '* Zona dipindah jadwalnya     ' : '') + (anyHi ? '\u25b2 PB di atas 300 ctn' : '');
+      const t = (anyMv ? '* Zona dipindah jadwalnya     ' : '') + (anyHi ? '\u25b2 PB di atas ' + (window.PB_ZMAX || 300) + ' ctn' : '');
       putM(ws, r + 1, 1, r + 1, aLast, t, { sz: 10, fc: W.MU });
     }
     return ws;
@@ -853,6 +853,7 @@
     async getStatusBas() { return rpc('get_status_bas'); },   // migrasi-status-bas.sql
     async getZonaBas() { return rpc('get_zona_bas'); },       // migrasi-zona-bas.sql
     async getItemBas() { return rpc('get_item_bas'); },       // migrasi-item-bas.sql
+    async zonaCfgGet() { const { data } = await sb.from('settings').select('value').eq('key', 'zona_cfg').maybeSingle(); return (data && data.value) || {}; },
     async getZonaCab() { return rpc('get_zona_cab'); },       // migrasi-status-bas.sql
     async delCsvPB(token, cab) { await rpc('del_csv_pb', { p_cab: String(cab || '') }); return true; },
     async kosongkanPB(token) { return rpc('kosongkan_pb'); },

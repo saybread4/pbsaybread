@@ -15,6 +15,7 @@
   const say = (m, err) => { try { if (typeof toast === 'function') toast(m, !!err); } catch (e) { /* abaikan */ } };
 
   const PANES = [
+    { id: 'zona', t: 'Tonase Zona', s: 'Batas CTN & peringatan BAS', ic: 'gear', admin: true },
     { id: 'item', t: 'Item', s: 'PLU, CORE, DISC, aktif', ic: 'package', admin: true },
     { id: 'po', t: 'PO TAKAKI', s: 'Target DSI, kendaraan', ic: 'truck', admin: true },
     { id: 'titipan', t: 'PB Titipan', s: 'Kode, item, perhitungan', ic: 'parcel', admin: true },
@@ -54,7 +55,7 @@
     clearInterval(ST.tmr); ST.tmr = 0;
     const el = Q('#stPane'); if (!el) return;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
-    ({ item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, arsip: paneArsip }[ST.pane] || paneTampil)(el);
+    ({ zona: paneZona, item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, arsip: paneArsip }[ST.pane] || paneTampil)(el);
   }
 
   /* ---------------- Item (memakai pb-stokdcf.js) ---------------- */
@@ -134,6 +135,25 @@
   }
 
   /* ---------------- Jadwal & Zona (pb-jadwal.js) ---------------- */
+  /* ---------------- batas tonase per zona ---------------- */
+  window.zonaCfg = { get: async () => { const r = await sbc().from('settings').select('value').eq('key', 'zona_cfg').maybeSingle(); if (r.error) throw new Error(r.error.message); return (r.data && r.data.value) || {}; } };
+  async function paneZona(el) {
+    let v = {}; try { v = await window.zonaCfg.get(); } catch (e) { /* pakai bawaan */ }
+    if (ST.pane !== 'zona') return;
+    el.innerHTML = head('gear', 'Tonase Zona', 'Berlaku untuk semua pengguna')
+      + '<div class="sc"><h4>Maksimal CTN per zona</h4><p>Zona di atas angka ini ditandai over tonase.</p><input type="number" id="zMax" min="1" step="1" value="' + (+v.max || 300) + '" style="width:120px;padding:6px 10px"> CTN'
+      + '<h4 style="margin-top:14px">Peringatan untuk BAS</h4><label><input type="checkbox" id="zWarn"' + (v.warn === false ? '' : ' checked') + '> Tampilkan peringatan pengurangan PB di halaman Input PB</label>'
+      + '<div style="margin-top:14px"><button type="button" class="b" id="zSave">Simpan</button> <span id="zMsg"></span></div></div>';
+    Q('#zSave').onclick = async () => {
+      const max = Math.floor(+Q('#zMax').value);
+      if (!(max > 0)) { Q('#zMsg').textContent = 'Isi angka CTN yang benar.'; return; }
+      Q('#zMsg').textContent = 'Menyimpan...';
+      const r = await sbc().from('settings').upsert({ key: 'zona_cfg', value: { max: max, warn: Q('#zWarn').checked } });
+      Q('#zMsg').textContent = r.error ? 'Gagal: ' + r.error.message : 'Tersimpan.';
+      if (!r.error && window.cekTonaseSekarang) window.cekTonaseSekarang();
+    };
+  }
+
   function paneJadwal(el) {
     if (!window.PBJADWAL) { el.innerHTML = head('cal', 'Jadwal & Zona', 'Modul belum termuat') + '<div class="snote">Modul <code>pb-jadwal.js</code> belum termuat. Muat ulang halaman.</div>'; return; }
     window.PBJADWAL.render(el, { head: head, toko: paneToko });

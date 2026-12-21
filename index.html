@@ -3022,7 +3022,7 @@ function loadCab(force){
   T('#r_out',()=>{renderRekap();loadRekapSrv()});
 }
 /* ---------- PB per Zona: semua cabang, chart batang horizontal + garis batas tonase 300 ctn ---------- */
-const ZONA_MAX=300;let ZNC={};
+let ZONA_MAX=300,ZWARN=true;let ZNC={};
 function zonaChartHTML(Z){
   ZREK=Z.slice().sort((a,b)=>b.pb-a.pb);
   const L=Z.slice().sort((a,b)=>b.pb-a.pb),mx=Math.max(ZONA_MAX*1.1,...L.map(o=>o.pb)),lim=(ZONA_MAX/mx*100).toFixed(2),over=L.filter(o=>o.pb>ZONA_MAX).length;
@@ -3064,6 +3064,29 @@ document.addEventListener('click',e=>{
   p.innerHTML='<span class="spin"></span>';
   run('getZonaBas',[],r=>{p.innerHTML=zonaRekBody(o,r||[])},er=>{p.textContent='Gagal memuat: '+((er&&er.message)||er)});
 });
+/* Batas CTN per zona (Setting > Tonase Zona) dan peringatan di Input PB */
+let ZCFG_AT=0;
+async function cekTonase(){
+  if(!TOKEN||!D||!D.user||document.hidden||Date.now()-ZCFG_AT<55000)return;
+  ZCFG_AT=Date.now();
+  try{const v=await window.zonaCfg.get();const m=+v.max||300,was=ZONA_MAX;ZONA_MAX=window.PB_ZMAX=m;ZWARN=v.warn!==false;if(was!==m&&$('#znc'))zonaFill()}catch(e){}
+  let el=$('#zwarn');
+  if(!el){const o=$('#out');if(!o)return;el=document.createElement('div');el.id='zwarn';o.before(el)}
+  if(!ZWARN||D.user.admin){el.innerHTML='';return}
+  const show=Z=>run('getZonaBas',[],R=>{
+    const K=v=>String(v||'').toUpperCase().trim();
+    const mine=D.user.jabatan==='BAS'?new Set(D.rows.map(r=>K(D.d.bas[r[0]]))):null,out=[];
+    zonaRek(Z,R||[]).forEach(z=>z.A.forEach(a=>{
+      if(mine&&!mine.has(K(a.b)))return;
+      out.push(`<div>⚠ ${mine?'':'<b>'+esc(a.b?BN(a.b):'(tanpa BAS)')+'</b>: '}Kurangi jumlah PB <b>${f0(a.k)} ctn</b> karena zona <b>${esc(z.o.zn)}</b> over (${f0(z.o.pb)} / ${f0(ZONA_MAX)} ctn, kirim ${esc(fmtD(z.o.jd))})</div>`);
+    }));
+    el.innerHTML=out.length?`<div style="margin-top:8px;padding:8px 12px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;font-size:12.5px;max-height:110px;overflow:auto">${out.join('')}</div>`:'';
+  },()=>{});
+  run('getOutbound',[TOKEN,false,'next'],r=>show((r&&r.zones?r.zones:[]).filter(z=>!z.del&&z.pb>0).map(z=>({cab:String(z.nama||z.cab||''),jd:z.jd,zn:z.zn,pb:z.pb}))),
+    ()=>run('getZonaCab',[],r=>show((r||[]).map(z=>({cab:z.cab,jd:z.jd,zn:z.zn,pb:+z.pb}))),()=>{}));
+}
+window.cekTonaseSekarang=()=>{ZCFG_AT=0;cekTonase()};
+setInterval(cekTonase,3000);
 /* sumber: snapshot outbound (semua cabang). Bila gagal dimuat, pakai data lokal akun ini */
 function zonaLocal(){
   const g=new Map();
