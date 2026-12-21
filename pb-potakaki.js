@@ -478,7 +478,7 @@
     const L = legDsi(P.cfg.target);
     return '<div class="pt-leg"><span><i class="pt-sw cr"></i>Item core</span><span><i class="pt-sw dc"></i>Item discontinue</span>'
       + '<span><i class="pt-sw r"></i><u id="ptL1" style="text-decoration:none">' + E(L[0]) + '</u></span><span><i class="pt-sw y"></i><u id="ptL2" style="text-decoration:none">' + E(L[1]) + '</u></span><span><i class="pt-sw g"></i><u id="ptL3" style="text-decoration:none">' + E(L[2]) + '</u></span>'
-      + '<span>Rata-rata PB per minggu = ' + (P.nw ? 'rata-rata ' + P.nw + ' minggu terakhir' : 'belum ada data') + ' (arsip PB) · JML TOKO JUAL = jumlah toko yang punya item tersebut</span></div>';
+      + '</div>';
   }
   function tonHtml() {
     return '<div class="pt-ton"><b>Tonase Kendaraan (ctn)</b><table>' + kendKeys().map(k => '<tr><td><input class="pt-cap" data-k="' + E(k) + '" inputmode="numeric" value="' + n0(P.cfg.kend[k]) + '"></td><td>' + E(k) + '</td></tr>').join('') + '</table></div>';
@@ -593,7 +593,7 @@
     h += '</tbody></table></div>'
       + '<div style="padding:13px 4px 0;font-size:11.5px;color:' + MU + ';white-space:nowrap">' + sw('#e9f7ee', '#9fd9b8') + 'Item core &#160;&#160;&#160;' + sw('#fdeff1', '#f0aab3') + 'Item discontinue &#160;&#160;&#160;'
       + sw('#fde2e4', '#f0aab3') + E(L[0]) + ' &#160;&#160;&#160;' + sw('#fff0b8', '#ecd277') + E(L[1]) + ' &#160;&#160;&#160;' + sw('#d8f3e2', '#9fd9b8') + E(L[2]) + ' &#160;&#160;&#160;'
-      + 'Rata-rata PB per minggu = ' + (P.nw ? 'rata-rata ' + P.nw + ' minggu terakhir' : 'belum ada data') + ' (arsip PB) · JML TOKO JUAL = jumlah toko yang punya item tersebut</div>'
+      + '</div>'
       + '<div style="display:inline-block;margin-top:12px;background-color:#fff1df;border:1px solid #f1d3ad;border-radius:12px;padding:9px 16px;font-size:12px;color:#8a5200"><b>Tonase Kendaraan (ctn)</b>'
       + kendKeys().map(k => '<div><b style="display:inline-block;width:50px;text-align:right;color:#1f4fd8">' + n0(P.cfg.kend[k]) + '</b> ' + E(k) + '</div>').join('') + '</div></div>';
     await htmlToJpg(h, fname('jpg'));
