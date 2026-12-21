@@ -290,6 +290,35 @@
 #vPoTakaki .pt-ton table{border-collapse:collapse;width:auto;min-width:0;margin-top:3px}#vPoTakaki .pt-ton td{padding:2px 8px 2px 0}
 #vPoTakaki .pt-ton input{width:72px;text-align:right;font:inherit;font-weight:700;padding:2px 6px;border:1px solid #e3c79f;border-radius:7px;background:#fff;color:#1f4fd8}
 #vPoTakaki .pt-er{color:#b00020}
+/* ===== mode ringkas (layar) ===== */
+#vPoTakaki .pt-top{padding:7px 12px;gap:8px;border-radius:12px;margin-top:4px}
+#vPoTakaki .pt-ico{width:30px;height:30px;border-radius:9px}
+#vPoTakaki .pt-ico svg{width:17px;height:17px}
+#vPoTakaki .pt-t{font-size:14px}
+#vPoTakaki .pt-s{font-size:11px;margin-top:0}
+#vPoTakaki .pt-seg{padding:2px;margin-left:4px}
+#vPoTakaki .pt-seg button{padding:4px 12px;font-size:12px}
+#vPoTakaki .pt-btn{padding:5px 10px;font-size:12px;border-radius:8px}
+#vPoTakaki .pt-kpis{gap:6px;margin-top:6px}
+#vPoTakaki .pt-kp{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;padding:4px 8px 4px 11px;border-radius:9px}
+#vPoTakaki .pt-kp:before{width:3px}
+#vPoTakaki .pt-kp small{width:100%;font-size:9px;letter-spacing:.03em}
+#vPoTakaki .pt-kp b{font-size:17px;margin-top:0}
+#vPoTakaki .pt-kp span{font-size:10.5px;margin-top:0}
+#vPoTakaki .pt-ctl{gap:8px;margin-top:6px;padding:6px 10px;border-radius:10px}
+#vPoTakaki .pt-ctl label{font-size:9px;margin-bottom:2px}
+#vPoTakaki .pt-in{height:28px;padding:2px 8px;font-size:12px;border-radius:8px}
+#vPoTakaki .pt-act{height:28px;padding:0 10px;font-size:12px;border-radius:8px}
+#vPoTakaki .pt-wrap{margin-top:6px;border-radius:10px}
+#vPoTakaki table.pt-tb{font-size:11px;line-height:1.15}
+#vPoTakaki .pt-tb th{padding:3px 5px;font-size:9.5px;letter-spacing:.02em}
+#vPoTakaki .pt-tb th.band{padding:4px}
+#vPoTakaki .pt-tb th.po{padding:3px 5px;font-size:10.5px}
+#vPoTakaki .pt-poh2{margin-top:2px}
+#vPoTakaki .pt-tb td{padding:1px 5px;height:21px}
+#vPoTakaki .pt-tb td.bf{min-width:44px}
+#vPoTakaki .pt-bd{min-width:26px;padding:0 6px}
+#vPoTakaki input.pt-p{width:42px;height:18px;padding:0 5px;border-radius:5px}
 `;
     document.head.appendChild(s);
   }

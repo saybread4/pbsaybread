@@ -420,26 +420,27 @@
     s.rpc('presence_ping', { p_nama: d.user.name || '', p_peran: d.user.admin ? 'admin' : (d.user.jabatan || 'user'), p_cabang: d.user.admin ? 'SEMUA' : (window.PBU ? PBU.scope(d.user) : (d.user.cabs || []).join(',')), p_page: (window.PBFX && window.PBFX.TITLES[v] ? window.PBFX.TITLES[v][0] : v) })
       .then(r => { if (r && r.error && (r.error.code === 'PGRST202' || r.error.code === '42883' || /presence_ping/i.test(r.error.message || ''))) PR.ok = false; });
   }
+  const isOn = t => Date.now() - new Date(t).getTime() < 180000;   // online = aktif dalam 3 menit
   function ago(t) {
-    const s = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 1000));
-    return s < 45 ? 'baru saja' : s < 3600 ? Math.round(s / 60) + ' mnt lalu' : Math.round(s / 3600) + ' jam lalu';
+    const m = Math.max(0, Math.floor((Date.now() - new Date(t).getTime()) / 60000));
+    return m < 1 ? 'baru saja' : m < 60 ? m + ' menit yang lalu' : m < 1440 ? Math.floor(m / 60) + ' jam yang lalu' : Math.floor(m / 1440) + ' hari yang lalu';
   }
   async function loadOnline() {
     const s = sbc(); if (!s) return;
     const r = await s.rpc('presence_list');
     if (r.error) { ST.onlineErr = /presence_list|PGRST202|42883/i.test((r.error.code || '') + (r.error.message || '')) ? 'missing' : r.error.message; ST.online = []; }
     else { ST.onlineErr = null; ST.online = r.data || []; }
-    const b = Q('#stBadge'); if (b) { b.style.display = ST.online.length ? '' : 'none'; b.textContent = ST.online.length; }
+    const b = Q('#stBadge'); if (b) { const n = ST.online.filter(o => isOn(o.last_seen)).length; b.style.display = n ? '' : 'none'; b.textContent = n; }
   }
   function drawOnline() {
     const box = Q('#stOl'); if (!box) return;
     if (ST.onlineErr === 'missing') { box.innerHTML = '<div class="snote"><b>Fitur belum aktif di database.</b> Jalankan file <code>migrasi-online.sql</code> sekali di Supabase → SQL Editor. Setelah itu daftar pengguna yang sedang membuka web ini muncul di sini (diperbarui tiap 20 detik).</div>'; return; }
     if (ST.onlineErr) { box.innerHTML = '<div class="snote">Gagal memuat: ' + E(ST.onlineErr) + '</div>'; return; }
-    box.innerHTML = ST.online.length ? '<div class="ol">' + ST.online.map((o, i) => '<div class="olr" style="animation-delay:' + Math.min(i, 12) * 40 + 'ms"><span class="av">' + E((o.nama || '?').trim().charAt(0).toUpperCase()) + '</span><div class="nm">' + E(o.nama || '-') + '<small>' + E(o.peran === 'admin' ? 'Administrator' : (JABL[o.peran] ? JABL[o.peran] + ' · ' : 'Cabang ') + (o.cabang || '-')) + '</small></div><div class="pg"><b>' + E(o.page || '-') + '</b>' + ago(o.last_seen) + '</div></div>').join('') + '</div>' : '<div class="empty" style="padding:26px 0"><div class="e">' + ic('user', 'o') + '</div>Belum ada pengguna lain yang aktif.</div>';
-    const c = Q('#stOc'); if (c) c.textContent = ST.online.length + ' online';
+    box.innerHTML = ST.online.length ? '<div class="ol">' + ST.online.map((o, i) => '<div class="olr' + (isOn(o.last_seen) ? '' : ' off') + '" style="animation-delay:' + Math.min(i, 12) * 40 + 'ms"><span class="av">' + E((o.nama || '?').trim().charAt(0).toUpperCase()) + '</span><div class="nm">' + E(o.nama || '-') + '<small>' + E(o.peran === 'admin' ? 'Administrator' : (JABL[o.peran] ? JABL[o.peran] + ' · ' : 'Cabang ') + (o.cabang || '-')) + '</small></div><div class="pg"><b>' + E(o.page || '-') + '</b>' + (isOn(o.last_seen) ? 'Online' : 'Terakhir online ' + ago(o.last_seen)) + '</div></div>').join('') + '</div>' : '<div class="empty" style="padding:26px 0"><div class="e">' + ic('user', 'o') + '</div>Belum ada riwayat pengguna.</div>';
+    const c = Q('#stOc'); if (c) c.textContent = ST.online.filter(o => isOn(o.last_seen)).length + ' online';
   }
   function paneOnline(el) {
-    el.innerHTML = head('user', 'Sedang Online', 'Pengguna yang membuka web ini dalam 3 menit terakhir', '<span class="sbadge" id="stOc">… online</span>')
+    el.innerHTML = head('user', 'Sedang Online', 'Pengguna online dan kapan terakhir online', '<span class="sbadge" id="stOc">… online</span>')
       + '<div class="sc"><div id="stOl"><div class="card empty"><span class="spin"></span><div>Memuat…</div></div></div></div>';
     const go = () => loadOnline().then(drawOnline).catch(e => { ST.onlineErr = e.message; drawOnline(); });
     go(); ST.tmr = setInterval(() => { if (ST.pane !== 'online' || !Q('#stOl')) { clearInterval(ST.tmr); ST.tmr = 0; return; } go(); }, 20000);

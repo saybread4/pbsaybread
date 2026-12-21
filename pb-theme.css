@@ -917,3 +917,6 @@ div.rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margi
 .ar-prog small{display:block;margin-top:5px;color:var(--mu);font-size:11px}
 @media (max-width:560px){.ar-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ar-tile{padding:12px 13px}.ar-tile b{font-size:18px}}
 @media (max-width:860px){.ar-two{grid-template-columns:minmax(0,1fr)}.ar-act{align-items:stretch}.b.ar-go{justify-content:center;width:100%}}
+
+.olr.off .av{filter:grayscale(.7);opacity:.75}
+.olr.off .av::after{background:#9ca3af;animation:none}
