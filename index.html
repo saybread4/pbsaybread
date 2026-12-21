@@ -3024,12 +3024,12 @@ function loadCab(force){
 /* ---------- PB per Zona: semua cabang, chart batang horizontal + garis batas tonase 300 ctn ---------- */
 const ZONA_MAX=300;let ZNC={};
 function zonaChartHTML(Z){
+  ZREK=Z.slice().sort((a,b)=>b.pb-a.pb);
   const L=Z.slice().sort((a,b)=>b.pb-a.pb),mx=Math.max(ZONA_MAX*1.1,...L.map(o=>o.pb)),lim=(ZONA_MAX/mx*100).toFixed(2),over=L.filter(o=>o.pb>ZONA_MAX).length;
   const cn=[...new Set(L.map(o=>o.cab))].sort(),col=c=>PALD[cn.indexOf(c)%PALD.length];
   return `<div class="dch"><b>PB per Zona</b><small>CTN · batas ${ZONA_MAX} · ${over?`<span style="color:#b91c1c;font-weight:800">${over} OVER TONASE</span>`:'aman'}</small></div>
   <div class="hleg">${cn.map(c=>`<span><i style="background:${col(c)}"></i>${esc(c)}</span>`).join('')}<span><i style="background:#ef4444"></i>Over tonase</span></div>
-  ${zonaRekHTML(L)}
-  <div class="znch">${L.map((o,r)=>{const ov=o.pb>ZONA_MAX,w=(o.pb/mx*100).toFixed(1);return `<div class="hrow zr${ov?' zov':''}" title="${esc(o.cab)} · ${esc(fmtD(o.jd))} · zona ${esc(o.zn)}: ${f0(o.pb)} ctn${ov?' (over tonase +'+f0(o.pb-ZONA_MAX)+')':''}"><span class="hl">${esc(o.cab)} · ${esc(o.zn)} <em>${esc(fmtD(o.jd).replace(/^\S+,\s*/,'').replace(/\s\d{4}$/,''))}</em></span><div class="hb"><i style="width:${w}%;background:${ov?'#ef4444':col(o.cab)};animation-delay:${Math.min(r,30)*.02}s"></i><u style="left:${lim}%"></u></div><span class="hv${ov?' hvo':''}">${f0(o.pb)}</span></div>`}).join('')}</div>`;
+  <div class="znch">${L.map((o,r)=>{const ov=o.pb>ZONA_MAX,w=(o.pb/mx*100).toFixed(1);return `<div class="hrow zr${ov?' zov':''}" ${ov?`data-zr="${r}" style="cursor:pointer"`:''} title="${esc(o.cab)} · ${esc(fmtD(o.jd))} · zona ${esc(o.zn)}: ${f0(o.pb)} ctn${ov?' (over tonase +'+f0(o.pb-ZONA_MAX)+')':''}"><span class="hl">${esc(o.cab)} · ${esc(o.zn)} <em>${esc(fmtD(o.jd).replace(/^\S+,\s*/,'').replace(/\s\d{4}$/,''))}</em></span><div class="hb"><i style="width:${w}%;background:${ov?'#ef4444':col(o.cab)};animation-delay:${Math.min(r,30)*.02}s"></i><u style="left:${lim}%"></u></div><span class="hv${ov?' hvo':''}">${f0(o.pb)}</span></div>`}).join('')}</div>`;
 }
 /* Rekomendasi pengurangan PB per BAS untuk zona over tonase: dibagi proporsional sesuai porsi PB tiap BAS */
 function zonaRek(L,R){
@@ -3046,25 +3046,23 @@ function zonaRek(L,R){
   }).filter(z=>z.n);
 }
 let ZREK=[];
-function zonaRekHTML(L){
-  ZREK=L;
-  if(!L.some(o=>o.pb>ZONA_MAX))return '';
-  return `<button type="button" id="zrekBt" style="margin:4px 0;padding:5px 10px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:8px;font-weight:700;font-size:11.5px;cursor:pointer">Rekomendasi pengurangan</button><div id="zrek" style="display:none;max-height:260px;overflow:auto;font-size:11.5px;padding:0 4px 8px"></div>`;
+function zonaRekBody(o,R){
+  const z=zonaRek([o],R)[0];
+  if(!z)return '<div>Tidak ada data BAS untuk zona ini di cabang Anda.</div>';
+  return `<div><b style="color:#b91c1c">Kurangi ${f0(z.ex)} ctn</b></div>`
+    +z.A.map(a=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed #fecaca"><span>${esc(a.b?BN(a.b):'(tanpa BAS)')} <small>PB ${f0(a.pb)}</small></span><b style="white-space:nowrap">− ${f0(a.k)} ctn</b></div>`).join('')
+    +(z.sisa>0?`<div><small>Sisa ${f0(z.sisa)} ctn di luar PB BAS (titipan/pemenuhan).</small></div>`:'');
 }
-function zonaRekBody(R){
-  return zonaRek(ZREK,R).map(z=>
-    `<div style="margin-top:8px"><b style="color:#b91c1c">${esc(z.o.cab)} · ${esc(z.o.zn)}</b> <small>${f0(z.o.pb)} ctn, kurangi ${f0(z.ex)}</small>`
-    +z.A.map(a=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed #e2e8f0"><span>${esc(a.b?BN(a.b):'(tanpa BAS)')} <small>PB ${f0(a.pb)}</small></span><b style="white-space:nowrap">− ${f0(a.k)} ctn</b></div>`).join('')
-    +(z.sisa>0?`<div><small>Sisa ${f0(z.sisa)} ctn di luar PB BAS (titipan/pemenuhan).</small></div>`:'')+'</div>').join('')
-    ||'<div class="note">Tidak ada zona over tonase di cabang Anda.</div>';
-}
+/* klik zona merah: buka / tutup rekomendasi tepat di bawahnya */
 document.addEventListener('click',e=>{
-  if(!(e.target.closest&&e.target.closest('#zrekBt')))return;
-  const p=$('#zrek');if(p.style.display!=='none'){p.style.display='none';return}
-  p.style.display='block';
-  if(PVW!=='next'){p.innerHTML='<div class="note">Rekomendasi hanya untuk minggu depan.</div>';return}
-  p.innerHTML='<div class="card empty" style="box-shadow:none;border:0"><span class="spin"></span><div>Memuat…</div></div>';
-  run('getZonaBas',[],r=>{p.innerHTML=zonaRekBody(r||[])},er=>{p.innerHTML='<div class="note">Gagal memuat: '+esc((er&&er.message)||er)+'</div>'});
+  const row=e.target.closest&&e.target.closest('.hrow[data-zr]');if(!row)return;
+  const nx=row.nextElementSibling;if(nx&&nx.className==='zrd'){nx.remove();return}
+  const o=ZREK[+row.dataset.zr],p=document.createElement('div');p.className='zrd';
+  p.style.cssText='margin:2px 0 6px;padding:6px 10px;background:#fef2f2;border-radius:8px;font-size:11.5px;flex:none';
+  row.after(p);
+  if(PVW!=='next'){p.textContent='Rekomendasi hanya untuk minggu depan.';return}
+  p.innerHTML='<span class="spin"></span>';
+  run('getZonaBas',[],r=>{p.innerHTML=zonaRekBody(o,r||[])},er=>{p.textContent='Gagal memuat: '+((er&&er.message)||er)});
 });
 /* sumber: snapshot outbound (semua cabang). Bila gagal dimuat, pakai data lokal akun ini */
 function zonaLocal(){
