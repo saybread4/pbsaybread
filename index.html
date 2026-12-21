@@ -1319,6 +1319,12 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
 .card.empty:has(>.spin)::after{content:"Please wait...";display:block;font-size:12.5px;color:var(--mu)}
 .dtx{font-size:12.5px;opacity:.85;min-width:200px}
 #boot .bbar,#boot .brow{display:none}
+/* komposisi kartu loading: ringkas, simetris */
+#boot .bcard{width:180px;padding:22px 16px 18px;display:flex;flex-direction:column;align-items:center;border-radius:18px}
+#boot .bcard:before,#boot .btitle{display:none}
+#boot .blogo{width:48px;height:48px;margin:0;border-radius:12px}
+#boot .dsp{margin:26px auto 24px}
+#boot .dtx{min-width:0;font-size:12px}
 @keyframes dsp{to{transform:rotate(360deg)}}
 </style>
 <div id="boot"><div class="bcard">
