@@ -1645,7 +1645,7 @@ function baruBody(rows){
       ?`<select class="in bsin" data-k="${esc(r[1])}" style="width:100%;min-width:0;padding:4px 6px;font-size:12px"><option value="">Pilih BAS</option>${opts.map(b=>`<option value="${esc(b)}"${b===cur?' selected':''}>${esc(BN(b))}</option>`).join('')}</select>`
       :`<select class="in bsin" data-k="${esc(r[1])}" disabled style="width:100%;padding:5px 8px"><option value="">Belum ada BAS</option></select>`;
     return `<tr>${INFO_ADM()?`<td>${esc(r[0])}</td>`:''}<td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td class="r">${esc(r[4])}</td><td>${sel}</td><td><button class="b p bssave" data-k="${esc(r[1])}" style="padding:4px 8px;white-space:nowrap;display:inline-flex;flex-direction:row;align-items:center;gap:3px;font-size:12px">${ic('check')}Simpan</button></td></tr>`}).join('');
-  return `<div class="note" style="background:#fffbe6;border:1px solid #f0d000;border-radius:8px;padding:7px 10px;margin:8px 0;font-size:12px;line-height:1.5">${INFO_ADM()?'Toko ini <b>sudah tampil di Input PB</b> (administrator) dan bisa di-PB-kan, tetapi BAS-nya masih kosong.':'Toko ini BAS-nya masih kosong, sehingga <b>belum tampil di Input PB Anda</b>.'} Pilih BAS (hanya BAS di cabang toko tersebut) lalu klik <b>Simpan</b>; toko otomatis masuk data BAS dan namanya muncul di Input PB, PB Manual, dan rekap.</div>`+
+  return `<div class="note" style="background:#fffbe6;border:1px solid #f0d000;border-radius:8px;padding:7px 10px;margin:8px 0;font-size:12px;line-height:1.5">${INFO_ADM()?'Toko ini <b>sudah tampil di Input PB</b> (administrator) dan bisa di-PB-kan, tetapi BAS-nya masih kosong.':'Toko ini BAS-nya masih kosong, sehingga <b>belum tampil di Input PB Anda</b> (PB bisa diinput lewat PB Manual).'} Pilih BAS (hanya BAS di cabang toko tersebut) lalu klik <b>Simpan</b>; toko otomatis masuk data BAS dan namanya muncul di Input PB, PB Manual, dan rekap.</div>`+
     `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><button class="b p" id="bsAll" ${filled?'':'disabled'}>${ic('check')}Simpan semua yang terisi (${filled})</button></div>`+
     `<div class="tw iwt"><table class="bstb" style="min-width:0;width:100%;table-layout:fixed">${INFO_ADM()?'<colgroup><col style="width:9%"><col style="width:11%"><col style="width:27%"><col style="width:9%"><col style="width:8%"><col style="width:20%"><col style="width:16%"></colgroup>':'<colgroup><col style="width:12%"><col style="width:32%"><col style="width:10%"><col style="width:9%"><col style="width:21%"><col style="width:16%"></colgroup>'}<thead><tr>${INFO_ADM()?'<th>CAB</th>':''}<th>KODE</th><th>TOKO</th><th>ZONA</th><th class="r">ITEM</th><th>BAS</th><th></th></tr></thead><tbody>${tr}</tbody></table></div>`;
 }
@@ -1946,6 +1946,7 @@ function init(d,keep,lazy){
     RK[k]=[];idx.forEach((v,r)=>RK[k][v]=r);
   });
   D.d.tk.forEach(t=>KT[t[0]]=t[1]);
+  Object.keys(D.tokoBaru||{}).forEach(k=>{if(!KT[k])KT[k]=D.tokoBaru[k][0]});   // toko baru: hanya untuk PB Manual
   D.rows.forEach(r=>{const k=D.d.tk[r[1]][0],b=D.d.bas[r[0]],z=D.d.zn[r[3]];if(b&&!(k in KB))KB[k]=b;if(z&&!(k in KZ))KZ[k]=z});
   $('#kodes').innerHTML=Object.keys(KT).slice(0,3000).map(k=>`<option value="${esc(k)}">`).join('');
   updUpd();
@@ -1960,7 +1961,7 @@ function init(d,keep,lazy){
   cascade();updBtns();
   // saat penyegaran diam-diam di halaman lain, tabel tidak perlu digambar ulang sekarang
   if(lazy&&VIEW!=='lap')PRENDER=true;else render();
-  if(VIEW==='add'){fillBas('#a_bas',curCab(),$('#a_bas').value);fillZona('#a_zn',$('#a_zn').value)}
+  if(VIEW==='add'){fillBas('#a_bas',curCab(),$('#a_bas').value,$('#a_bas').dataset.baru==='1');fillZona('#a_zn',$('#a_zn').value)}
   if(VIEW==='info'&&!INFO)loadInfo(false);
   if(VIEW==='cab')loadCab(true);   // memuat ulang seluruh halaman Rekap Cabang (pivot, Stock-DC vs PB, daftar PB tidak sesuai, status) — bukan hanya status BAS
 }
@@ -2198,8 +2199,8 @@ window.addEventListener('beforeunload',e=>{if(PEND.size){e.preventDefault();e.re
 <script>
 window.__blk=15;
 /* ---------- BAS (dropdown pilih 1) ---------- */
-function fillBas(sel,cab,cur){
-  const list=((D.basByCab||{})[cab]||[]).slice();
+function fillBas(sel,cab,cur,baru){
+  const list=(((baru?D.basSemua:D.basByCab)||{})[cab]||[]).slice();   /* toko baru: semua BAS di cabang itu */
   if(cur&&list.indexOf(cur)<0)list.unshift(cur);
   $(sel).innerHTML='<option value="">— pilih BAS —</option>'+list.map(b=>`<option value="${esc(b)}"${b===cur?' selected':''}>${esc(BN(b))}</option>`).join('');
 }
@@ -2229,7 +2230,7 @@ function zonesForCab(cab){
   const all=((D.zoneOpts&&D.zoneOpts.length)?D.zoneOpts:[...new Set(D.d.zn.filter(Boolean))].sort()).slice();
   if(!cab)return all;
   const have=new Set();
-  Object.keys(D.stores||{}).forEach(k=>{const s=D.stores[k];if(s&&s[1]===cab&&s[3])have.add(nrm(s[3]))});
+  Object.values(Object.assign({},D.tokoBaru,D.stores)).forEach(s=>{if(s&&s[1]===cab&&s[3])have.add(nrm(s[3]))});
   if(!have.size)return all;
   return all.filter(z=>have.has(nrm(z)));
 }
@@ -2240,9 +2241,11 @@ function fillZona(sel,cur){
 }
 function pickKode(kodeSel,basSel,tokoSel,znSel,cabSel){
   const k=$(kodeSel).value.trim().toUpperCase(),p=znSel.charAt(1),s=stInfo(k);
+  const baru=!!(D.tokoBaru&&D.tokoBaru[k]),bs=$(basSel),lama=bs.dataset.baru==='1';
   if(s){
     $(tokoSel).value=String(s[0]||'').toUpperCase();
     if(cabSel&&s[1]&&[...$(cabSel).options].some(o=>o.value===s[1])&&$(cabSel).value!==s[1]){$(cabSel).value=s[1];fillBas(basSel,s[1],'');if(p==='a')fillZona('#a_zn','')}
+    if(baru||lama){const cab=s[1]||(cabSel?$(cabSel).value:curCab()),v=bs.value;fillBas(basSel,cab,'',baru);if(baru&&[...bs.options].some(o=>o.value===v))bs.value=v;bs.dataset.baru=baru?'1':''}
     if(s[2]){const b=$(basSel);if([...b.options].some(o=>o.value===s[2]))b.value=s[2]}
     if(s[3]){if(p!=='a')ZS[p].set(s[3]);else if(!ZS.a.val){const zo=(D.zoneOpts||[]).find(o=>nrm(o)===nrm(s[3]));if(zo)ZS.a.set(zo)}}
     return;
@@ -2276,7 +2279,7 @@ function initAdd(){
   $('#a_list').innerHTML=D.descs.map(x=>`<div class="dr"><span>${esc(x)}</span><input class="in mf" type="number" min="0" step="1" data-ds="${esc(x)}" placeholder="0"><span class="r pcs">-</span></div>`).join('');
   ['a_kode','a_toko','a_ket'].forEach(i=>$('#'+i).value='');
   sumTot('.mf','#a_tot','#a_pcs');
-  fillBas('#a_bas',curCab(),'');
+  fillBas('#a_bas',curCab(),'');$('#a_bas').dataset.baru='';
   fillZona('#a_zn','');
   KETM=false;KUSER=false;TK.val='';$('#a_kets').value='DI';aCheck();
 }
@@ -2298,8 +2301,8 @@ function ensureInfo(){
   run('getInfo',[TOKEN,false],r=>{INFO_BUSY=false;if(!INFO){INFO=r;ZSC={}}const a=$('#a_kode');if(a&&$('#ovA').classList.contains('show')&&a.value)a.oninput()},()=>{INFO_BUSY=false});
 }
 /* data toko: daftar toko, atau (toko belum aktif/flag) dari baris data / halaman Info: nama, BAS, zona */
-const stInfo=c=>{const m=infoMap()[c];return (D.stores||{})[c]||(KZ[c]?[tokoOf(c),'',KB[c]||'',KZ[c]]:null)||(m&&m[1]?[m[0],'','',m[1]]:null)};
-const zoneStores=z=>{const k=nrm(z);return ZSC[k]||(ZSC[k]=[...new Set(Object.keys(D.stores||{}).concat(Object.keys(KZ),Object.keys(infoMap())))].filter(c=>{const i=stInfo(c);return i&&nrm(i[3])===k}).sort())};
+const stInfo=c=>{const m=infoMap()[c];return (D.stores||{})[c]||(D.tokoBaru||{})[c]||(KZ[c]?[tokoOf(c),'',KB[c]||'',KZ[c]]:null)||(m&&m[1]?[m[0],'','',m[1]]:null)};
+const zoneStores=z=>{const k=nrm(z);return ZSC[k]||(ZSC[k]=[...new Set(Object.keys(D.stores||{}).concat(Object.keys(D.tokoBaru||{}),Object.keys(KZ),Object.keys(infoMap())))].filter(c=>{const i=stInfo(c);return i&&nrm(i[3])===k}).sort())};
 const TK={opts:[],val:'',dis:true};
 function tkBuild(){
   const w=$('#a_tkw');
@@ -2415,7 +2418,7 @@ function openEdit(g){
   $('#x_list').innerHTML=ds.map(x=>`<div class="dr"><span>${esc(x)}</span><input class="in xf" type="number" min="0" step="1" data-ds="${esc(x)}" placeholder="0" value="${x in qty?qty[x]:''}"><span class="r pcs">-</span></div>`).join('');
   $('#x_kode').value=g.kode;$('#x_toko').value=g.toko;$('#x_ket').value=g.ket;
   sumTot('.xf','#x_tot','#x_pcs');
-  fillBas('#x_bas',g.cab,g.bas);
+  fillBas('#x_bas',g.cab,g.bas);$('#x_bas').dataset.baru='';
   fillZona('#x_zn',g.zona);
   $('#ov').classList.add('show');
 }
