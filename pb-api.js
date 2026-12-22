@@ -851,7 +851,7 @@
     async getRekapCab(token, force) { return snap('rekap_cab', !!force, () => rpc('get_rekap_cab')); },
     async getBadPB() { return rpc('get_bad_pb'); },
     async getStatusBas() { return rpc('get_status_bas'); },   // migrasi-status-bas.sql
-    async getZonaBas() { return rpc('get_zona_bas'); },       // migrasi-zona-bas.sql
+    async getZonaBas(zk) { return rpc('get_zona_bas', { p_zk: zk || [] }); },       // migrasi-zona-bas.sql
     async getItemBas() { return rpc('get_item_bas'); },       // migrasi-item-bas.sql
     async zonaCfgGet() { const { data } = await sb.from('settings').select('value').eq('key', 'zona_cfg').maybeSingle(); return (data && data.value) || {}; },
     async getZonaCab() { return rpc('get_zona_cab'); },       // migrasi-status-bas.sql
