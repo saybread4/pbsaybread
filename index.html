@@ -2200,6 +2200,8 @@ window.addEventListener('beforeunload',e=>{if(PEND.size){e.preventDefault();e.re
 window.__blk=15;
 /* ---------- BAS (dropdown pilih 1) ---------- */
 function fillBas(sel,cab,cur,baru){
+  const own=D.user&&!D.user.admin&&D.user.jabatan==='BAS'?(D.user.bas||[]):[];
+  if(own.length===1){$(sel).innerHTML=`<option value="${esc(own[0])}" selected>${esc(BN(own[0]))}</option>`;return}   /* login BAS: otomatis BAS-nya sendiri */
   const list=(((baru?D.basSemua:D.basByCab)||{})[cab]||[]).slice();   /* toko baru: semua BAS di cabang itu */
   if(cur&&list.indexOf(cur)<0)list.unshift(cur);
   $(sel).innerHTML='<option value="">— pilih BAS —</option>'+list.map(b=>`<option value="${esc(b)}"${b===cur?' selected':''}>${esc(BN(b))}</option>`).join('');

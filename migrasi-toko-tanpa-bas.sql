@@ -1,7 +1,7 @@
 -- TOKO BARU (belum punya BAS):
 --  * Tidak tampil di Input PB login BAS.
---  * BAS bisa input semua toko baru cabangnya lewat PB Manual, sambil memilih BAS-nya.
---  * Saat PB Manual disimpan, toko didaftarkan ke BAS yang dipilih, lalu muncul di BAS tersebut.
+--  * BAS bisa input semua toko baru cabangnya lewat PB Manual, sambil dengan BAS terisi otomatis (BAS-nya sendiri).
+--  * Saat PB Manual disimpan, toko didaftarkan ke BAS tersebut, lalu muncul di BAS tersebut.
 -- Administrator tetap melihat semua. Aman diulang.
 
 -- 1. Input PB: buang pengecualian "toko tanpa BAS"
@@ -42,7 +42,7 @@ begin
   execute replace(d, lama, baru);
 end $do$;
 
--- 4. PB Manual disimpan -> toko baru didaftarkan ke BAS yang dipilih
+-- 4. PB Manual disimpan -> toko baru didaftarkan ke BAS tersebut
 create or replace function public.trg_daftar_bas_manual() returns trigger
 language plpgsql security definer set search_path to 'public' as $fn$
 declare v_kode text := upper(btrim(new.kode)); v_bas text := upper(btrim(coalesce(new.bas, ''))); v_toko text; v_cab text;
@@ -50,6 +50,7 @@ begin
   if exists (select 1 from bas where upper(btrim(kode)) = v_kode and nullif(btrim(bas), '') is not null) then return null; end if;
   select btrim(toko), upper(btrim(cab)) into v_toko, v_cab from toko_per_item where upper(btrim(kode)) = v_kode order by id limit 1;
   if not found then return null; end if;
+  if my_bas() is not null and v_bas <> all(my_bas()) then raise exception 'BAS % bukan area Anda.', v_bas; end if;
   if not exists (select 1 from bas b join toko_per_item t on upper(btrim(t.kode)) = upper(btrim(b.kode))
                  where upper(btrim(b.bas)) = v_bas and v_bas <> '' and upper(btrim(t.cab)) = v_cab) then
     if my_bas() is not null then raise exception 'Toko % toko baru: pilih BAS di cabang %.', v_kode, v_cab; end if;
@@ -64,7 +65,7 @@ drop trigger if exists zz_daftar_bas_manual on public.pb;
 create trigger zz_daftar_bas_manual after insert or update of kode, bas on public.pb
   for each row when (new.sumber = 'MANUAL') execute function public.trg_daftar_bas_manual();
 
--- 5. Data tambahan untuk form PB Manual login BAS: toko baru di cabangnya + semua BAS cabang
+-- 5. Data tambahan untuk form PB Manual login BAS: toko baru di cabangnya + BAS sendiri
 create or replace function public.get_data() returns jsonb
 language plpgsql security definer set search_path to 'public' as $fn$
 declare r jsonb; v_cabs text[]; x jsonb;
@@ -81,12 +82,10 @@ begin
   z as (select distinct on (upper(btrim(kode))) upper(btrim(kode)) kode, btrim(zona) zona from toko_zona
         where nullif(btrim(zona), '') is not null order by upper(btrim(kode))),
   baru as (select t.kode, t.toko, t.cab, coalesce(z.zona, '') zona
-           from t left join b on b.kode = t.kode left join z on z.kode = t.kode where b.kode is null),
-  bc as (select cab, jsonb_agg(bas order by bas) arr
-         from (select distinct t.cab, b.bas from t join b on b.kode = t.kode) q group by cab)
+           from t left join b on b.kode = t.kode left join z on z.kode = t.kode where b.kode is null)
   select jsonb_build_object(
     'tokoBaru', (select coalesce(jsonb_object_agg(kode, jsonb_build_array(toko, cab, '', zona)), '{}'::jsonb) from baru),
-    'basSemua', (select coalesce(jsonb_object_agg(cab, arr), '{}'::jsonb) from bc)) into x;
+    'basSemua', (select coalesce(jsonb_object_agg(c, to_jsonb(my_bas())), '{}'::jsonb) from unnest(v_cabs) c)) into x;   -- hanya BAS sendiri
   return r || x;
 end $fn$;
 
