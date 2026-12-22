@@ -448,7 +448,7 @@
     const s = sbc(); if (!s) return;
     const r = await s.rpc('presence_list');
     if (r.error) { ST.onlineErr = /presence_list|PGRST202|42883/i.test((r.error.code || '') + (r.error.message || '')) ? 'missing' : r.error.message; ST.online = []; }
-    else { ST.onlineErr = null; ST.online = r.data || []; }
+    else { ST.onlineErr = null; ST.online = (r.data || []).filter(o => o.peran !== 'admin'); }   /* administrator tidak ditampilkan */
     const b = Q('#stBadge'); if (b) { const n = ST.online.filter(o => isOn(o.last_seen)).length; b.style.display = n ? '' : 'none'; b.textContent = n; }
   }
   function drawOnline() {
