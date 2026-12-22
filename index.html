@@ -2216,7 +2216,7 @@ function fillZona(sel,cur){
   ZS[p].opts=list;ZS[p].set(cur||'');
 }
 function pickKode(kodeSel,basSel,tokoSel,znSel,cabSel){
-  const k=$(kodeSel).value.trim().toUpperCase(),p=znSel.charAt(1),s=(D.stores||{})[k];
+  const k=$(kodeSel).value.trim().toUpperCase(),p=znSel.charAt(1),s=stInfo(k);
   if(s){
     $(tokoSel).value=String(s[0]||'').toUpperCase();
     if(cabSel&&s[1]&&[...$(cabSel).options].some(o=>o.value===s[1])&&$(cabSel).value!==s[1]){$(cabSel).value=s[1];fillBas(basSel,s[1],'');if(p==='a')fillZona('#a_zn','')}
@@ -2260,8 +2260,23 @@ function initAdd(){
 let KETM=false,KUSER=false;
 let ZSC={};
 /* data toko: dari daftar toko, atau (toko belum aktif/flag) dari baris data: nama, BAS, zona */
-const stInfo=c=>(D.stores||{})[c]||(KZ[c]?[tokoOf(c),'',KB[c]||'',KZ[c]]:null);
-const zoneStores=z=>{const k=nrm(z);return ZSC[k]||(ZSC[k]=[...new Set(Object.keys(D.stores||{}).concat(Object.keys(KZ)))].filter(c=>{const i=stInfo(c);return i&&nrm(i[3])===k}).sort())};
+let IMK=null,IMSRC=null;
+/* toko dari halaman Info (belum aktif / toko baru / cek toko): kode -> [nama, zona] */
+function infoMap(){
+  if(IMSRC===INFO&&IMK)return IMK;
+  IMSRC=INFO;IMK={};
+  ((INFO&&INFO.sections)||[]).forEach(sc=>{const ik=sc.cols.indexOf('KODE'),it=sc.cols.indexOf('TOKO'),iz=sc.cols.indexOf('ZONA');
+    if(ik<0)return;sc.rows.forEach(r=>{const k=String(r[ik]||'').trim().toUpperCase();if(k&&!IMK[k])IMK[k]=[it>-1?String(r[it]||''):'',iz>-1?String(r[iz]||''):'']})});
+  return IMK;
+}
+function ensureInfo(){
+  if(INFO||INFO_BUSY||!TOKEN)return;
+  INFO_BUSY=true;
+  run('getInfo',[TOKEN,false],r=>{INFO_BUSY=false;if(!INFO){INFO=r;ZSC={}}const a=$('#a_kode');if(a&&$('#ovA').classList.contains('show')&&a.value)a.oninput()},()=>{INFO_BUSY=false});
+}
+/* data toko: daftar toko, atau (toko belum aktif/flag) dari baris data / halaman Info: nama, BAS, zona */
+const stInfo=c=>{const m=infoMap()[c];return (D.stores||{})[c]||(KZ[c]?[tokoOf(c),'',KB[c]||'',KZ[c]]:null)||(m&&m[1]?[m[0],'','',m[1]]:null)};
+const zoneStores=z=>{const k=nrm(z);return ZSC[k]||(ZSC[k]=[...new Set(Object.keys(D.stores||{}).concat(Object.keys(KZ),Object.keys(infoMap())))].filter(c=>{const i=stInfo(c);return i&&nrm(i[3])===k}).sort())};
 const TK={opts:[],val:'',dis:true};
 function tkBuild(){
   const w=$('#a_tkw');
@@ -2294,7 +2309,7 @@ $('#a_ket').addEventListener('input',()=>{KETM=true});
 $('#a_cab').onchange=()=>{fillBas('#a_bas',curCab(),'');fillZona('#a_zn','');KETM=false;aCheck()};
 $('#a_kode').oninput=()=>{pickKode('#a_kode','#a_bas','#a_toko','#a_zn','#a_cab');KETM=false;aCheck()};
 $('#a_rs').onclick=()=>initAdd();
-$('#m_add').onclick=()=>{initAdd();$('#ovA').classList.add('show')};
+$('#m_add').onclick=()=>{ensureInfo();initAdd();$('#ovA').classList.add('show')};
 $('#a_x').onclick=()=>$('#ovA').classList.remove('show');
 $('#ovA').addEventListener('mousedown',e=>{if(e.target===$('#ovA'))$('#ovA').classList.remove('show')});
 $('#a_ok').onclick=()=>{
