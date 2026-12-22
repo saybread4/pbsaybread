@@ -2259,7 +2259,9 @@ function initAdd(){
 }
 let KETM=false,KUSER=false;
 let ZSC={};
-const zoneStores=z=>{const k=nrm(z);return ZSC[k]||(ZSC[k]=Object.keys(D.stores||{}).filter(c=>nrm((D.stores[c]||[])[3])===k).sort())};
+/* data toko: dari daftar toko, atau (toko belum aktif/flag) dari baris data: nama, BAS, zona */
+const stInfo=c=>(D.stores||{})[c]||(KZ[c]?[tokoOf(c),'',KB[c]||'',KZ[c]]:null);
+const zoneStores=z=>{const k=nrm(z);return ZSC[k]||(ZSC[k]=[...new Set(Object.keys(D.stores||{}).concat(Object.keys(KZ)))].filter(c=>{const i=stInfo(c);return i&&nrm(i[3])===k}).sort())};
 const TK={opts:[],val:'',dis:true};
 function tkBuild(){
   const w=$('#a_tkw');
@@ -2274,7 +2276,7 @@ function tkBuild(){
 }
 tkBuild();
 function aCheck(){
-  const z=ZS.a.val,k=$('#a_kode').value.trim().toUpperCase(),s=(D.stores||{})[k],own=s?(s[3]||''):'',opts=D.zoneOpts||[];
+  const z=ZS.a.val,k=$('#a_kode').value.trim().toUpperCase(),s=stInfo(k),own=s?(s[3]||''):'',opts=D.zoneOpts||[];
   let h='';
   if(!z)h=own&&!opts.some(o=>nrm(o)===nrm(own))?'Zona toko ini ('+own+') tidak kirim minggu depan. Pilih zona yang sesuai jadwal.':'Pilih ZONA sesuai jadwal kirim minggu depan.';
   else if(s&&own&&nrm(own)!==nrm(z))h='Zona asli toko ini '+own+' — diinput ke zona '+z+'.';
@@ -2282,7 +2284,7 @@ function aCheck(){
   const same=!!(s&&own&&z&&nrm(own)===nrm(z)),ks=$('#a_kets');
   ks.querySelector('[value=SESUAI]').disabled=!same;
   if(!KUSER)ks.value=same?'SESUAI':'DI';else if(!same&&ks.value==='SESUAI')ks.value='DI';
-  TK.opts=z?zoneStores(z).map(c=>({k:c,t:String((D.stores[c]||[])[0]||'')})):[];
+  TK.opts=z?zoneStores(z).map(c=>({k:c,t:String((stInfo(c)||[])[0]||'')})):[];
   if(TK.val&&!TK.opts.some(o=>o.k===TK.val))TK.val='';
   TK.dis=!z||ks.value==='SESUAI';TK.why=!z?'— pilih zona dulu —':(ks.value==='DI'?'— pilih toko tujuan (wajib) —':'');TK.show();
   if(!KETM){const x=TK.opts.find(o=>o.k===TK.val);$('#a_ket').value=ks.value==='SESUAI'?'TURUN SESUAI TOKO':(x?'TURUN DI TOKO '+x.k+' - '+x.t:'')}
