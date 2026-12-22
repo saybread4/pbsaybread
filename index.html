@@ -3072,13 +3072,13 @@ async function cekTonase(){
   try{const v=await window.zonaCfg.get();const m=+v.max||300,was=ZONA_MAX;ZONA_MAX=window.PB_ZMAX=m;ZWARN=v.warn!==false;if(was!==m&&$('#znc'))zonaFill()}catch(e){}
   let el=$('#zwarn');
   if(!el){const o=$('#out');if(!o)return;el=document.createElement('div');el.id='zwarn';o.before(el)}
-  if(!ZWARN||D.user.admin){el.innerHTML='';return}
+  if(!ZWARN){el.innerHTML='';return}
   const show=Z=>run('getZonaBas',[],R=>{
     const K=v=>String(v||'').toUpperCase().trim();
-    const mine=D.user.jabatan==='BAS'?new Set(D.rows.map(r=>K(D.d.bas[r[0]]))):null,out=[];
+    const mine=!D.user.admin&&D.user.jabatan==='BAS'?new Set(D.rows.map(r=>K(D.d.bas[r[0]]))):null,out=[];
     zonaRek(Z,R||[]).forEach(z=>z.A.forEach(a=>{
       if(mine&&!mine.has(K(a.b)))return;
-      out.push(`<div>⚠ ${mine?'':'<b>'+esc(a.b?BN(a.b):'(tanpa BAS)')+'</b>: '}Kurangi jumlah PB <b>${f0(a.k)} ctn</b> karena zona <b>${esc(z.o.zn)}</b> over (${f0(z.o.pb)} / ${f0(ZONA_MAX)} ctn, kirim ${esc(fmtD(z.o.jd))})</div>`);
+      out.push(`<div>⚠ ${mine?'':'<b>'+esc(a.b?BN(a.b):'(tanpa BAS)')+'</b>: '}Kurangi jumlah PB <b>${f0(a.k)} ctn</b> karena zona <b>${D.user.admin?esc(z.o.cab)+' · ':''}${esc(z.o.zn)}</b> over (${f0(z.o.pb)} / ${f0(ZONA_MAX)} ctn, kirim ${esc(fmtD(z.o.jd))})</div>`);
     }));
     el.innerHTML=out.length?`<div style="margin-top:8px;padding:8px 12px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;font-size:12.5px;max-height:110px;overflow:auto">${out.join('')}</div>`:'';
   },()=>{});
