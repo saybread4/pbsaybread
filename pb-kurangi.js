@@ -125,10 +125,14 @@
   }
 
   const btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'b'; btn.id = 'kBtn'; btn.textContent = 'Kurangi PB otomatis';
-  btn.style.cssText = 'display:none;margin:0 0 8px';
+  btn.type = 'button'; btn.id = 'kBtn'; btn.textContent = 'Kurangi PB Over';
+  btn.style.display = 'none';
   btn.onclick = buka;
-  const sum = document.getElementById('sum');
-  if (sum) sum.parentNode.insertBefore(btn, sum);
-  setInterval(() => { btn.style.display = INFO_ADM() ? 'inline-block' : 'none'; }, 1500);
+  /* sebaris dengan tombol Kosongkan PB, gaya mengikuti tombol itu */
+  const pasang = () => {
+    const kb = document.getElementById('bKosong'); if (!kb) return;
+    if (kb.nextElementSibling !== btn) { btn.className = kb.className; kb.parentNode.insertBefore(btn, kb.nextSibling); }
+    btn.style.display = INFO_ADM() ? '' : 'none';
+  };
+  pasang(); setInterval(pasang, 1000);
 })();
