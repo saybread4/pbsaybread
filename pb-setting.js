@@ -145,13 +145,14 @@
     const d = gD(), box = Q('#zJt', el); if (!box || !d) return;
     let J = {};
     try { J = await window.zonaCfg.jatah(); } catch (e) { box.innerHTML = '<div class="snote">Gagal membaca jatah: ' + E(e.message) + '</div>'; return; }
-    const Z = new Map();   // "CAB|ZONA" -> Map(BAS -> total PB_REKOM)
+    const Z = new Map();   // "CAB|ZONA" -> Map(BAS -> {rk: total PB_REKOM, tk: kode toko})
     d.rows.forEach(r => {
       if (r[18] === 1) return;
       const cab = jk(d.d.cab[r[14]]), zn = jk(d.d.zn[r[3]]), b = jk(d.d.bas[r[0]]);
       if (!zn || zn === '-') return;
       const k = cab + '|' + zn; if (!Z.has(k)) Z.set(k, new Map());
-      Z.get(k).set(b, (Z.get(k).get(b) || 0) + (r[8] || 0));
+      if (!Z.get(k).has(b)) Z.get(k).set(b, { rk: 0, tk: new Set() });
+      const x = Z.get(k).get(b); x.rk += r[8] || 0; x.tk.add(r[1]);
     });
     if (!Z.size) { box.innerHTML = '<span class="note">Data toko belum termuat.</span>'; return; }
     const keys = [...Z.keys()].sort();
@@ -161,7 +162,8 @@
     const total = () => { const t = inputs().reduce((n, i) => n + (+i.value || 0), 0); Q('#jTot', box).textContent = 'Total ' + t + ' / ' + max + ' CTN'; return t; };
     const draw = () => {
       const k = Q('#jZ', box).value, cur = J[k] || {};
-      Q('#jL', box).innerHTML = [...Z.get(k).keys()].sort().map(b => '<div class="row"><label>' + E(b || '(TANPA BAS)') + '</label><input class="in num" type="number" min="0" step="1" data-b="' + E(b) + '" value="' + (cur[b] != null ? +cur[b] : '') + '"></div>').join('') + '<b id="jTot"></b>';
+      Q('#jL', box).innerHTML = [...Z.get(k).keys()].sort().map(b => '<div class="row"><label>' + E(b || '(TANPA BAS)') + '<small>' + Z.get(k).get(b).tk.size + ' toko · PB rekomendasi ' + Math.round(Z.get(k).get(b).rk).toLocaleString('id-ID') + ' ctn</small></label><input class="in num" type="number" min="0" step="1" data-b="' + E(b) + '" value="' + (cur[b] != null ? +cur[b] : '') + '"></div>').join('')
+        + '<div class="snote" style="margin:8px 0">Zona ' + E(k.replace('|', ' · ')) + ': <b>' + new Set([...Z.get(k).values()].flatMap(x => [...x.tk])).size + ' toko</b> · total PB rekomendasi <b>' + Math.round([...Z.get(k).values()].reduce((n, x) => n + x.rk, 0)).toLocaleString('id-ID') + ' ctn</b></div><b id="jTot"></b>';
       inputs().forEach(i => i.oninput = total); total(); Q('#jMsg', box).textContent = '';
     };
     const store = async (k, val, msg) => {
@@ -176,7 +178,7 @@
     Q('#jZ', box).onchange = draw;
     Q('#jAuto', box).onclick = () => {   // porsi PB_REKOM; bila semua 0, dibagi rata
       const m = Z.get(Q('#jZ', box).value), I = inputs();
-      let w = I.map(i => Math.max(0, m.get(i.dataset.b) || 0));
+      let w = I.map(i => Math.max(0, (m.get(i.dataset.b) || {}).rk || 0));
       if (!w.some(x => x > 0)) w = w.map(() => 1);
       const s = w.reduce((a, b) => a + b, 0), v = w.map(x => max * x / s), f = v.map(Math.floor);
       let left = max - f.reduce((a, b) => a + b, 0);
