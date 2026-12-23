@@ -136,14 +136,71 @@
 
   /* ---------------- Jadwal & Zona (pb-jadwal.js) ---------------- */
   /* ---------------- batas tonase per zona ---------------- */
-  window.zonaCfg = { get: async () => { const r = await sbc().from('settings').select('value').eq('key', 'zona_cfg').maybeSingle(); if (r.error) throw new Error(r.error.message); return (r.data && r.data.value) || {}; } };
+  window.zonaCfg = { get: async () => { const r = await sbc().from('settings').select('value').eq('key', 'zona_cfg').maybeSingle(); if (r.error) throw new Error(r.error.message); return (r.data && r.data.value) || {}; },
+    jatah: async () => { const r = await sbc().from('settings').select('value').eq('key', 'zona_jatah').maybeSingle(); if (r.error) throw new Error(r.error.message); return (r.data && r.data.value) || {}; } };
+
+  /* ---------------- jatah PB per BAS per zona ---------------- */
+  const jk = v => String(v == null ? '' : v).replace(/^\d+\s*-\s*/, '').trim().toUpperCase();
+  async function paneJatah(el, max) {
+    const d = gD(), box = Q('#zJt', el); if (!box || !d) return;
+    let J = {};
+    try { J = await window.zonaCfg.jatah(); } catch (e) { box.innerHTML = '<div class="snote">Gagal membaca jatah: ' + E(e.message) + '</div>'; return; }
+    const Z = new Map();   // "CAB|ZONA" -> Map(BAS -> total PB_REKOM)
+    d.rows.forEach(r => {
+      if (r[18] === 1) return;
+      const cab = jk(d.d.cab[r[14]]), zn = jk(d.d.zn[r[3]]), b = jk(d.d.bas[r[0]]);
+      if (!zn || zn === '-') return;
+      const k = cab + '|' + zn; if (!Z.has(k)) Z.set(k, new Map());
+      Z.get(k).set(b, (Z.get(k).get(b) || 0) + (r[8] || 0));
+    });
+    if (!Z.size) { box.innerHTML = '<span class="note">Data toko belum termuat.</span>'; return; }
+    const keys = [...Z.keys()].sort();
+    box.innerHTML = '<select class="in" id="jZ">' + keys.map(k => '<option value="' + E(k) + '">' + E(k.replace('|', ' · ')) + (J[k] ? ' ✓' : '') + '</option>').join('') + '</select><div id="jL" style="margin:8px 0"></div>'
+      + '<button type="button" class="b s" id="jAuto">Usulkan otomatis</button> <button type="button" class="b" id="jSave">Simpan jatah</button> <button type="button" class="b s" id="jDel">Hapus jatah zona ini</button> <span id="jMsg"></span>';
+    const inputs = () => QA('[data-b]', box);
+    const total = () => { const t = inputs().reduce((n, i) => n + (+i.value || 0), 0); Q('#jTot', box).textContent = 'Total ' + t + ' / ' + max + ' CTN'; return t; };
+    const draw = () => {
+      const k = Q('#jZ', box).value, cur = J[k] || {};
+      Q('#jL', box).innerHTML = [...Z.get(k).keys()].sort().map(b => '<div class="row"><label>' + E(b || '(TANPA BAS)') + '</label><input class="in num" type="number" min="0" step="1" data-b="' + E(b) + '" value="' + (cur[b] != null ? +cur[b] : '') + '"></div>').join('') + '<b id="jTot"></b>';
+      inputs().forEach(i => i.oninput = total); total(); Q('#jMsg', box).textContent = '';
+    };
+    const store = async (k, val, msg) => {
+      Q('#jMsg', box).textContent = 'Menyimpan...';
+      try {
+        const N = await window.zonaCfg.jatah(); if (val) N[k] = val; else delete N[k];
+        const r = await sbc().from('settings').upsert({ key: 'zona_jatah', value: N }); if (r.error) throw new Error(r.error.message);
+        J = N; draw(); Q('#jMsg', box).textContent = msg;
+        if (window.cekTonaseSekarang) window.cekTonaseSekarang();
+      } catch (e) { Q('#jMsg', box).textContent = 'Gagal: ' + e.message; }
+    };
+    Q('#jZ', box).onchange = draw;
+    Q('#jAuto', box).onclick = () => {   // porsi PB_REKOM; bila semua 0, dibagi rata
+      const m = Z.get(Q('#jZ', box).value), I = inputs();
+      let w = I.map(i => Math.max(0, m.get(i.dataset.b) || 0));
+      if (!w.some(x => x > 0)) w = w.map(() => 1);
+      const s = w.reduce((a, b) => a + b, 0), v = w.map(x => max * x / s), f = v.map(Math.floor);
+      let left = max - f.reduce((a, b) => a + b, 0);
+      v.map((x, i) => [x - f[i], i]).sort((a, b) => b[0] - a[0]).forEach(p => { if (left > 0) { f[p[1]]++; left--; } });
+      I.forEach((i, n) => i.value = f[n]); total();
+    };
+    Q('#jSave', box).onclick = () => {
+      if (total() > max) { Q('#jMsg', box).textContent = 'Total jatah melebihi ' + max + ' CTN.'; return; }
+      const o = {}; inputs().forEach(i => o[i.dataset.b] = Math.max(0, Math.floor(+i.value || 0)));
+      store(Q('#jZ', box).value, o, 'Tersimpan.');
+    };
+    Q('#jDel', box).onclick = () => store(Q('#jZ', box).value, null, 'Jatah dihapus.');
+    draw();
+  }
+
   async function paneZona(el) {
     let v = {}; try { v = await window.zonaCfg.get(); } catch (e) { /* pakai bawaan */ }
     if (ST.pane !== 'zona') return;
     el.innerHTML = head('gear', 'Tonase Zona', 'Berlaku untuk semua pengguna')
       + '<div class="sc"><h4>Maksimal CTN per zona</h4><p>Zona di atas angka ini ditandai over tonase.</p><input type="number" id="zMax" min="1" step="1" value="' + (+v.max || 300) + '" style="width:120px;padding:6px 10px"> CTN'
       + '<h4 style="margin-top:14px">Peringatan untuk BAS</h4><label><input type="checkbox" id="zWarn"' + (v.warn === false ? '' : ' checked') + '> Tampilkan peringatan pengurangan PB di halaman Input PB</label>'
-      + '<div style="margin-top:14px"><button type="button" class="b" id="zSave">Simpan</button> <span id="zMsg"></span></div></div>';
+      + '<div style="margin-top:14px"><button type="button" class="b" id="zSave">Simpan</button> <span id="zMsg"></span></div></div>'
+      + '<div class="sc" style="margin-top:14px"><h4>Jatah PB per BAS</h4><p>Berlaku tiap minggu per cabang dan zona. Sisa jatah yang tidak terpakai otomatis dibagi ke BAS yang melebihi jatah.</p><div id="zJt"><span class="note">Memuat…</span></div></div>';
+    paneJatah(el, +v.max || 300);
     Q('#zSave').onclick = async () => {
       const max = Math.floor(+Q('#zMax').value);
       if (!(max > 0)) { Q('#zMsg').textContent = 'Isi angka CTN yang benar.'; return; }

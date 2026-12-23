@@ -3086,12 +3086,41 @@ function zonaChartHTML(Z){
 }
 /* Rekomendasi pengurangan PB per BAS untuk zona over tonase: dibagi proporsional sesuai porsi PB tiap BAS */
 const ZDSI_TINGGI=30;   /* DSI_AKHIR >= 30 hari = stok toko masih banyak */
+/* Jatah PB per BAS (Setting > Tonase Zona): {"CAB|ZONA":{"NAMA BAS":ctn}} */
+let ZJATAH={};
+const jKey=v=>String(v==null?'':v).replace(/^\d+\s*-\s*/,'').trim().toUpperCase();
+/* Pengurangan = PB - (jatah x L). L dicari agar total pengurangan = kelebihan zona, sehingga sisa jatah BAS
+   yang tidak terpakai otomatis terbagi ke BAS yang lebih, sebanding jatahnya. BAS tanpa jatah dipotong lebih dulu. */
+function bagiJatah(A,ex){
+  let E=ex;
+  A.forEach(a=>a.k=0);
+  A.filter(a=>!(a.jt>0)).sort((p,q)=>q.pb-p.pb).forEach(a=>{a.k=Math.min(E,Math.floor(a.pb));E-=a.k});
+  const P=A.filter(a=>a.jt>0).sort((p,q)=>q.pb/q.jt-p.pb/p.jt);
+  E=Math.min(E,Math.floor(P.reduce((n,a)=>n+a.pb,0)));
+  if(E<=0)return;
+  let sp=0,sj=0,m=0,L=0;
+  while(m<P.length){sp+=P[m].pb;sj+=P[m].jt;m++;L=(sp-E)/sj;if(m===P.length||L>=P[m].pb/P[m].jt)break}
+  const T=P.slice(0,m);
+  T.forEach(a=>{const v=Math.max(0,a.pb-L*a.jt);a.k=Math.floor(v+1e-9);a.s=v-a.k});
+  let left=E-T.reduce((n,a)=>n+a.k,0);
+  T.slice().sort((p,q)=>q.s-p.s).forEach(a=>{if(left>0&&a.k+1<=a.pb){a.k++;left--}});
+}
 const zkOf=o=>String(o.cab).toUpperCase()+'|'+o.jd+'|'+String(o.zn).toUpperCase();
 /* Urutan pengurangan: (1) PB_FINAL di atas PB_REKOM, DSI tertinggi dulu; (2) toko DSI_AKHIR >= 30 hari, maks 25% PB baris; (3) sisanya proporsional PB */
 function zonaRek(L,R){
   const K=v=>String(v==null?'':v).trim().toUpperCase();
   return L.filter(o=>o.pb>ZONA_MAX).map(o=>{
     const rows=R.filter(r=>r.jd===o.jd&&K(r.zn)===K(o.zn)&&K(r.cab)===K(o.cab)).map(r=>({b:r.bas,tk:r.tk,ds:r.ds,fn:+r.fn,rk:+r.rk,dsi:+r.dsi,c1:0,c2:0,c3:0}));
+    const J=ZJATAH[K(o.cab)+'|'+K(o.zn)];
+    if(J){
+      const ex=Math.ceil(o.pb-ZONA_MAX),g=new Map();
+      rows.forEach(x=>{let a=g.get(x.b);if(!a){a={b:x.b,pb:0,jt:+J[jKey(x.b)]||0,x:[],tp:[]};g.set(x.b,a)}a.pb+=x.fn;a.x.push(x)});
+      const A=[...g.values()];bagiJatah(A,ex);
+      /* contoh toko: yang di atas rekomendasi dulu, lalu DSI tertinggi */
+      A.forEach(a=>{let rem=a.k;a.x.sort((p,q)=>((q.fn>q.rk)-(p.fn>p.rk))||q.dsi-p.dsi).forEach(x=>{const k=Math.min(rem,Math.floor(x.fn));if(k>0){a.tp.push({k:k,tk:x.tk,dsi:x.dsi});rem-=k}})});
+      A.sort((a,b)=>b.k-a.k||b.pb-a.pb);
+      return {o:o,ex:ex,n:A.length,A:A.filter(a=>a.k>0),sisa:ex-A.reduce((n,a)=>n+a.k,0)};
+    }
     const ex=Math.ceil(o.pb-ZONA_MAX),sisaF=x=>x.fn-x.c1-x.c2-x.c3,byDsi=rows.slice().sort((a,b)=>b.dsi-a.dsi);
     let rem=Math.min(ex,Math.floor(rows.reduce((n,x)=>n+x.fn,0)));
     byDsi.forEach(x=>{const k=Math.min(rem,Math.max(0,Math.floor(x.fn-x.rk)));x.c1=k;rem-=k});
@@ -3112,7 +3141,7 @@ function zonaRekBody(o,R){
   const z=zonaRek([o],R)[0];
   if(!z)return '<div>Tidak ada data BAS untuk zona ini di cabang Anda.</div>';
   return `<div><b style="color:#b91c1c">Kurangi ${f0(z.ex)} ctn</b></div>`
-    +z.A.map(a=>`<div style="padding:2px 0;border-bottom:1px dashed #fecaca"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(a.b?BN(a.b):'(tanpa BAS)')} <small>PB ${f0(a.pb)}</small></span><b style="white-space:nowrap">− ${f0(a.k)} ctn</b></div><small style="color:#7f1d1d">${[a.c1?'di atas rekomendasi '+f0(a.c1):'',a.c2?'DSI tinggi '+f0(a.c2):'',a.c3?'proporsional '+f0(a.c3):''].filter(Boolean).join(' · ')}${a.tp.length?' — mis. '+a.tp.slice(0,2).map(t=>esc(t.tk)+' ('+f0(t.k)+', DSI '+f0(t.dsi)+')').join(', '):''}</small></div>`).join('')
+    +z.A.map(a=>`<div style="padding:2px 0;border-bottom:1px dashed #fecaca"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(a.b?BN(a.b):'(tanpa BAS)')} <small>PB ${f0(a.pb)}${a.jt===undefined?'':' · jatah '+f0(a.jt)}</small></span><b style="white-space:nowrap">− ${f0(a.k)} ctn</b></div><small style="color:#7f1d1d">${[a.c1?'di atas rekomendasi '+f0(a.c1):'',a.c2?'DSI tinggi '+f0(a.c2):'',a.c3?'proporsional '+f0(a.c3):''].filter(Boolean).join(' · ')}${a.tp.length?' — mis. '+a.tp.slice(0,2).map(t=>esc(t.tk)+' ('+f0(t.k)+', DSI '+f0(t.dsi)+')').join(', '):''}</small></div>`).join('')
     +(z.sisa>0?`<div><small>Sisa ${f0(z.sisa)} ctn di luar PB BAS (titipan/pemenuhan).</small></div>`:'');
 }
 /* klik zona merah: buka / tutup rekomendasi tepat di bawahnya */
@@ -3124,7 +3153,7 @@ document.addEventListener('click',e=>{
   row.after(p);
   if(PVW!=='next'){p.textContent='Rekomendasi hanya untuk minggu depan.';return}
   p.innerHTML='<span class="spin"></span>';
-  run('getZonaBas',[[zkOf(o)]],r=>{p.innerHTML=zonaRekBody(o,r||[])},er=>{p.textContent='Gagal memuat: '+((er&&er.message)||er)});
+  window.zonaCfg.jatah().then(j=>{ZJATAH=j},()=>{}).then(()=>run('getZonaBas',[[zkOf(o)]],r=>{p.innerHTML=zonaRekBody(o,r||[])},er=>{p.textContent='Gagal memuat: '+((er&&er.message)||er)}));
 });
 /* Batas CTN per zona (Setting > Tonase Zona) dan peringatan di Input PB */
 let ZCFG_AT=0;
@@ -3132,6 +3161,7 @@ async function cekTonase(){
   if(!TOKEN||!D||!D.user||document.hidden||Date.now()-ZCFG_AT<55000)return;
   ZCFG_AT=Date.now();
   try{const v=await window.zonaCfg.get();const m=+v.max||300,was=ZONA_MAX;ZONA_MAX=window.PB_ZMAX=m;ZWARN=v.warn!==false;if(was!==m&&$('#znc'))zonaFill()}catch(e){}
+  try{ZJATAH=await window.zonaCfg.jatah()}catch(e){}
   let el=$('#zwarn');
   if(!el){const o=$('#out');if(!o)return;el=document.createElement('div');el.id='zwarn';o.before(el)}
   if(!ZWARN){el.innerHTML='';return}
