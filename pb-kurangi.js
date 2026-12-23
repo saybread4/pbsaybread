@@ -10,10 +10,10 @@
     const out = [];
     d.rows.forEach(r => {
       if (r[18] === 1 || r[11] || d.d.jd[r[4]] !== z.jd) return;
-      if (!z.cabs.map(jk).includes(jk(d.d.cab[r[14]])) || jk(d.d.zn[r[3]]) !== jk(z.zn)) return;
+      if (jk(d.d.zn[r[3]]) !== jk(z.zn)) return;
       const mq = r[15] || 0, q = r[6];
       if (!(r[9] > 0)) return;
-      out.push({ kode: d.d.tk[r[1]][0], toko: d.d.tk[r[1]][1], ds: d.d.ds[r[2]], bas: jk(d.d.bas[r[0]]), lama: r[9], mq: mq, rk: r[8] || 0, stok: r[7],
+      out.push({ cab: d.d.cab[r[14]], kode: d.d.tk[r[1]][0], toko: d.d.tk[r[1]][1], ds: d.d.ds[r[2]], bas: jk(d.d.bas[r[0]]), lama: r[9], mq: mq, rk: r[8] || 0, stok: r[7],
         dsi: q ? (r[7] + r[9] * r[5]) / q : 9999, cut: 0 });
     });
     return out;
@@ -78,7 +78,8 @@
       $k('#kF').innerHTML = ''; 
       if (!sel) { $k('#kT').textContent = 'Tidak ada zona yang over tonase.'; return; }
       const ex = Math.max(0, Math.ceil(sel.pb - ZONA_MAX)), L = LOG[kunci(sel)];
-      const P = ex ? rencana(barisZona(await ask('getData', []), sel), ex, jatahZona(J, sel)) : [];
+      const B = ex ? barisZona(await ask('getData', []), sel) : [];
+      const P = ex ? rencana(B, ex, jatahZona(J, { zn: sel.zn, cabs: B.length ? [...new Set(B.map(x => x.cab))] : sel.cabs })) : [];
       P.sort((a, b) => a.bas.localeCompare(b.bas) || b.dsi - a.dsi);
       $k('#kT').innerHTML = !ex ? 'Zona ini sudah tidak over.' : !P.length ? 'Tidak ada PB biasa yang bisa dikurangi.'
         : '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left"><th></th><th>BAS / Toko</th><th>Item</th><th>DSI</th><th>PB</th></tr></thead><tbody>'

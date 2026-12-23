@@ -172,13 +172,16 @@
       try { const r = await ask('getOutbound', [TOKEN, false, 'next']); L = (r && r.zones || []).filter(z => !z.del).map(z => ({ cab: z.nama || z.cab, jd: z.jd, zn: z.zn, pb: +z.pb })); }
       catch (e) { L = (await ask('getZonaCab', []) || []).map(z => ({ cab: z.cab, jd: z.jd, zn: z.zn, pb: +z.pb })); }
       L = L.filter(o => o.pb > 0);
-      const R = L.length ? (await ask('getZonaBas', [L.map(zkOf)]) || []) : [];
+      const F = await ask('getData', []);   // PB input terbaru, sama dengan halaman Input PB
       Z.forEach((v, k) => {
         const [c, zn] = k.split('|'), cabs = c.split(' + ');
         gabungZona(L.filter(o => jk(o.zn) === zn && cabs.includes(jk(o.cab)))).forEach(o => {
           if (P.has(k) && P.get(k).pb >= o.pb) return;   // lebih dari satu jadwal: pakai yang terbesar
           const bas = new Map();
-          R.forEach(r => { if (r.jd === o.jd && cabs.includes(jk(r.cab)) && jk(r.zn) === zn) bas.set(jk(r.bas), (bas.get(jk(r.bas)) || 0) + (+r.fn || 0)); });
+          F.rows.forEach(r => {
+            if (r[18] === 1 || F.d.jd[r[4]] !== o.jd || jk(F.d.zn[r[3]]) !== zn || !cabs.includes(jk(F.d.cab[r[14]]))) return;
+            const b = jk(F.d.bas[r[0]]); bas.set(b, (bas.get(b) || 0) + (+r[9] || 0));
+          });
           P.set(k, { jd: o.jd, pb: o.pb, bas: bas });
         });
       });

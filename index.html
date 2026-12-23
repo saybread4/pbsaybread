@@ -3095,7 +3095,21 @@ function jatahZona(J,o){
     .sort((a,b)=>a.split('+').length-b.split('+').length);
   return hit.length?J[hit[0]]:null;
 }
-const zkList=o=>(o.cabs||[o.cab]).map(c=>zkOf({cab:c,jd:o.jd,zn:o.zn}));
+/* server memberi satu label cabang untuk zona gabungan, jadi semua cabang ikut diminta */
+const zkList=o=>[...new Set((o.cabs||[o.cab]).concat(D&&D.d?D.d.cab:[]))].filter(Boolean).map(c=>zkOf({cab:c,jd:o.jd,zn:o.zn}));
+/* PB per BAS. Administrator memegang semua baris, jadi dihitung dari data yang sama dengan Input PB */
+function basRows(keys,ok,fail){
+  if(!(D&&D.user&&D.user.admin)){run('getZonaBas',[keys],ok,fail);return}
+  const jz=k=>k.slice(k.indexOf('|')+1),want=new Set(keys.map(jz)),R=[];   // satu mobil = tanggal + zona, semua cabang
+  D.rows.forEach(r=>{
+    if(r[18]===1||!(r[9]>0))return;
+    const jd=D.d.jd[r[4]],cab=D.d.cab[r[14]]||'',zn=D.d.zn[r[3]]||'-';
+    if(!want.has(jz(zkOf({cab:cab,jd:jd,zn:zn}))))return;
+    const q=r[6];
+    R.push({jd:jd,zn:zn,cab:cab,bas:D.d.bas[r[0]],tk:D.d.tk[r[1]][0],ds:D.d.ds[r[2]],fn:r[9],rk:r[8]||0,dsi:q?(r[7]+r[9]*r[5])/q:0});
+  });
+  ok(R);
+}
 function zonaChartHTML(Z){
   Z=gabungZona(Z);
   ZREK=Z.slice().sort((a,b)=>b.pb-a.pb);
@@ -3131,7 +3145,9 @@ const zkOf=o=>String(o.cab).toUpperCase()+'|'+o.jd+'|'+String(o.zn).toUpperCase(
 function zonaRek(L,R){
   const K=v=>String(v==null?'':v).trim().toUpperCase();
   return L.filter(o=>o.pb>ZONA_MAX).map(o=>{
-    const rows=R.filter(r=>r.jd===o.jd&&K(r.zn)===K(o.zn)&&(o.cabs||[o.cab]).map(K).includes(K(r.cab))).map(r=>({b:r.bas,tk:r.tk,ds:r.ds,fn:+r.fn,rk:+r.rk,dsi:+r.dsi,c1:0,c2:0,c3:0}));
+    const rows=R.filter(r=>r.jd===o.jd&&K(r.zn)===K(o.zn)).map(r=>({cb:r.cab,b:r.bas,tk:r.tk,ds:r.ds,fn:+r.fn,rk:+r.rk,dsi:+r.dsi,c1:0,c2:0,c3:0}));
+    const cabs=[...new Set(rows.map(x=>x.cb))].sort();
+    if(cabs.length)o=Object.assign({},o,{cabs:cabs,cab:cabs.join(' + ')});
     const J=jatahZona(ZJATAH,o);
     if(J){
       const ex=Math.ceil(o.pb-ZONA_MAX),g=new Map();
@@ -3174,7 +3190,7 @@ document.addEventListener('click',e=>{
   row.after(p);
   if(PVW!=='next'){p.textContent='Rekomendasi hanya untuk minggu depan.';return}
   p.innerHTML='<span class="spin"></span>';
-  window.zonaCfg.jatah().then(j=>{ZJATAH=j},()=>{}).then(()=>run('getZonaBas',[zkList(o)],r=>{p.innerHTML=zonaRekBody(o,r||[])},er=>{p.textContent='Gagal memuat: '+((er&&er.message)||er)}));
+  window.zonaCfg.jatah().then(j=>{ZJATAH=j},()=>{}).then(()=>basRows(zkList(o),r=>{p.innerHTML=zonaRekBody(o,r||[])},er=>{p.textContent='Gagal memuat: '+((er&&er.message)||er)}));
 });
 /* Batas CTN per zona (Setting > Tonase Zona) dan peringatan di Input PB */
 let ZWL=[];   /* daftar peringatan; ditampilkan sesuai filter CABANG dan BAS */
@@ -3193,7 +3209,7 @@ async function cekTonase(){
   let el=$('#zwarn');
   if(!el){const o=$('#out');if(!o)return;el=document.createElement('div');el.id='zwarn';o.before(el)}
   if(!ZWARN){ZWL=[];el.innerHTML='';return}
-  const show=L=>{const Z=gabungZona(L);run('getZonaBas',[Z.filter(o=>o.pb>ZONA_MAX).flatMap(zkList)],R=>{
+  const show=L=>{const Z=gabungZona(L);basRows(Z.filter(o=>o.pb>ZONA_MAX).flatMap(zkList),R=>{
     const K=v=>String(v||'').toUpperCase().trim();
     const mine=!D.user.admin&&D.user.jabatan==='BAS'?new Set(D.rows.map(r=>K(D.d.bas[r[0]]))):null,out=[];
     zonaRek(Z,R||[]).forEach(z=>z.A.forEach(a=>{
