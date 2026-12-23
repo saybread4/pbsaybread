@@ -82,8 +82,8 @@
       const P = ex ? rencana(B, ex, jatahZona(J, { zn: sel.zn, cabs: B.length ? [...new Set(B.map(x => x.cab))] : sel.cabs })) : [];
       P.sort((a, b) => a.bas.localeCompare(b.bas) || b.dsi - a.dsi);
       $k('#kT').innerHTML = !ex ? 'Zona ini sudah tidak over.' : !P.length ? 'Tidak ada PB biasa yang bisa dikurangi.'
-        : '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left"><th></th><th>BAS / Toko</th><th>Item</th><th>DSI</th><th>PB</th></tr></thead><tbody>'
-        + P.map((x, i) => '<tr style="border-top:1px solid #e5e7eb"><td><input type="checkbox" data-c="' + i + '" checked></td><td><b>' + H(x.bas) + '</b><br>' + H(x.kode) + ' ' + H(x.toko) + '</td><td>' + H(x.ds) + '</td><td>' + (x.dsi >= 9999 ? '-' : Math.round(x.dsi)) + '</td><td style="white-space:nowrap">' + x.lama + ' → <b>' + (x.lama - x.cut) + '</b></td></tr>').join('') + '</tbody></table>';
+        : '<table style="width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:12px;word-break:break-word"><colgroup><col style="width:28px"><col style="width:42%"><col><col style="width:44px"><col style="width:66px"></colgroup><thead><tr style="text-align:left"><th></th><th>BAS / Toko</th><th>Item</th><th>DSI</th><th>PB</th></tr></thead><tbody>'
+        + P.map((x, i) => '<tr style="border-top:1px solid #e5e7eb"><td><input type="checkbox" data-c="' + i + '" checked></td><td><b>' + H(x.bas) + '</b><br>' + H(x.kode) + ' ' + H(x.toko) + '</td><td>' + H(x.ds) + '</td><td>' + (x.dsi >= 9999 ? '-' : Math.round(x.dsi)) + '</td><td style="white-space:nowrap;text-align:right">' + x.lama + ' → <b>' + (x.lama - x.cut) + '</b></td></tr>').join('') + '</tbody></table>';
       $k('#kF').innerHTML = '<div id="kS" style="margin-bottom:8px"></div>' + (P.length ? '<button type="button" class="b" id="kOk">Terapkan</button> ' : '') + (L ? '<button type="button" class="b s" id="kUndo">Batalkan pengurangan sebelumnya (' + L.length + ' baris)</button>' : '') + ' <span id="kM"></span>';
       const pilih = () => P.filter((x, i) => $k('[data-c="' + i + '"]').checked);
       const hitung = () => { const n = pilih().reduce((a, x) => a + x.cut, 0); $k('#kS').innerHTML = ex ? 'Dikurangi <b>' + n + '</b> dari ' + ex + ' ctn' + (n < ex ? ' · <b style="color:#b91c1c">masih over ' + (ex - n) + ' ctn</b>' : ' · <b style="color:#15803d">pas</b>') : ''; };
@@ -95,11 +95,19 @@
         catch (e) { $k('#kM').textContent = 'Gagal: ' + ((e && e.message) || e); ov.querySelectorAll('#kF button').forEach(b => b.disabled = false); }
         sibuk = false;
       };
+      /* confirm() diblokir bila web dibuka di dalam Google Sites, jadi konfirmasi = klik dua kali */
+      const yakin = (b, teks) => {
+        if (b.dataset.y) return true;
+        const asal = b.textContent; b.dataset.y = '1'; b.textContent = teks;
+        setTimeout(() => { delete b.dataset.y; b.textContent = asal; }, 6000);
+        return false;
+      };
       /* nilai PB saat ini, untuk memastikan tidak menimpa perubahan BAS sesudah pratinjau */
       const kini = async () => new Map(barisZona(await ask('getData', []), sel).map(x => [x.kode + '|' + x.ds, x.lama]));
 
       if ($k('#kOk')) $k('#kOk').onclick = () => {
-        const C = pilih(); if (!C.length || !confirm('Kurangi ' + C.length + ' baris PB di ' + sel.cab + ' · ' + sel.zn + '?')) return;
+        const C = pilih(); if (!C.length) { $k('#kM').textContent = 'Belum ada baris yang dicentang.'; return; }
+        if (!yakin($k('#kOk'), 'Klik lagi untuk mengurangi ' + C.length + ' baris')) return;
         jalan(async () => {
           const now = await kini();
           if (C.some(x => now.get(x.kode + '|' + x.ds) !== x.lama)) { await gambar(); throw new Error('PB sudah berubah, periksa pratinjau baru.'); }
@@ -110,7 +118,7 @@
         });
       };
       if ($k('#kUndo')) $k('#kUndo').onclick = () => {
-        if (!confirm('Kembalikan PB ke angka sebelum pengurangan?')) return;
+        if (!yakin($k('#kUndo'), 'Klik lagi untuk mengembalikan PB')) return;
         jalan(async () => {
           const now = await kini(), balik = new Map();
           L.slice().reverse().forEach(x => {   // yang sudah diubah lagi setelahnya dibiarkan
