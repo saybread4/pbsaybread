@@ -146,11 +146,17 @@
     let J = {};
     try { J = await window.zonaCfg.jatah(); } catch (e) { box.innerHTML = '<div class="snote">Gagal membaca jatah: ' + E(e.message) + '</div>'; return; }
     const Z = new Map();   // "CAB|ZONA" -> Map(BAS -> {rk: total PB_REKOM, tk: kode toko})
+    const G = new Map();   // zona + tanggal kirim -> cabang yang satu mobil
     d.rows.forEach(r => {
-      if (r[18] === 1) return;
+      const zn = jk(d.d.zn[r[3]]), jd = d.d.jd[r[4]];
+      if (r[18] === 1 || !jd || !zn || zn === '-') return;
+      const g = zn + '|' + jd; if (!G.has(g)) G.set(g, new Set()); G.get(g).add(jk(d.d.cab[r[14]]));
+    });
+    d.rows.forEach(r => {
+      if (r[18] === 1 || !d.d.jd[r[4]]) return;
       const cab = jk(d.d.cab[r[14]]), zn = jk(d.d.zn[r[3]]), b = jk(d.d.bas[r[0]]);
       if (!zn || zn === '-') return;
-      const k = cab + '|' + zn; if (!Z.has(k)) Z.set(k, new Map());
+      const k = [...G.get(zn + '|' + d.d.jd[r[4]])].sort().join(' + ') + '|' + zn; if (!Z.has(k)) Z.set(k, new Map());
       if (!Z.get(k).has(b)) Z.get(k).set(b, { rk: 0, tk: new Set() });
       const x = Z.get(k).get(b); x.rk += r[8] || 0; x.tk.add(r[1]);
     });
@@ -167,15 +173,18 @@
       catch (e) { L = (await ask('getZonaCab', []) || []).map(z => ({ cab: z.cab, jd: z.jd, zn: z.zn, pb: +z.pb })); }
       L = L.filter(o => o.pb > 0);
       const R = L.length ? (await ask('getZonaBas', [L.map(zkOf)]) || []) : [];
-      L.forEach(o => {
-        const k = jk(o.cab) + '|' + jk(o.zn);
-        if (P.has(k) && P.get(k).pb >= o.pb) return;   // lebih dari satu jadwal: pakai yang terbesar
-        const bas = new Map();
-        R.forEach(r => { if (r.jd === o.jd && jk(r.cab) === jk(o.cab) && jk(r.zn) === jk(o.zn)) bas.set(jk(r.bas), (bas.get(jk(r.bas)) || 0) + (+r.fn || 0)); });
-        P.set(k, { jd: o.jd, pb: o.pb, bas: bas });
+      Z.forEach((v, k) => {
+        const [c, zn] = k.split('|'), cabs = c.split(' + ');
+        gabungZona(L.filter(o => jk(o.zn) === zn && cabs.includes(jk(o.cab)))).forEach(o => {
+          if (P.has(k) && P.get(k).pb >= o.pb) return;   // lebih dari satu jadwal: pakai yang terbesar
+          const bas = new Map();
+          R.forEach(r => { if (r.jd === o.jd && cabs.includes(jk(r.cab)) && jk(r.zn) === zn) bas.set(jk(r.bas), (bas.get(jk(r.bas)) || 0) + (+r.fn || 0)); });
+          P.set(k, { jd: o.jd, pb: o.pb, bas: bas });
+        });
       });
     } catch (e) { gagal = (e && e.message) || String(e); }
 
+    const sk = k => k.replace(/ \+ /g, '+');   // kunci simpan jatah
     const over = k => { const p = P.get(k); return p ? Math.max(0, Math.ceil(p.pb - max)) : 0; };
     const num = n => Math.round(n).toLocaleString('id-ID');
     const C = new Map();   // cabang -> daftar kunci zona
@@ -201,13 +210,13 @@
     };
     const zona = () => {
       Q('#jZ', box).innerHTML = [...C].map(([c, ks]) => '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px"><b style="min-width:90px">' + E(c) + '</b>'
-        + ks.map(k => '<button type="button" data-z="' + E(k) + '" style="cursor:pointer;border-radius:8px;padding:6px 10px;border:2px solid ' + (k === sel ? '#4f46e5' : 'transparent') + ';background:' + (over(k) ? '#fee2e2;color:#b91c1c' : '#eef2ff;color:#1e1b4b') + '"><b>' + E(k.split('|')[1]) + '</b>' + (over(k) ? ' −' + num(over(k)) : '') + (J[k] ? ' ✓' : '') + '</button>').join('') + '</div>').join('')
+        + ks.map(k => '<button type="button" data-z="' + E(k) + '" style="cursor:pointer;border-radius:8px;padding:6px 10px;border:2px solid ' + (k === sel ? '#4f46e5' : 'transparent') + ';background:' + (over(k) ? '#fee2e2;color:#b91c1c' : '#eef2ff;color:#1e1b4b') + '"><b>' + E(k.split('|')[1]) + '</b>' + (over(k) ? ' −' + num(over(k)) : '') + (J[sk(k)] ? ' ✓' : '') + '</button>').join('') + '</div>').join('')
         + '<div class="note">Merah = over, angkanya yang harus dikurangi (ctn). ✓ = jatah sudah diisi.</div>';
       QA('[data-z]', box).forEach(b => b.onclick = () => { sel = b.dataset.z; draw(); });
     };
     const draw = () => {
       zona();
-      const k = sel, cur = J[k] || {}, m = Z.get(k), p = P.get(k), all = [...m.values()];
+      const k = sel, cur = J[sk(k)] || {}, m = Z.get(k), p = P.get(k), all = [...m.values()];
       Q('#jL', box).innerHTML = [...m.keys()].sort().map(b => '<div class="row"><label>' + E(b || '(TANPA BAS)') + '<small>' + m.get(b).tk.size + ' toko · PB rekomendasi ' + num(m.get(b).rk) + ' · PB input ' + num(p && p.bas.get(b) || 0) + ' ctn</small></label>'
         + '<span style="display:flex;gap:12px;align-items:center"><b data-k style="min-width:80px;text-align:right"></b><input class="in num" type="number" min="0" step="1" data-b="' + E(b) + '" value="' + (cur[b] != null ? +cur[b] : '') + '"></span></div>').join('')
         + '<div class="snote" style="margin:8px 0">Zona ' + E(k.replace('|', ' · ')) + ': <b>' + new Set(all.flatMap(x => [...x.tk])).size + ' toko</b> · total PB rekomendasi <b>' + num(all.reduce((n, x) => n + x.rk, 0)) + ' ctn</b> · PB input <b>' + num(p ? p.pb : 0) + ' ctn</b> · '
@@ -235,9 +244,9 @@
     Q('#jSave', box).onclick = () => {
       if (inputs().reduce((n, i) => n + (+i.value || 0), 0) > max) { Q('#jMsg', box).textContent = 'Total jatah melebihi ' + max + ' CTN.'; return; }
       const o = {}; inputs().forEach(i => o[i.dataset.b] = Math.max(0, Math.floor(+i.value || 0)));
-      store(sel, o, 'Tersimpan.');
+      store(sk(sel), o, 'Tersimpan.');
     };
-    Q('#jDel', box).onclick = () => store(sel, null, 'Jatah dihapus.');
+    Q('#jDel', box).onclick = () => store(sk(sel), null, 'Jatah dihapus.');
     draw();
   }
 

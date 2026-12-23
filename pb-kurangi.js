@@ -10,7 +10,7 @@
     const out = [];
     d.rows.forEach(r => {
       if (r[18] === 1 || r[11] || d.d.jd[r[4]] !== z.jd) return;
-      if (jk(d.d.cab[r[14]]) !== jk(z.cab) || jk(d.d.zn[r[3]]) !== jk(z.zn)) return;
+      if (!z.cabs.map(jk).includes(jk(d.d.cab[r[14]])) || jk(d.d.zn[r[3]]) !== jk(z.zn)) return;
       const mq = r[15] || 0, q = r[6];
       if (!(r[9] > 0)) return;
       out.push({ kode: d.d.tk[r[1]][0], toko: d.d.tk[r[1]][1], ds: d.d.ds[r[2]], bas: jk(d.d.bas[r[0]]), lama: r[9], mq: mq, rk: r[8] || 0, stok: r[7],
@@ -65,7 +65,7 @@
 
     async function muat() {
       const o = await ask('getOutbound', [TOKEN, true, 'next']);
-      zona = (o && o.zones || []).filter(z => !z.del).map(z => ({ cab: z.nama || z.cab, jd: z.jd, zn: z.zn, pb: +z.pb }));
+      zona = gabungZona((o && o.zones || []).filter(z => !z.del && z.pb > 0).map(z => ({ cab: z.nama || z.cab, jd: z.jd, zn: z.zn, pb: +z.pb })));
       J = await window.zonaCfg.jatah(); LOG = await logGet();
       zona = zona.filter(z => z.pb > ZONA_MAX || LOG[kunci(z)]);
       sel = zona.find(z => sel && kunci(z) === kunci(sel)) || zona[0] || null;
@@ -78,7 +78,7 @@
       $k('#kF').innerHTML = ''; 
       if (!sel) { $k('#kT').textContent = 'Tidak ada zona yang over tonase.'; return; }
       const ex = Math.max(0, Math.ceil(sel.pb - ZONA_MAX)), L = LOG[kunci(sel)];
-      const P = ex ? rencana(barisZona(await ask('getData', []), sel), ex, J[jk(sel.cab) + '|' + jk(sel.zn)]) : [];
+      const P = ex ? rencana(barisZona(await ask('getData', []), sel), ex, jatahZona(J, sel)) : [];
       P.sort((a, b) => a.bas.localeCompare(b.bas) || b.dsi - a.dsi);
       $k('#kT').innerHTML = !ex ? 'Zona ini sudah tidak over.' : !P.length ? 'Tidak ada PB biasa yang bisa dikurangi.'
         : '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left"><th></th><th>BAS / Toko</th><th>Item</th><th>DSI</th><th>PB</th></tr></thead><tbody>'
