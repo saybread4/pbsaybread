@@ -1986,7 +1986,7 @@ function cascade(){
     [...SEL[k]].forEach(v=>{if(!seen.has(v))SEL[k].delete(v)});
     if(SEL[k].size)cur=cur.filter(r=>SEL[k].has(r[c]));
   }
-  CUR=cur;
+  CUR=cur;if(typeof drawZwarn==='function')drawZwarn();
 }
 function onSel(){cascade();updBtns();clearTimeout(ft);ft=setTimeout(render,150)}
 function buildFilters(){
@@ -3157,6 +3157,13 @@ document.addEventListener('click',e=>{
   window.zonaCfg.jatah().then(j=>{ZJATAH=j},()=>{}).then(()=>run('getZonaBas',[[zkOf(o)]],r=>{p.innerHTML=zonaRekBody(o,r||[])},er=>{p.textContent='Gagal memuat: '+((er&&er.message)||er)}));
 });
 /* Batas CTN per zona (Setting > Tonase Zona) dan peringatan di Input PB */
+let ZWL=[];   /* daftar peringatan; ditampilkan sesuai filter CABANG dan BAS */
+function drawZwarn(){
+  const el=$('#zwarn');if(!el||!D)return;
+  const pick=k=>SEL[k]&&SEL[k].size?new Set([...SEL[k]].map(i=>jKey(D.d[k][i]))):null,c=pick('cab'),b=pick('bas');
+  const out=ZWL.filter(w=>(!c||c.has(w.cab))&&(!b||b.has(w.bas))).map(w=>w.h);
+  el.innerHTML=out.length?`<div style="margin-top:6px;padding:5px 10px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;font-size:12px;line-height:1.35;max-height:96px;overflow:auto">${out.join('')}</div>`:'';
+}
 let ZCFG_AT=0;
 async function cekTonase(){
   if(!TOKEN||!D||!D.user||document.hidden||Date.now()-ZCFG_AT<55000)return;
@@ -3165,15 +3172,15 @@ async function cekTonase(){
   try{ZJATAH=await window.zonaCfg.jatah()}catch(e){}
   let el=$('#zwarn');
   if(!el){const o=$('#out');if(!o)return;el=document.createElement('div');el.id='zwarn';o.before(el)}
-  if(!ZWARN){el.innerHTML='';return}
+  if(!ZWARN){ZWL=[];el.innerHTML='';return}
   const show=Z=>run('getZonaBas',[Z.filter(o=>o.pb>ZONA_MAX).map(zkOf)],R=>{
     const K=v=>String(v||'').toUpperCase().trim();
     const mine=!D.user.admin&&D.user.jabatan==='BAS'?new Set(D.rows.map(r=>K(D.d.bas[r[0]]))):null,out=[];
     zonaRek(Z,R||[]).forEach(z=>z.A.forEach(a=>{
       if(mine&&!mine.has(K(a.b)))return;
-      out.push(`<div>⚠ ${mine?'':'<b>'+esc(a.b?BN(a.b):'(tanpa BAS)')+'</b>: '}Kurangi jumlah PB <b>${f0(a.k)} ctn</b> karena zona <b>${D.user.admin?esc(z.o.cab)+' · ':''}${esc(z.o.zn)}</b> over (${f0(z.o.pb)} / ${f0(ZONA_MAX)} ctn, kirim ${esc(fmtD(z.o.jd))})</div>`);
+      out.push({cab:jKey(z.o.cab),bas:jKey(a.b),h:`<div>⚠ ${mine?'':'<b>'+esc(a.b?BN(a.b):'(tanpa BAS)')+'</b>: '}Kurangi jumlah PB <b>${f0(a.k)} ctn</b> karena zona <b>${D.user.admin?esc(z.o.cab)+' · ':''}${esc(z.o.zn)}</b> over (${f0(z.o.pb)} / ${f0(ZONA_MAX)} ctn, kirim ${esc(fmtD(z.o.jd))})</div>`});
     }));
-    el.innerHTML=out.length?`<div style="margin-top:6px;padding:5px 10px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;font-size:12px;line-height:1.35;max-height:96px;overflow:auto">${out.join('')}</div>`:'';
+    ZWL=out;drawZwarn();
   },()=>{});
   run('getOutbound',[TOKEN,false,'next'],r=>show((r&&r.zones?r.zones:[]).filter(z=>!z.del&&z.pb>0).map(z=>({cab:String(z.nama||z.cab||''),jd:z.jd,zn:z.zn,pb:z.pb}))),
     ()=>run('getZonaCab',[],r=>show((r||[]).map(z=>({cab:z.cab,jd:z.jd,zn:z.zn,pb:+z.pb}))),()=>{}));
