@@ -155,16 +155,64 @@
       const x = Z.get(k).get(b); x.rk += r[8] || 0; x.tk.add(r[1]);
     });
     if (!Z.size) { box.innerHTML = '<span class="note">Data toko belum termuat.</span>'; return; }
-    const keys = [...Z.keys()].sort();
-    box.innerHTML = '<select class="in" id="jZ">' + keys.map(k => '<option value="' + E(k) + '">' + E(k.replace('|', ' · ')) + (J[k] ? ' ✓' : '') + '</option>').join('') + '</select><div id="jL" style="margin:8px 0"></div>'
+
+    /* PB input minggu depan per zona, sumbernya sama dengan grafik PB per Zona */
+    const ask = (fn, args) => new Promise((ok, no) => run(fn, args, ok, no));
+    const P = new Map();   // "CAB|ZONA" -> {jd, pb, bas: Map(BAS -> PB)}
+    let gagal = '';
+    box.innerHTML = '<span class="note">Memuat PB per zona…</span>';
+    try {
+      let L;
+      try { const r = await ask('getOutbound', [TOKEN, false, 'next']); L = (r && r.zones || []).filter(z => !z.del).map(z => ({ cab: z.nama || z.cab, jd: z.jd, zn: z.zn, pb: +z.pb })); }
+      catch (e) { L = (await ask('getZonaCab', []) || []).map(z => ({ cab: z.cab, jd: z.jd, zn: z.zn, pb: +z.pb })); }
+      L = L.filter(o => o.pb > 0);
+      const R = L.length ? (await ask('getZonaBas', [L.map(zkOf)]) || []) : [];
+      L.forEach(o => {
+        const k = jk(o.cab) + '|' + jk(o.zn);
+        if (P.has(k) && P.get(k).pb >= o.pb) return;   // lebih dari satu jadwal: pakai yang terbesar
+        const bas = new Map();
+        R.forEach(r => { if (r.jd === o.jd && jk(r.cab) === jk(o.cab) && jk(r.zn) === jk(o.zn)) bas.set(jk(r.bas), (bas.get(jk(r.bas)) || 0) + (+r.fn || 0)); });
+        P.set(k, { jd: o.jd, pb: o.pb, bas: bas });
+      });
+    } catch (e) { gagal = (e && e.message) || String(e); }
+
+    const over = k => { const p = P.get(k); return p ? Math.max(0, Math.ceil(p.pb - max)) : 0; };
+    const num = n => Math.round(n).toLocaleString('id-ID');
+    const C = new Map();   // cabang -> daftar kunci zona
+    [...Z.keys()].sort().forEach(k => { const c = k.split('|')[0]; if (!C.has(c)) C.set(c, []); C.get(c).push(k); });
+    let sel = [...Z.keys()].sort((a, b) => over(b) - over(a) || a.localeCompare(b))[0];   // buka zona paling over
+
+    box.innerHTML = (gagal ? '<div class="snote">PB per zona gagal dimuat: ' + E(gagal) + '</div>' : '')
+      + '<div id="jZ"></div><div id="jL" style="margin:8px 0"></div>'
       + '<button type="button" class="b s" id="jAuto">Usulkan otomatis</button> <button type="button" class="b" id="jSave">Simpan jatah</button> <button type="button" class="b s" id="jDel">Hapus jatah zona ini</button> <span id="jMsg"></span>';
+
     const inputs = () => QA('[data-b]', box);
-    const total = () => { const t = inputs().reduce((n, i) => n + (+i.value || 0), 0); Q('#jTot', box).textContent = 'Total ' + t + ' / ' + max + ' CTN'; return t; };
+    const hitung = () => {   // total jatah + pengurangan per BAS, ikut berubah saat jatah diketik
+      const I = inputs(), t = I.reduce((n, i) => n + (+i.value || 0), 0), p = P.get(sel), ex = over(sel);
+      Q('#jTot', box).textContent = 'Total jatah ' + t + ' / ' + max + ' CTN';
+      const A = I.map(i => ({ b: i.dataset.b, jt: +i.value || 0, pb: p && p.bas.get(i.dataset.b) || 0 }));
+      const ada = t > 0;
+      if (ex > 0 && ada) bagiJatah(A, ex);
+      A.forEach((a, n) => {
+        const o = QA('[data-k]', box)[n];
+        o.textContent = !ex ? 'aman' : !ada ? 'isi jatah' : a.k > 0 ? '– ' + num(a.k) + ' ctn' : '0 ctn';
+        o.style.color = ex && a.k > 0 ? '#b91c1c' : '#64748b';
+      });
+    };
+    const zona = () => {
+      Q('#jZ', box).innerHTML = [...C].map(([c, ks]) => '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px"><b style="min-width:90px">' + E(c) + '</b>'
+        + ks.map(k => '<button type="button" data-z="' + E(k) + '" style="cursor:pointer;border-radius:8px;padding:6px 10px;border:2px solid ' + (k === sel ? '#4f46e5' : 'transparent') + ';background:' + (over(k) ? '#fee2e2;color:#b91c1c' : '#eef2ff;color:#1e1b4b') + '"><b>' + E(k.split('|')[1]) + '</b>' + (over(k) ? ' −' + num(over(k)) : '') + (J[k] ? ' ✓' : '') + '</button>').join('') + '</div>').join('')
+        + '<div class="note">Merah = over, angkanya yang harus dikurangi (ctn). ✓ = jatah sudah diisi.</div>';
+      QA('[data-z]', box).forEach(b => b.onclick = () => { sel = b.dataset.z; draw(); });
+    };
     const draw = () => {
-      const k = Q('#jZ', box).value, cur = J[k] || {};
-      Q('#jL', box).innerHTML = [...Z.get(k).keys()].sort().map(b => '<div class="row"><label>' + E(b || '(TANPA BAS)') + '<small>' + Z.get(k).get(b).tk.size + ' toko · PB rekomendasi ' + Math.round(Z.get(k).get(b).rk).toLocaleString('id-ID') + ' ctn</small></label><input class="in num" type="number" min="0" step="1" data-b="' + E(b) + '" value="' + (cur[b] != null ? +cur[b] : '') + '"></div>').join('')
-        + '<div class="snote" style="margin:8px 0">Zona ' + E(k.replace('|', ' · ')) + ': <b>' + new Set([...Z.get(k).values()].flatMap(x => [...x.tk])).size + ' toko</b> · total PB rekomendasi <b>' + Math.round([...Z.get(k).values()].reduce((n, x) => n + x.rk, 0)).toLocaleString('id-ID') + ' ctn</b></div><b id="jTot"></b>';
-      inputs().forEach(i => i.oninput = total); total(); Q('#jMsg', box).textContent = '';
+      zona();
+      const k = sel, cur = J[k] || {}, m = Z.get(k), p = P.get(k), all = [...m.values()];
+      Q('#jL', box).innerHTML = [...m.keys()].sort().map(b => '<div class="row"><label>' + E(b || '(TANPA BAS)') + '<small>' + m.get(b).tk.size + ' toko · PB rekomendasi ' + num(m.get(b).rk) + ' · PB input ' + num(p && p.bas.get(b) || 0) + ' ctn</small></label>'
+        + '<span style="display:flex;gap:12px;align-items:center"><b data-k style="min-width:80px;text-align:right"></b><input class="in num" type="number" min="0" step="1" data-b="' + E(b) + '" value="' + (cur[b] != null ? +cur[b] : '') + '"></span></div>').join('')
+        + '<div class="snote" style="margin:8px 0">Zona ' + E(k.replace('|', ' · ')) + ': <b>' + new Set(all.flatMap(x => [...x.tk])).size + ' toko</b> · total PB rekomendasi <b>' + num(all.reduce((n, x) => n + x.rk, 0)) + ' ctn</b> · PB input <b>' + num(p ? p.pb : 0) + ' ctn</b> · '
+        + (over(k) ? '<b style="color:#b91c1c">harus dikurangi ' + num(over(k)) + ' ctn</b>' : '<b>tidak over</b>') + '</div><b id="jTot"></b>';
+      inputs().forEach(i => i.oninput = hitung); hitung(); Q('#jMsg', box).textContent = '';
     };
     const store = async (k, val, msg) => {
       Q('#jMsg', box).textContent = 'Menyimpan...';
@@ -175,22 +223,21 @@
         if (window.cekTonaseSekarang) window.cekTonaseSekarang();
       } catch (e) { Q('#jMsg', box).textContent = 'Gagal: ' + e.message; }
     };
-    Q('#jZ', box).onchange = draw;
     Q('#jAuto', box).onclick = () => {   // porsi PB_REKOM; bila semua 0, dibagi rata
-      const m = Z.get(Q('#jZ', box).value), I = inputs();
+      const m = Z.get(sel), I = inputs();
       let w = I.map(i => Math.max(0, (m.get(i.dataset.b) || {}).rk || 0));
       if (!w.some(x => x > 0)) w = w.map(() => 1);
       const s = w.reduce((a, b) => a + b, 0), v = w.map(x => max * x / s), f = v.map(Math.floor);
       let left = max - f.reduce((a, b) => a + b, 0);
       v.map((x, i) => [x - f[i], i]).sort((a, b) => b[0] - a[0]).forEach(p => { if (left > 0) { f[p[1]]++; left--; } });
-      I.forEach((i, n) => i.value = f[n]); total();
+      I.forEach((i, n) => i.value = f[n]); hitung();
     };
     Q('#jSave', box).onclick = () => {
-      if (total() > max) { Q('#jMsg', box).textContent = 'Total jatah melebihi ' + max + ' CTN.'; return; }
+      if (inputs().reduce((n, i) => n + (+i.value || 0), 0) > max) { Q('#jMsg', box).textContent = 'Total jatah melebihi ' + max + ' CTN.'; return; }
       const o = {}; inputs().forEach(i => o[i.dataset.b] = Math.max(0, Math.floor(+i.value || 0)));
-      store(Q('#jZ', box).value, o, 'Tersimpan.');
+      store(sel, o, 'Tersimpan.');
     };
-    Q('#jDel', box).onclick = () => store(Q('#jZ', box).value, null, 'Jatah dihapus.');
+    Q('#jDel', box).onclick = () => store(sel, null, 'Jatah dihapus.');
     draw();
   }
 
