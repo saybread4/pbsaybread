@@ -135,6 +135,13 @@ Tombol **Kunci sidebar** (ikon pin, di dasar sidebar) membuat sidebar tetap terb
 - Keamanan: password baru **tidak disimpan** di tabel `users` (langsung ke Supabase Auth lalu kolomnya dikosongkan). Sisa password teks-biasa akun lama bisa dikosongkan dengan perintah opsional di akhir `migrasi-user.sql`. Akun admin yang lupa password dan satu-satunya admin direset lewat Supabase (Authentication) / SQL Editor.
 - Dijaga di database untuk BAS: `get_data_core`, `data_core_c` (cache per area), `simpan_pb`, `man_check` (tambah/ubah PB manual), `del_manual`, `update_manual_group`, `get_manual`, `daftar_bas`. Halaman rekap tingkat cabang (Rekap Cabang, Jadwal Kirim, Info) tetap tingkat cabang.
 
+## Kunci jatah PB per BAS
+**Jalankan `migrasi-kunci-jatah.sql` di Supabase dulu**, deploy file web, lalu centang **Setting > Tonase Zona > Kunci input PB**.
+- Akun jabatan **BAS** tidak bisa menambah PB melebihi jatahnya (per cabang + zona) di Input PB, tombol isi rekomendasi, dan PB Manual. Muncul peringatan, dan database ikut menolak. Mengurangi PB selalu boleh.
+- Jatah kosong = tidak dibatasi; 0 = tidak boleh input. Administrator dan akun tanpa jabatan tidak dibatasi.
+- PB Titipan dan Pemenuhan Selisih tidak dihitung dalam jatah BAS.
+- **Kunci zona BAM & Team 8** (centang terpisah): akun BAM / Team 8 tidak bisa menambah PB bila total zona (semua cabang, termasuk PB Titipan & Pemenuhan FISIK/SAMPLE) melewati **Maksimal CTN per zona**.
+
 ## Bersihkan Arsip (Setting, hanya administrator)
 **Jalankan `migrasi-arsip.sql` di Supabase dulu** (hanya menambah fungsi; tidak mengubah atau menghapus data). Tab **Setting > Bersihkan Arsip** berisi:
 - **4 kartu ringkasan**: total arsip (baris, ukuran, % dari database), data tertua (umur dan tanggalnya), baris yang melewati batas, dan catatan pembersihan terakhir (tanggal, jumlah baris, siapa).

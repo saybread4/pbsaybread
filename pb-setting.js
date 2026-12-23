@@ -246,8 +246,8 @@
     };
     Q('#jSave', box).onclick = () => {
       if (inputs().reduce((n, i) => n + (+i.value || 0), 0) > max) { Q('#jMsg', box).textContent = 'Total jatah melebihi ' + max + ' CTN.'; return; }
-      const o = {}; inputs().forEach(i => o[i.dataset.b] = Math.max(0, Math.floor(+i.value || 0)));
-      store(sk(sel), o, 'Tersimpan.');
+      const o = {}; inputs().forEach(i => { if (i.value !== '') o[i.dataset.b] = Math.max(0, Math.floor(+i.value || 0)); });
+      store(sk(sel), Object.keys(o).length ? o : null, 'Tersimpan.');
     };
     Q('#jDel', box).onclick = () => store(sk(sel), null, 'Jatah dihapus.');
     draw();
@@ -259,14 +259,24 @@
     el.innerHTML = head('gear', 'Tonase Zona', 'Berlaku untuk semua pengguna')
       + '<div class="sc"><h4>Maksimal CTN per zona</h4><p>Zona di atas angka ini ditandai over tonase.</p><input type="number" id="zMax" min="1" step="1" value="' + (+v.max || 300) + '" style="width:120px;padding:6px 10px"> CTN'
       + '<h4 style="margin-top:14px">Peringatan untuk BAS</h4><label><input type="checkbox" id="zWarn"' + (v.warn === false ? '' : ' checked') + '> Tampilkan peringatan pengurangan PB di halaman Input PB</label>'
+      + '<h4 style="margin-top:14px">Kunci jatah BAS</h4><label><input type="checkbox" id="zLock"' + (v.kunci === true ? ' checked' : '') + '> Kunci input PB: BAS tidak bisa melebihi jatahnya</label>'
+      + '<p class="note">Berlaku untuk Input PB dan PB Manual akun BAS. Jatah diatur di bawah; kolom jatah yang dikosongkan = tidak dibatasi, angka 0 = tidak boleh input.</p>'
+      + '<h4 style="margin-top:14px">Kunci zona BAM &amp; Team 8</h4><label><input type="checkbox" id="zLockZ"' + (v.kunciZona === true ? ' checked' : '') + '> Kunci zona untuk BAM &amp; Team 8: total zona tidak bisa melebihi maksimal CTN per zona</label>'
+      + '<p class="note">Total zona = semua cabang, termasuk PB Titipan dan Pemenuhan.</p>'
       + '<div style="margin-top:14px"><button type="button" class="b" id="zSave">Simpan</button> <span id="zMsg"></span></div></div>'
-      + '<div class="sc" style="margin-top:14px"><h4>Jatah PB per BAS</h4><p>Berlaku tiap minggu per cabang dan zona. Sisa jatah yang tidak terpakai otomatis dibagi ke BAS yang melebihi jatah.</p><div id="zJt"><span class="note">Memuat…</span></div></div>';
+      + '<div class="sc" style="margin-top:14px"><h4>Jatah PB per BAS</h4><p>Berlaku tiap minggu per cabang dan zona. Sisa jatah yang tidak terpakai otomatis dibagi ke BAS yang melebihi jatah (hanya untuk rekomendasi pengurangan; kunci jatah tetap memakai angka jatah tiap BAS).</p><div id="zJt"><span class="note">Memuat…</span></div></div>';
     paneJatah(el, +v.max || 300);
     Q('#zSave').onclick = async () => {
       const max = Math.floor(+Q('#zMax').value);
       if (!(max > 0)) { Q('#zMsg').textContent = 'Isi angka CTN yang benar.'; return; }
       Q('#zMsg').textContent = 'Menyimpan...';
-      const r = await sbc().from('settings').upsert({ key: 'zona_cfg', value: { max: max, warn: Q('#zWarn').checked } });
+      const kunci = Q('#zLock').checked;
+      const kunciZona = Q('#zLockZ').checked;
+      if (kunci || kunciZona) {   // tanpa migrasi, centang saja tidak mengunci apa pun
+        const t = await sbc().rpc('jatah_bas_saya');
+        if (t.error || !t.data || t.data.versi !== 2) { Q('#zMsg').textContent = 'Gagal: jalankan migrasi-kunci-jatah.sql (versi terbaru) di Supabase dulu.' + (t.error ? ' (' + t.error.message + ')' : ''); return; }
+      }
+      const r = await sbc().from('settings').upsert({ key: 'zona_cfg', value: { max: max, warn: Q('#zWarn').checked, kunci: kunci, kunciZona: kunciZona } });
       Q('#zMsg').textContent = r.error ? 'Gagal: ' + r.error.message : 'Tersimpan.';
       if (!r.error && window.cekTonaseSekarang) window.cekTonaseSekarang();
     };

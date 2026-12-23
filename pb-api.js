@@ -854,6 +854,7 @@
     async getZonaBas(zk) { return rpc('get_zona_bas', { p_zk: zk || [] }); },       // migrasi-zona-bas.sql
     async getItemBas() { return rpc('get_item_bas'); },       // migrasi-item-bas.sql
     async zonaCfgGet() { const { data } = await sb.from('settings').select('value').eq('key', 'zona_cfg').maybeSingle(); return (data && data.value) || {}; },
+    async getJatahSaya() { return rpc('jatah_bas_saya'); },   // migrasi-kunci-jatah.sql
     async getZonaCab() { return rpc('get_zona_cab'); },       // migrasi-status-bas.sql
     async delCsvPB(token, cab) { await rpc('del_csv_pb', { p_cab: String(cab || '') }); return true; },
     async kosongkanPB(token) { return rpc('kosongkan_pb'); },

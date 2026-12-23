@@ -1412,7 +1412,15 @@ function run(fn,args,ok,fail){PBAPI.call(fn,args,ok,fail||failH)}
 function toast(m,err){const t=$('#toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';
   t.style.animation='none';void t.offsetWidth;t.style.animation='tin .22s ease';
   clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',4000)}
-function failH(e){const m=(e&&e.message)||String(e);if(/TUTUP/.test(m)){if(D){D.open=false;applyAccess();toast('Input PB & PB Manual ditutup oleh administrator',true)}return}if(/SESSION/.test(m))showLogin('Sesi berakhir, silakan login kembali.');else toast(m,true);setStat('Gagal: '+m,'err')}
+/* peringatan yang harus ditutup sendiri (toast hilang dalam 4 detik) */
+function pbWarn(msg){
+  let ov=document.getElementById('pbWn');
+  if(!ov){ov=document.createElement('div');ov.id='pbWn';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(ov)}
+  ov.innerHTML='<div role="alertdialog" style="background:#fff;color:#1b1f3b;border-radius:14px;border-top:6px solid #dc2626;padding:18px;max-width:380px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:13.5px;line-height:1.5"><b style="color:#b91c1c;font-size:15px">⚠ PB melebihi batas</b><div style="white-space:pre-line;margin:8px 0 14px"></div><div style="text-align:right"><button type="button" class="b">Mengerti</button></div></div>';
+  ov.querySelector('div div').textContent=msg;
+  ov.querySelector('button').onclick=()=>ov.remove();
+}
+function failH(e){const m=(e&&e.message)||String(e);if(/JATAH:/.test(m)){pbWarn(m.replace(/^.*?JATAH:\s*/,''));setStat('Tidak tersimpan: melebihi batas','err');return}if(/TUTUP/.test(m)){if(D){D.open=false;applyAccess();toast('Input PB & PB Manual ditutup oleh administrator',true)}return}if(/SESSION/.test(m))showLogin('Sesi berakhir, silakan login kembali.');else toast(m,true);setStat('Gagal: '+m,'err')}
 function setStat(t,c){const s=$('#stat');s.textContent=t;s.className=c||''}
 const deb=(ms,fn)=>{let t;return()=>{clearTimeout(t);t=setTimeout(fn,ms)}};
 </script>
@@ -2142,8 +2150,13 @@ $('#bFill').onclick=()=>{
   const t=CUR.filter(r=>!r[11]&&r[9]===0&&r[8]>0&&!(r[15]>0));
   if(!t.length)return toast('Tidak ada baris kosong yang punya rekomendasi');
   pbConfirm('Isi PB_FINAL dengan PB_REKOM untuk '+t.length+' baris yang masih kosong (sesuai filter yang tampil)?',()=>{
-  t.forEach(r=>{r[9]=r[8];r[17]=0;PEND.set(r[13],{k:r[13],id:r[11],sr:r[10],kode:D.d.tk[r[1]][0],ds:D.d.ds[r[2]],v:r[8],auto:1})});
-  REK=null;render();setStat('Menyimpan…');flush();
+  let batas=0;   /* baris yang dipotong / dilewati karena jatah */
+  t.forEach(r=>{let v=r[8];const e=jatahRow(r);
+    if(e){const sisa=Math.max(0,Math.floor(e.batas-jatahPakai(e)));if(v>sisa){v=sisa;batas++}}
+    if(!(v>0))return;
+    r[9]=v;r[17]=0;PEND.set(r[13],{k:r[13],id:r[11],sr:r[10],kode:D.d.tk[r[1]][0],ds:D.d.ds[r[2]],v:v,auto:1})});
+  if(batas)pbWarn(batas+' baris tidak diisi penuh karena sudah mencapai batas PB.');
+  REK=null;render();drawZwarn();if(PEND.size){setStat('Menyimpan…');flush()}
   });
 };
 $('#bClose').onclick=()=>{if(flatOn())return;OPENTK++;ALLOPEN=false;if(ROOT)ROOT.sk.forEach(n=>{if(n.open)closeNode(n,trOf(n))})};
@@ -2175,6 +2188,9 @@ function onEdit(inp){
   let nv,restore=false;
   if(v===''){if(r[9]===0&&!manual){inp.value='';return}if(manual)nv=0;else{nv=mq;restore=true}}
   else{nv=Math.max(0,Math.round(Number(v.replace(',','.'))));if(isNaN(nv)){inp.value=fq(r[9]);return}if(nv<mq)nv=mq}
+  if(nv>r[9]){const e=jatahRow(r);if(e){const lain=jatahPakai(e)-r[9];if(lain+nv>e.batas){
+    inp.value=fq(r[9]);
+    pbWarn((e.tipe==='zona'?'Batas total zona '+e.zn:'Jatah zona '+e.zn+' untuk '+BN(D.d.bas[r[0]]))+': '+f0(e.batas)+' ctn.\nBaris ini maksimal '+f0(Math.max(r[9],e.batas-lain))+' ctn (Anda mengisi '+f0(nv)+').');return}}}
   const delta=nv-r[9];r[9]=nv;inp.value=fq(nv);REK=null;r[17]=(manual||!restore)?1:0;
   inp.classList.toggle('ed',!manual&&nv>0&&nv!==r[8]);inp.classList.toggle('sus',isSus(r));
   const tr=inp.closest('tr'),pc=nv*r[5],q=r[6];
@@ -2183,14 +2199,16 @@ function onEdit(inp){
   {const k=kr(r);tr.querySelector('.kr').textContent=k===null?'-':f0(k)}
   tr.querySelector('.da').textContent=f0(q?(r[7]+pc)/q:0);
   {const n=r.nd;n.fn+=delta;n.pc+=delta*r[5];if(kr(r)!==null)n.kr+=delta*r[5];refH(n)}
-  calcSum();
+  calcSum();drawZwarn();
   PEND.set(r[13],{k:r[13],id:r[11],sr:r[10],kode:D.d.tk[r[1]][0],ds:D.d.ds[r[2]],v:restore?null:nv-mq});
   setStat('Menyimpan…');clearTimeout(sv);sv=setTimeout(flush,700);
 }
 function flush(){
   if(!PEND.size)return;
   const ed=[...PEND.values()];PEND.clear();
-  run('savePB',[TOKEN,ed],()=>setStat(PEND.size?'Menyimpan…':'Tersimpan','ok'),e=>{
+  run('savePB',[TOKEN,ed],()=>{setStat(PEND.size?'Menyimpan…':'Tersimpan','ok');if(JKUNCI.aktif)loadJatah()},e=>{
+    /* ditolak server karena jatah: jangan diulang, tampilkan lagi angka yang benar-benar tersimpan */
+    if(/JATAH:/.test((e&&e.message)||e)){failH(e);loadData(true,true);loadJatah();return}
     ed.forEach(x=>{if(!PEND.has(x.k))PEND.set(x.k,x)});
     failH(e);
   });
@@ -3194,11 +3212,24 @@ document.addEventListener('click',e=>{
 });
 /* Batas CTN per zona (Setting > Tonase Zona) dan peringatan di Input PB */
 let ZWL=[];   /* daftar peringatan; ditampilkan sesuai filter CABANG dan BAS */
+/* Kunci jatah BAS / kunci zona BAM & Team 8 (migrasi-kunci-jatah.sql); database tetap memeriksa ulang saat menyimpan */
+let JKUNCI={aktif:false,list:[]};
+const jatahLogin=()=>!!(D&&D.user&&!D.user.admin&&['BAS','BAM','TEAM8'].includes(D.user.jabatan));
+const jatahCocok=(e,r)=>jKey(D.d.zn[r[3]])===e.zn&&(e.tipe==='zona'||(jKey(D.d.bas[r[0]])===e.bas&&e.cabs.includes(jKey(D.d.cab[r[14]]))));
+const jatahRow=r=>JKUNCI.aktif&&jatahLogin()?JKUNCI.list.find(e=>jatahCocok(e,r))||null:null;
+/* kunci zona: bagian akun lain (e.pakai - e.milik) + PB di layar ini */
+const jatahPakai=e=>(e.tipe==='zona'?e.pakai-e.milik:0)+D.rows.reduce((n,r)=>n+(r[18]!==1&&jatahCocok(e,r)?+r[9]||0:0),0);
+function loadJatah(){
+  if(!jatahLogin()){JKUNCI={aktif:false,list:[]};return}
+  run('getJatahSaya',[],r=>{JKUNCI={aktif:!!(r&&r.aktif),list:(r&&r.list)||[]};drawZwarn()},()=>{});
+}
 function drawZwarn(){
   const el=$('#zwarn');if(!el||!D)return;
   const pick=k=>SEL[k]&&SEL[k].size?new Set([...SEL[k]].map(i=>jKey(D.d[k][i]))):null,c=pick('cab'),b=pick('bas');
   const out=ZWL.filter(w=>(!c||w.cabs.some(x=>c.has(x)))&&(!b||b.has(w.bas))).map(w=>w.h);
-  el.innerHTML=out.length?`<div style="margin-top:6px;padding:5px 10px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;font-size:12px;line-height:1.35;max-height:96px;overflow:auto">${out.join('')}</div>`:'';
+  /* BAM / Team 8 punya banyak zona: tampilkan yang sudah terisi 80% ke atas saja */
+  const jt=JKUNCI.aktif&&jatahLogin()?JKUNCI.list.filter(e=>e.tipe!=='zona'||jatahPakai(e)>=e.batas*.8).map(e=>{const p=jatahPakai(e),s=e.batas-p;return `<span style="display:inline-block;margin:6px 6px 0 0;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:${s>0?'#eef2ff;color:#1e1b4b':'#fee2e2;color:#b91c1c'}">${e.tipe==='zona'?'Zona':'Jatah'} ${esc(e.zn)}${e.tipe!=='zona'&&(JKUNCI.list.some(x=>x!==e&&x.zn===e.zn)||(D.user.bas||[]).length>1)?' · '+esc(BN(e.bas)):''}: ${f0(p)} / ${f0(e.batas)} ctn${s>0?' · sisa '+f0(s):s<0?' · lebih '+f0(-s):' · habis'}</span>`}).join(''):'';
+  el.innerHTML=jt+(out.length?`<div style="margin-top:6px;padding:5px 10px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;font-size:12px;line-height:1.35;max-height:96px;overflow:auto">${out.join('')}</div>`:'');
 }
 let ZCFG_AT=0;
 async function cekTonase(){
@@ -3208,7 +3239,8 @@ async function cekTonase(){
   try{ZJATAH=await window.zonaCfg.jatah()}catch(e){}
   let el=$('#zwarn');
   if(!el){const o=$('#out');if(!o)return;el=document.createElement('div');el.id='zwarn';o.before(el)}
-  if(!ZWARN){ZWL=[];el.innerHTML='';return}
+  loadJatah();
+  if(!ZWARN){ZWL=[];drawZwarn();return}
   const show=L=>{const Z=gabungZona(L);basRows(Z.filter(o=>o.pb>ZONA_MAX).flatMap(zkList),R=>{
     const K=v=>String(v||'').toUpperCase().trim();
     const mine=!D.user.admin&&D.user.jabatan==='BAS'?new Set(D.rows.map(r=>K(D.d.bas[r[0]]))):null,out=[];
