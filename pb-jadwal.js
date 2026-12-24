@@ -457,7 +457,7 @@
       + '<div style="font-weight:bold;font-size:26px;color:#3730a3;text-align:left">PLAN KIRIMAN ' + E(wk) + '</div><div style="font-size:13px;color:#64748b;text-align:left">Perubahan jadwal &amp; zona · jumlah PB dalam ctn'
       + Object.keys(lib).sort().map(d => ' · <b style="color:#b91c1c">' + E(dn(d) + ' ' + fm(d)) + ' libur' + (lib[d] ? ' ' + E(lib[d]) : '') + '</b>').join('') + '</div></div>'
       + noteH
-      + '<div style="overflow:hidden"><div style="float:left;width:790px">' + tag('BEFORE', '#64748b') + tbl('NO', gb) + arrow + tag('AFTER', '#15803d') + tbl('MOBIL', ga) + legend + '</div>'
+      + '<div style="overflow:hidden"><div style="float:left;width:790px">' + tag('BEFORE', '#64748b') + tbl('MOBIL', gb) + arrow + tag('AFTER', '#15803d') + tbl('MOBIL', ga) + legend + '</div>'
       + '<div style="float:right;width:' + (SH_W - 44 - 790 - 22) + 'px"><div style="font-weight:bold;font-size:14px;color:#3730a3;text-align:left;padding:0 0 6px">DAFTAR ZONA : TANGGAL KIRIM SEBELUM &amp; SESUDAH</div>' + tZ + '</div></div>'
       + '<div style="font-size:11px;color:#94a3b8;text-align:right;padding-top:8px;clear:both">PB SAY BREAD · dibuat ' + stamp + '</div></div>';
   }
