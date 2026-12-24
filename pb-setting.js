@@ -261,7 +261,7 @@
     try { rev = (await rd1('revisi_berjalan')) === true || (await rd1('revisi_berjalan')) === 'true'; mg = String((await rd1('pb_minggu')) || ''); } catch (e) { /* bawaan */ }
     if (ST.pane !== 'history') return;
     el.innerHTML = head('gear', 'History PB', 'Revisi PB minggu berjalan dan penyimpanan history')
-      + '<div class="sc"><h4>Revisi PB minggu berjalan</h4><p>Bila aktif, pengguna bisa mengubah PB_FINAL minggu berjalan lewat menu <b>PB Berjalan</b>, hanya untuk baris dengan jadwal kirim hari ini atau setelahnya. Administrator selalu bisa.</p>'
+      + '<div class="sc"><h4>Revisi PB minggu berjalan</h4><p>Bila aktif, pengguna bisa mengubah PB_FINAL minggu berjalan lewat menu <b>PB (Minggu Berjalan)</b>, hanya untuk baris dengan jadwal kirim hari ini atau setelahnya. Administrator selalu bisa.</p>'
       + '<label><input type="checkbox" id="hvRev"' + (rev ? ' checked' : '') + '> Aktifkan revisi PB berjalan untuk pengguna</label></div>'
       + '<div class="sc"><h4>Minggu PB aktif</h4><p>Tanggal <b>Senin</b> dari minggu kirim isi tabel PB saat ini. Diisi otomatis saat PB dikosongkan (Senin berikutnya). History minggu ini tersimpan otomatis setelah minggunya lewat.</p>'
       + '<input type="date" id="hvMg" value="' + mg + '" style="padding:6px 10px"></div>'

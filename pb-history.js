@@ -29,9 +29,6 @@
     if (Q('#hvCss')) return;
     const s = document.createElement('style'); s.id = 'hvCss';
     s.textContent = `
-.hseg{display:inline-flex;gap:2px;padding:3px;border-radius:11px;background:#eef2ff;margin:0 0 8px}
-.hseg button{border:0;background:transparent;padding:5px 14px;border-radius:9px;font-size:12.5px;font-weight:700;color:#4338ca;cursor:pointer}
-.hseg button.on{background:#fff;box-shadow:0 1px 4px rgba(67,56,202,.25)}
 .hv-wrap{overflow:auto;max-height:68vh;border:1px solid var(--bd);border-radius:10px;margin-top:8px}
 .hv{width:100%;border-collapse:collapse;font-size:12px}
 .hv th{position:sticky;top:0;background:#f1f5f9;text-align:left;padding:6px 8px;font-size:10.5px;letter-spacing:.03em;z-index:1}
@@ -56,9 +53,6 @@
   }
   const canEditRow = r => (adm() || (INFO && INFO.revisi)) && (!r[8] || r[8] >= (INFO ? INFO.today : '9999'));
 
-  /* ---------- kontrol minggu depan / berjalan ---------- */
-  const segHTML = a => '<div class="hseg"><button type="button" data-g="lap"' + (a === 'lap' ? ' class="on"' : '') + '>Minggu depan</button><button type="button" data-g="run"' + (a === 'run' ? ' class="on"' : '') + '>Minggu berjalan</button></div>';
-
   /* ---------- tabel umum ---------- */
   function filt(rows, st) {
     const q = st.q.trim().toUpperCase();
@@ -82,14 +76,14 @@
   /* ---------- halaman PB Berjalan ---------- */
   function renderRun() {
     const el = Q('#vRun'); if (!el) return;
-    if (!INFO || !RUN.rows) { el.innerHTML = '<div class="card">' + segHTML('run') + '<div class="card empty"><span class="spin"></span><div>Memuat…</div></div></div>'; return; }
+    if (!INFO || !RUN.rows) { el.innerHTML = '<div class="card"><div class="card empty"><span class="spin"></span><div>Memuat…</div></div></div>'; return; }
     const m = INFO.berjalan, on = adm() || INFO.revisi, list = filt(RUN.rows, RUN), tot = list.reduce((n, r) => n + (+r[7] || 0), 0);
     const hasRows = RUN.rows.length > 0;
     let note;
     if (!hasRows) note = '<div class="hvnote w">Belum ada data PB minggu berjalan di History. ' + (adm() ? 'Simpan lewat <b>Setting &gt; History PB &gt; Simpan sekarang</b>.' : 'Hubungi administrator.') + '</div>';
     else if (!on) note = '<div class="hvnote">Revisi PB berjalan belum diaktifkan administrator — tampilan hanya untuk melihat.</div>';
     else note = '<div class="hvnote">Revisi <b>aktif</b>. Hanya baris dengan jadwal kirim hari ini atau setelahnya yang bisa diubah (baris abu-abu sudah lewat).</div>';
-    el.innerHTML = '<div class="card">' + segHTML('run')
+    el.innerHTML = '<div class="card">'
       + '<div style="font-weight:700">PB minggu berjalan · ' + E(fmin(m)) + '</div>' + note
       + '<div class="hvbar"><select class="in" id="rnCab">' + cabOpts(RUN.rows, RUN.cab) + '</select><input class="in" id="rnQ" placeholder="Cari kode / toko / BAS / zona / item…" value="' + E(RUN.q) + '">'
       + '<span class="cnt">' + n0(list.length) + ' baris · ' + n0(tot) + ' ctn</span><span style="flex:1"></span>'
@@ -172,7 +166,6 @@
 
   /* ---------- event ---------- */
   document.addEventListener('click', e => {
-    const g = e.target.closest && e.target.closest('.hseg button'); if (g) { e.stopPropagation(); window.showView(g.dataset.g); return; }
     if (e.target.closest && e.target.closest('#rnSave')) return saveRun();
     if (e.target.closest && e.target.closest('#hsCsv')) return csvHis();
     const mo = e.target.closest && e.target.closest('[data-more]');
@@ -203,7 +196,7 @@
     const nbL = Q('#nbL'), nbC = Q('#nbC'); if (!nbL || !nbC || Q('#nbRun')) return;
     css();
     const mk = (id, ico, txt, after) => { const b = document.createElement('button'); b.className = 'nb'; b.id = id; b.style.display = 'none'; b.innerHTML = '<span class="ni">' + icb(ico) + '</span><span class="nt">' + txt + '</span>'; after.after(b); return b; };
-    const bRun = mk('nbRun', 'truck', 'PB Berjalan', nbL), bHis = mk('nbHS', 'inbox', 'History PB', nbC);
+    const bRun = mk('nbRun', 'truck', 'PB (Minggu Berjalan)', nbL), bHis = mk('nbHS', 'inbox', 'History PB', nbC);
     const main = Q('main .wrap');
     ['vRun', 'vHist'].forEach(id => { const v = document.createElement('div'); v.id = id; v.style.display = 'none'; main.appendChild(v); });
     VID.run = '#vRun'; VID.hist = '#vHist';
@@ -213,20 +206,19 @@
     bHis.onclick = e => { e.stopPropagation(); window.showView('hist'); };
     const sv = window.showView;
     window.showView = function (x) { sv(x); if (x === 'run') loadRun(false); if (x === 'hist') loadHis(false); };
-    /* kontrol minggu + tombol PB Manual di halaman Input PB */
-    const vl = Q('#vLap'); if (vl && !Q('#vLap > .hseg')) vl.insertAdjacentHTML('afterbegin', segHTML('lap'));
+    /* tombol PB Manual di halaman PB minggu depan */
     const stat = Q('#vLap #stat');
     if (stat && !Q('#bAddMan')) stat.insertAdjacentHTML('beforebegin',
       '<button class="b s" id="bAddMan" title="Tambah PB manual (toko/zona/item di luar PB reguler)">' + ic('plus') + 'PB Manual</button>'
       + '<button class="b s" id="bMan" title="Lihat, ubah, dan hapus data PB manual">' + ic('pencil') + 'Kelola PB Manual</button>');
     const ba = Q('#bAddMan'); if (ba) ba.onclick = () => { const m = Q('#m_add'); if (m) m.click(); };
     const bm = Q('#bMan'); if (bm) bm.onclick = () => window.showView('edit');
-    const ve = Q('#vEdit'); if (ve && !Q('#vEdit > .hback')) ve.insertAdjacentHTML('afterbegin', '<div class="hback" style="margin:0 0 6px"><button type="button" class="b s" id="bBack">← Kembali ke Input PB</button></div>');
+    const ve = Q('#vEdit'); if (ve && !Q('#vEdit > .hback')) ve.insertAdjacentHTML('afterbegin', '<div class="hback" style="margin:0 0 6px"><button type="button" class="b s" id="bBack">← Kembali ke PB (Minggu Depan)</button></div>');
     const bb = Q('#bBack'); if (bb) bb.onclick = () => window.showView('lap');
     setInterval(() => {
       const d = gD(), ok = !!(d && d.user);
       bHis.style.display = ok ? '' : 'none';
-      bRun.style.display = ok && (adm() || (INFO && INFO.revisi)) ? '' : 'none';
+      bRun.style.display = ok ? '' : 'none';
       if (ok && Date.now() - INFO_AT > 60000 && !document.hidden) loadInfo(true, () => { if (Q('#vRun') && Q('#vRun').style.display !== 'none') renderRun(); });
       if (!ok) { INFO = null; INFO_AT = 0; RUN.rows = null; HIS.rows = null; }
     }, 1500);

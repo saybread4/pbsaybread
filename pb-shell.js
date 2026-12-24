@@ -40,9 +40,9 @@
   /* ---------- judul halaman ---------- */
   const TITLES = {
     log: ['Log Aktivitas', 'Siapa mengubah apa dan kapan'],
-    lap: ['Input PB', 'Isi dan periksa PB per toko'],
+    lap: ['PB (Minggu Depan)', 'Isi dan periksa PB per toko'],
     edit: ['PB Manual', 'Tambah dan ubah PB manual'],
-    run: ['PB Berjalan', 'Lihat dan revisi PB minggu berjalan'],
+    run: ['PB (Minggu Berjalan)', 'Lihat dan revisi PB minggu berjalan'],
     hist: ['History PB', 'PB final minggu-minggu sebelumnya'],
     titipan: ['PB Titipan', 'PB di luar toko reguler, dihitung ke tonase zona'],
     pemenuhan: ['Pemenuhan Selisih', 'Penggantian item kurang / lebih (+/-) dari kiriman sebelumnya'],
