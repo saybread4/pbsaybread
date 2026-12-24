@@ -551,7 +551,9 @@
     const td = (t, bg, xs, at) => '<td ' + (at || '') + ' style="' + FF + 'background-color:' + bg + ';color:' + INK + ';font-size:13px;white-space:nowrap;text-align:right;padding:5px 13px;border-bottom:1px solid ' + LN + ';' + (xs || '') + '">' + t + '</td>';
     const pill = (t, bg, fg, xs) => '<span style="display:inline-block;background-color:' + bg + ';color:' + fg + ';border-radius:99px;padding:1px 11px;font-weight:700;' + (xs || '') + '">' + t + '</span>';
     const sm = t => '<div style="font-size:10px;font-weight:600;letter-spacing:0;opacity:.85">' + t + '</div>';
-    const pal = v => '<span style="display:inline-block;min-width:38px;text-align:right;background-color:' + (v ? '#edf1ff' : '#f0f2f9') + ';color:#1f4fd8;font-weight:700;border-radius:8px;padding:2px 10px">' + (v ? fmtP(v) : '&#160;') + '</span>';
+    // pallet: angka samar tanpa kotak; SK = sekat tipis antar PO (badan tabel), SKH = di header gelap
+    const pal = v => v ? '<span style="color:#8b93b0">' + fmtP(v) + '</span>' : '<span style="color:#c9cede">-</span>';
+    const SK = 'border-left:1px solid #cfd4e6;', SKH = 'border-left:1px solid rgba(255,255,255,.35);';
     const BD = { r: ['#fde2e4', '#c0172b'], y: ['#fff0b8', '#8a6200'], g: ['#d8f3e2', '#0f7a3c'] };
     const bd = d => { if (d == null) return '-'; const b = BD[bdc(d, tg)]; return '<span style="display:inline-block;min-width:34px;text-align:center;background-color:' + b[0] + ';color:' + b[1] + ';border-radius:99px;padding:1px 10px;font-weight:800">' + n0(d) + '</span>'; };
     const dsh = '<span style="color:#b4bad0">-</span>';
@@ -565,28 +567,28 @@
       + th('PO TAKAKI', NV2, GD, 'colspan="' + (np ? np * 2 : 2) + '"', 'letter-spacing:.34em;padding:11px;') + th('TOTAL<br/>PO', GD, '#1a1400', 'rowspan="2"')
       + th('EST. STOCK DCF' + sm(E(d1)), NV3, '#fff', 'colspan="2"') + th('BUFFER %', NV3, '#fff', 'rowspan="3"') + th('DSI DCF' + sm(E(d1)), TL, '#fff', 'colspan="2"')
       + th('QPD<br/>(Ctn)', LT, '#1b2352', 'rowspan="2"') + th('JML TOKO<br/>JUAL', LT, '#1b2352', 'rowspan="2"') + th('AVERAGE', LT, '#1b2352') + '</tr>'
-      + '<tr>' + (np ? pos.map((po, i) => th('<b>PO ' + (i + 1) + '</b>&#160; Kirim ' + E(po.tgl_kirim ? dmm(po.tgl_kirim) : '? ' + MON[pd(P.reqFrom).getUTCMonth()]), NV2, '#fff', 'colspan="2"', 'letter-spacing:0;')).join('') : th('belum ada PO', NV2, '#fff', 'colspan="2"'))
+      + '<tr>' + (np ? pos.map((po, i) => th('<b>PO ' + (i + 1) + '</b>&#160; Kirim ' + E(po.tgl_kirim ? dmm(po.tgl_kirim) : '? ' + MON[pd(P.reqFrom).getUTCMonth()]), NV2, '#fff', 'colspan="2"', 'letter-spacing:0;' + SKH)).join('') : th('belum ada PO', NV2, '#fff', 'colspan="2"'))
       + th('AWAL', NV3, '#fff', 'rowspan="2"') + th('AKHIR', NV3, '#fff', 'rowspan="2"') + th('AWAL', TL2, '#fff', 'rowspan="2"') + th('AKHIR', TL2, '#fff', 'rowspan="2"') + th('OUTB (PB)', LT, '#1b2352') + '</tr>'
-      + '<tr>' + (np ? pos.map(() => th('PALLET', LT, '#5a6388') + th('CTN', LT, '#5a6388')).join('') : th('PALLET', LT, '#5a6388') + th('CTN', LT, '#5a6388'))
+      + '<tr>' + (np ? pos.map(() => th('PALLET', LT, '#5a6388', '', SK) + th('CTN', LT, '#5a6388')).join('') : th('PALLET', LT, '#5a6388') + th('CTN', LT, '#5a6388'))
       + th('CTN', GD, '#1a1400') + th('per hari', LT2, '#1b2352') + th('(toko)', LT2, '#1b2352') + th('PER WEEK', LT2, '#1b2352') + '</tr></thead><tbody>';
     C.rows.forEach((x, n) => {
       const r = x.r, z = n % 2 ? ZB : '#ffffff', cb = r.core ? '#e9f7ee' : (r.disc ? '#fdeff1' : z), wb = r.disc ? '#fdeff1' : z;
       const bar = 'border-left:4px solid ' + (r.core ? '#34b27b' : (r.disc ? '#e5737f' : 'transparent')) + ';';
       h += '<tr>' + td(n + 1, wb, 'text-align:center;color:#7a819c;') + td(E(r.plu), cb, 'text-align:left;color:#7a819c;' + bar) + td(E(r.desk), cb, 'text-align:left;font-weight:700;') + td(r.frc ? n0(r.frc) : '-', wb, 'text-align:center;color:#7a819c;')
-        + (np ? pos.map((po, k) => td(pal(palOf(po.id, r.plu)), wb) + td(x.ctn[k] ? n0(x.ctn[k]) : dsh, wb, 'font-weight:700;')).join('') : td(pal(0), wb) + td('', wb))
+        + (np ? pos.map((po, k) => td(pal(palOf(po.id, r.plu)), wb, SK) + td(x.ctn[k] ? n0(x.ctn[k]) : dsh, wb, 'font-weight:700;')).join('') : td(pal(0), wb) + td('', wb))
         + td(x.tot ? n0(x.tot) : dsh, '#fff6d6', 'font-weight:800;') + td(n0(r.s1), wb, r.s1 <= 0 ? 'color:#c0172b;font-weight:700;' : '') + td(n0(x.s2), wb, x.s2 <= 0 ? 'color:#c0172b;font-weight:700;' : '') + td(pctTxt(x.b2), wb, 'color:' + MU + ';')
         + td(x.d1 == null ? dsh : n0(x.d1), wb) + td(bd(x.d2), wb, 'text-align:center;') + td(q1(r.qc), wb) + td(x.inf.toko ? n0(x.inf.toko) : dsh, '#fff6c8') + td(x.inf.avg ? n0(x.inf.avg) : dsh, wb, 'color:' + MU + ';') + '</tr>';
     });
     const g = 'background-color:' + NV0 + ';color:#ffffff;font-weight:800;border-bottom:0;padding:9px 13px;';
     h += '<tr>' + td('Grand Total', NV0, g + 'text-align:left;', 'colspan="3"') + td('', NV0, g)
-      + (np ? pos.map((po, k) => td(fmtP1(T.pal[k]), NV0, g) + td(T.ctn[k] ? n0(T.ctn[k]) : '-', NV0, g)).join('') : td('', NV0, g) + td('', NV0, g))
+      + (np ? pos.map((po, k) => td(fmtP1(T.pal[k]), NV0, g + SKH + 'color:#9aa3c7;font-weight:400;') + td(T.ctn[k] ? n0(T.ctn[k]) : '-', NV0, g)).join('') : td('', NV0, g) + td('', NV0, g))
       + td(T.tot ? n0(T.tot) : '-', NV0, g) + td(n0(T.s1), NV0, g) + td(n0(T.s2), NV0, g) + td(pctTxt(T.avg > 0 ? Math.max(0, (T.s2 - T.avg) / T.avg) : 0), NV0, g)
       + td(T.qc > 0 ? n0(T.s1 / T.qc) : '-', NV0, g) + td(T.qc > 0 ? '<span style="display:inline-block;min-width:34px;text-align:center;background-color:' + GD + ';color:#1a1400;border-radius:99px;padding:1px 10px;font-weight:800">' + n0(T.s2 / T.qc) + '</span>' : '-', NV0, g + 'text-align:center;')
       + td(q1(T.qc), NV0, g) + td('', NV0, g) + td(n0(T.avg), NV0, g) + '</tr>';
     if (np) {
       const cp = 'background-color:#fff1df;color:#8a5200;font-weight:700;border-bottom:0;padding:8px 13px;';
       h += '<tr>' + td('Muatan kendaraan', '#fff1df', cp + 'text-align:left;', 'colspan="4"')
-        + pos.map((po, k) => { const left = capOf(po) - T.ctn[k]; return td(E(muatText(po, T.ctn[k])), '#fff1df', cp + 'text-align:center;' + (left < 0 ? 'color:#c00000;' : ''), 'colspan="2"'); }).join('')
+        + pos.map((po, k) => { const left = capOf(po) - T.ctn[k]; return td(E(muatText(po, T.ctn[k])), '#fff1df', cp + 'text-align:center;' + (left < 0 ? 'color:#c00000;' : '') + 'border-left:1px solid #e8c99c;', 'colspan="2"'); }).join('')
         + td('', '#fff1df', cp, 'colspan="9"') + '</tr>';
     }
     const L = legDsi(tg), sw = (bg, bc) => '<span style="display:inline-block;width:18px;height:13px;border-radius:4px;background-color:' + bg + ';border:1px solid ' + bc + ';vertical-align:-2px;margin-right:6px"></span>';
