@@ -3247,7 +3247,7 @@ let ZCFG_AT=0;
 async function cekTonase(){
   if(!TOKEN||!D||!D.user||document.hidden||Date.now()-ZCFG_AT<55000)return;
   ZCFG_AT=Date.now();
-  try{const v=await window.zonaCfg.get();const m=+v.max||300,was=ZONA_MAX;ZONA_MAX=window.PB_ZMAX=m;ZWARN=v.warn!==false;if(was!==m&&$('#znc'))zonaFill()}catch(e){}
+  try{const v=await window.zonaCfg.get();const m=+v.max||300,was=ZONA_MAX;ZONA_MAX=window.PB_ZMAX=m;ZWARN=v.warn!==false;if(was!==m){if($('#znc'))zonaFill();if(SIM)renderSim()}}catch(e){}
   try{ZJATAH=await window.zonaCfg.jatah()}catch(e){}
   let el=$('#zwarn');
   if(!el){const o=$('#out');if(!o)return;el=document.createElement('div');el.id='zwarn';o.before(el)}
@@ -3548,7 +3548,7 @@ $('#sim_rl').onclick=()=>loadSim(true);
 $('#sim_dl').onclick=e=>{e.stopPropagation();const m=$('#sim_menu');m.style.display=m.style.display==='none'?'block':'none'};
 document.addEventListener('click',()=>{const m=$('#sim_menu');if(m)m.style.display='none'});
 $('#sim_seg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.w===SIMW)return;SIMW=b.dataset.w;SIM=SIMC[SIMW]||null;loadSim(false)};
-/* ===== Simulasi Outbound: desain ringkas & tenang (web & JPG). Satu warna dasar (biru tua + abu), merah hanya untuk angka minus/di atas 300. Semua gaya inline agar ikut tergambar di JPG ===== */
+/* ===== Simulasi Outbound: desain ringkas & tenang (web & JPG). Satu warna dasar (biru tua + abu), merah hanya untuk angka minus / di atas maksimal CTN per zona (Setting). Semua gaya inline agar ikut tergambar di JPG ===== */
 function simBuildM(R,o){
   const X=!!o.xls,FS=12.5,FZ=12,FF="font-family:"+(X?"Calibri,Arial,sans-serif;":"Inter,'Segoe UI',Calibri,Arial,sans-serif;"),N=X?(v=>String(Math.round(v))):(v=>f0(v)),NS=X?(v=>String(Math.round(v))):(v=>stkF(v));   /* Excel: angka polos agar bisa dihitung */
   const INK='#0f172a',MU='#64748b',HL='#e6e9f2',NAVY='#232b63',NAV2='#323b7c',RED='#c2272d';
@@ -3585,7 +3585,7 @@ function simBuildM(R,o){
     }
     const mvd=!!z.mv;if(mvd)anyMv=true;if(z.tt)anyTt=true;
     gn+=z.n;gp+=z.pb;gnp+=z.np;
-    const zb=ri%2?ZEB:'#ffffff',hi=(!mvd&&z.pb>300);if(hi)anyHi=true;
+    const zb=ri%2?ZEB:'#ffffff',hi=(!mvd&&z.pb>(window.PB_ZMAX||300));if(hi)anyHi=true;
     const dt='font-weight:700;';
     zr+=`<tr>${ZT(esc(z.nama),zb,ln+'font-weight:600;'+(mvd?'border-left:3px solid '+NAV2+';':''),'left')}${ZT(esc(dLong(z.jd)),zb,ln+dt,'left')}${ZT('<b>'+esc(z.zn)+(mvd?' *':'')+'</b>',zb,ln,'center')}${ZT(N(z.n),zb,ln)}${ZT(N(z.pb)+(hi?' ▲':'')+(!X&&z.tt?' †':''),zb,ln+'font-weight:800;'+(hi?'color:'+RED+';':''))}${ZT(N(z.np),zb,ln)}${ZT(N(Math.round(z.avg)),zb,ln)}${ZT(esc(z.jarak||''),zb,ln+'color:#475569;font-size:'+(FZ-1)+'px;font-weight:600;letter-spacing:.03em;border-left:2px solid #aeb6d3;','center')}${ZT(esc(z.area||''),zb,ln+'color:#334155;','left')}</tr>`;
   });
@@ -3593,7 +3593,7 @@ function simBuildM(R,o){
   const t2h=`<thead><tr>${hh.map((h,i)=>th(h,NAVY,'',i?(i===7?'border-left:2px solid #8f99c4;':''):'border-left:0;',FZ,'6px 9px')).join('')}</tr></thead>`;
   const t2f=`<tfoot><tr>${ZT('TOTAL',TOT,FT+'letter-spacing:.06em;','center').replace('<td ','<td colspan="3" ')}${ZT(N(gn),TOT,FT)}${ZT(N(gp),TOT,FT)}${ZT(N(gnp),TOT,FT)}${ZT(gnp?N(Math.round(gp/gnp)):'0',TOT,FT)}${ZT('',TOT,FT+'border-left:2px solid #aeb6d3;').replace('<td ','<td colspan="2" ')}</tr></tfoot>`;
   const t2=wrap(`<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;min-width:${o.web?960:0}px">${t2h}<tbody>${zr}</tbody>${t2f}</table>`);
-  const lg=(anyMv||anyHi||anyTt)?`<div style="${FF}font-size:11px;color:${MU};padding:7px 2px 0">${anyMv?'* Zona dipindah jadwalnya &#160;&#160;':''}${anyHi?'<span style="color:'+RED+';font-weight:700">▲</span> PB di atas 300 ctn &#160;&#160;':''}${anyTt?'† termasuk PB titipan (tonase saja, tidak mengurangi stok)':''}</div>`:'';
+  const lg=(anyMv||anyHi||anyTt)?`<div style="${FF}font-size:11px;color:${MU};padding:7px 2px 0">${anyMv?'* Zona dipindah jadwalnya &#160;&#160;':''}${anyHi?'<span style="color:'+RED+';font-weight:700">▲</span> PB di atas '+(window.PB_ZMAX||300)+' ctn &#160;&#160;':''}${anyTt?'† termasuk PB titipan (tonase saja, tidak mengurangi stok)':''}</div>`:'';
   const ttl=t=>`<div style="${FF}font-weight:800;font-size:12.5px;letter-spacing:.06em;color:${NAVY};padding:18px 0 8px">${t}</div>`;
   /* ringkasan: kartu putih polos, hanya angka */
   const last=R.dates.length-1,neg=R.items.filter(i=>i.stock-i.pb.reduce((a,b)=>a+b,0)<0).length,pbAll=pbT.reduce((a,b)=>a+b,0);
