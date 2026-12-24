@@ -608,7 +608,9 @@
     const EJ = await loadExcelJS(), wb = new EJ.Workbook(), ob = d.outbound || {};
     // Download Master kini hanya berisi sheet PB (sheet JADWAL, SIMULASI OUTBOUND, PB PER CABANG, STOCK-DC VS PB, PERLU REVISI dihilangkan)
     const pm = await mergePemenuhan(ob, d.rows || []);   // Pemenuhan Selisih: FISIK / NPB masuk baris toko + item yang sama
-    const b = await buildRekapBook({ names: d.names, rows: pm.rows, titipan: (await titipanRows(ob)).concat(pm.extra) }, true, wb, { sheetName: 'PB', noRevisi: true });   // hanya sheet PB (+ PB TITIPAN di baris paling bawah)
+    // "TURUN SESUAI TOKO" tidak perlu ditulis di Master: KETR dikosongkan sehingga barisnya juga tidak diblok warna (keterangan lain pada baris yang sama tetap ada)
+    const tanpaSesuai = x => Object.assign({}, x, { ket: String(x.ket == null ? '' : x.ket).split('·').map(t => t.trim()).filter(t => t && t.toUpperCase().replace(/\s+/g, ' ') !== 'TURUN SESUAI TOKO').join(' · ') });
+    const b = await buildRekapBook({ names: d.names, rows: pm.rows.map(tanpaSesuai), titipan: (await titipanRows(ob)).concat(pm.extra).map(tanpaSesuai) }, true, wb, { sheetName: 'PB', noRevisi: true });   // hanya sheet PB (+ PB TITIPAN di baris paling bawah)
     return { wb: wb, bad: b.bad };
   }
 
