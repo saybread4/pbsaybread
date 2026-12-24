@@ -40,67 +40,6 @@
   const setKp = (i, html) => { const el = Q('#brKp' + i); if (el) el.outerHTML = html.replace('<div ', '<div id="brKp' + i + '" '); };
   const fail = (id, e) => { const el = Q(id); if (el) el.innerHTML = '<div class="note" style="color:#b00020">Gagal memuat: ' + E((e && e.message) || e) + '</div>'; };
 
-  async function beranda() {
-    const v = Q('#vBeranda'); if (!v || !adm()) return;
-    css(); const me = ++run, d = gD();
-    const upd = String(d.upd || '').slice(0, 10), umur = /^\d{4}-\d\d-\d\d$/.test(upd) ? Math.round((Date.parse(today()) - Date.parse(upd)) / 864e5) : null;
-    v.innerHTML = '<div class="br-f" style="justify-content:flex-end"><button class="b s" id="brRl">Muat ulang</button></div><div class="br-kp">'
-      + card('Data update', umur == null ? '-' : tgl(upd), umur == null ? 'belum diisi' : umur <= 0 ? 'hari ini' : umur + ' hari yang lalu', umur == null || umur > 2)
-      + [1, 2, 3].map(i => '<div class="card" id="brKp' + i + '"><small>Memuat…</small><b>…</b></div>').join('')
-      + card('Input PB', d.open ? 'Dibuka' : 'Ditutup', 'status untuk user non-admin') + '</div>'
-      + sec('brDsi', 'Item dengan DSI di bawah target') + sec('brPo', 'PO Takaki: kirim 7 hari ke depan') + sec('brZona', 'PB per zona');
-    Q('#brRl').onclick = beranda;
-
-    // 1. DSI (data sama dengan PO TAKAKI)
-    const stok = async () => {
-      const R = await window.PBPOTAKAKI.ringkas(); if (me !== run) return;
-      const low = R.items.filter(x => !x.disc && x.qc > 0 && x.d1 < x.target).sort((a, b) => a.d1 - b.d1);
-      const sisa = low.filter(x => x.d2 < x.target).length;
-      setKp(1, card('DSI di bawah target', low.length + ' item', R.pos.length ? sisa + ' item masih kurang setelah draft PO' : 'belum ada draft PO', sisa > 0));
-      Q('#brDsi').innerHTML = table([['Item'], ['Est. stock (ctn)', 1], ['QPD', 1], ['DSI awal', 1], ['Target', 1], ['DSI setelah PO', 1]],
-        low.map(x => '<tr><td>' + E(x.desk) + '</td><td class="r">' + n0(x.s1) + '</td><td class="r">' + n0(x.qc) + '</td><td class="r br-red">' + n0(Math.floor(x.d1)) + '</td><td class="r">' + n0(x.target) + '</td><td class="r' + (x.d2 < x.target ? ' br-red' : '') + '">' + n0(Math.floor(x.d2)) + '</td></tr>'),
-        'Semua item sudah mencapai target DSI.')
-        + (R.pos.length ? '<div class="br-d">Draft PO di PO TAKAKI: ' + R.pos.map(p => 'PO ' + p.no + ' (' + E(tgl(p.tgl)) + ', ' + n0(p.ctn) + ' ctn)').join(' · ') + '</div>' : '');
-    };
-    // 2. PO 7 hari ke depan (Stock DCF > Rekap PO)
-    const po = async () => {
-      const SD = window.PBSTOKDCF; await SD.est15(false); if (me !== run) return;
-      const a = today(), z = addD(a, 6), per = {};
-      SD.X.poM.forEach((q, k) => { const t = k.split('|')[0]; if (t >= a && t <= z && Number(q) > 0) { const p = per[t] || (per[t] = { ctn: 0, item: 0 }); p.ctn += Number(q); p.item++; } });
-      const ds = Object.keys(per).sort(), tot = ds.reduce((s, t) => s + per[t].ctn, 0);
-      setKp(2, card('PO 7 hari ke depan', n0(tot) + ' ctn', ds.length + ' tanggal kirim'));
-      Q('#brPo').innerHTML = table([['Tanggal kirim'], ['Item', 1], ['CTN', 1]],
-        ds.map(t => '<tr><td>' + E(tgl(t)) + '</td><td class="r">' + n0(per[t].item) + '</td><td class="r">' + n0(per[t].ctn) + '</td></tr>'),
-        'Belum ada PO di Rekap PO untuk 7 hari ke depan.');
-    };
-    // 3. PB per zona (+ titipan & pemenuhan minggu depan) terhadap maksimal CTN per zona
-    const zona = async () => {
-      const mg = senDepan();
-      const extra = async fn => { const r = await sb().rpc(fn, { p_minggu: mg }); if (r.error) { if (r.error.code === 'PGRST202') return []; throw new Error(r.error.message); } return r.data || []; };
-      const [pb, cfg, tt, pm] = await Promise.all([api('getZonaCab'), api('zonaCfgGet'), extra('titipan_tonase'), extra('pemenuhan_tonase')]);
-      if (me !== run) return;
-      const max = Number(cfg && cfg.max) || 300, per = {};
-      const add = (z, k, q) => { z = normZ(z); if (!z || z === '-') return; const p = per[z] || (per[z] = { pb: 0, tt: 0, pm: 0 }); p[k] += Number(q) || 0; };
-      (pb || []).forEach(r => add(r.zn, 'pb', r.pb)); tt.forEach(r => add(r.zona, 'tt', r.ctn)); pm.forEach(r => add(r.zona, 'pm', r.ctn));
-      const zs = Object.keys(per).sort(), tot = z => per[z].pb + per[z].tt + per[z].pm, over = zs.filter(z => tot(z) > max).length;
-      setKp(3, card('Zona melebihi maksimal', over + ' zona', 'dari ' + zs.length + ' zona · maks. ' + n0(max) + ' ctn', over > 0));
-      Q('#brZona').innerHTML = table([['Zona'], ['PB', 1], ['Titipan', 1], ['Pemenuhan', 1], ['Total', 1], ['Terhadap maks.']],
-        zs.map(z => { const p = per[z], t = tot(z); return '<tr><td>' + E(z) + '</td><td class="r">' + n0(p.pb) + '</td><td class="r">' + n0(p.tt) + '</td><td class="r">' + n0(p.pm) + '</td><td class="r' + (t > max ? ' br-red' : '') + '">' + n0(t) + '</td><td><div class="br-bar"><i class="' + (t > max ? 'o' : '') + '" style="width:' + Math.min(100, t / max * 100) + '%"></i></div></td></tr>'; }),
-        'Belum ada PB.');
-    };
-    stok().catch(e => { if (me === run) { fail('#brDsi', e); setKp(1, card('DSI di bawah target', '-', 'gagal memuat', true)); } });
-    po().catch(e => { if (me === run) { fail('#brPo', e); setKp(2, card('PO 7 hari ke depan', '-', 'gagal memuat', true)); } });
-    zona().catch(e => { if (me === run) { fail('#brZona', e); setKp(3, card('Zona melebihi maksimal', '-', 'gagal memuat', true)); } });
-  }
-
-  /* ====================== LOG AKTIVITAS ====================== */
-  const TBL = { pb: 'PB', pb_titipan: 'PB Titipan', pb_titipan_item: 'Item PB Titipan', pb_titipan_kode: 'Kode PB Titipan', pb_pemenuhan: 'Pemenuhan Selisih',
-    stokdcf_item: 'Item Stock DCF', stokdcf_ed: 'Data Exp Date', stokdcf_po: 'Rekap PO', potakaki_po: 'PO TAKAKI (mobil)', potakaki_po_item: 'PO TAKAKI (pallet)', potakaki_cfg: 'Setting PO TAKAKI',
-    dcf_item: 'DCF item', dcf_po: 'DCF PO', dcf_po_line: 'DCF PO item', dcf_inbound: 'DCF inbound', dcf_stok_batch: 'DCF stok',
-    jadwal_ovr: 'Jadwal pindah', jadwal_libur: 'Jadwal libur', settings: 'Setting', users: 'Pengguna', item: 'Master item', master_cabang: 'Master cabang' };
-  const AKSI = { INSERT: 'Tambah', UPDATE: 'Ubah', DELETE: 'Hapus' };
-  const KUNCI = ['id', 'key', 'po_id', 'plu_dc', 'plu', 'tgl', 'kode', 'deskripsi'];
-  const NAMA = ['nama', 'username', 'penerima', 'kode', 'deskripsi', 'plu_dc', 'plu', 'key', 'tgl'];
   const L = { rows: [], n: 0, more: false, tabel: '', nama: '', dari: '', sampai: '' };
   const val = v => { if (v == null || v === '') return '(kosong)'; const s = typeof v === 'object' ? JSON.stringify(v) : String(v); return s.length > 60 ? s.slice(0, 60) + '…' : s; };
   const label = r => NAMA.filter(k => r[k] != null && r[k] !== '').slice(0, 3).map(k => val(r[k])).join(' · ') || Object.keys(r).slice(0, 3).map(k => k + ': ' + val(r[k])).join(', ');
@@ -154,26 +93,18 @@
 
   /* ====================== menu ====================== */
   function mount() {
-    const nbL = Q('#nbL'); if (!nbL || Q('#nbBR')) return;
-    const tombol = (id, ico, text) => { const b = document.createElement('button'); b.className = 'nb'; b.id = id; b.style.display = 'none';
-      b.innerHTML = '<span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-' + ico + '"/></svg></span><span class="nt">' + text + '</span>'; return b; };
-    const halaman = id => { const v = document.createElement('div'); v.id = id; v.style.display = 'none'; Q('main .wrap').appendChild(v); return v; };
-    const br = tombol('nbBR', 'spark', 'Beranda'), lg = tombol('nbLog', 'clip', 'Log Aktivitas');
-    nbL.parentNode.insertBefore(br, nbL);
-    const navs = document.querySelectorAll('nav .nb'); navs[navs.length - 1].after(lg);
-    const vb = halaman('vBeranda'), vl = halaman('vLog');
-    VID.beranda = '#vBeranda'; VID.log = '#vLog';
-    const av = window.applyView; window.applyView = function (x) { av(x); br.classList.toggle('on', x === 'beranda'); lg.classList.toggle('on', x === 'log'); };
-    br.onclick = e => { e.stopPropagation(); if (!adm()) return; window.showView('beranda'); beranda(); };
-    lg.onclick = e => { e.stopPropagation(); if (!adm()) return; window.showView('log'); logPage(); };
-    // administrator langsung masuk ke Beranda sekali setelah login, kecuali sudah memilih menu lain
-    let sudah = false;
-    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.nb')) sudah = true; }, true);
+    const nbL = Q('#nbL'); if (!nbL || Q('#nbLog')) return;
+    const b = document.createElement('button'); b.className = 'nb'; b.id = 'nbLog'; b.style.display = 'none';
+    b.innerHTML = '<span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-clip"/></svg></span><span class="nt">Log Aktivitas</span>';
+    const navs = document.querySelectorAll('nav .nb'); navs[navs.length - 1].after(b);
+    const vl = document.createElement('div'); vl.id = 'vLog'; vl.style.display = 'none'; Q('main .wrap').appendChild(vl);
+    VID.log = '#vLog';
+    const av = window.applyView; window.applyView = function (x) { av(x); b.classList.toggle('on', x === 'log'); };
+    b.onclick = e => { e.stopPropagation(); if (!adm()) return; window.showView('log'); logPage(); };
     setInterval(() => {
-      const d = gD(), isA = adm(); br.style.display = lg.style.display = isA ? '' : 'none';
-      if (!isA && (vb.style.display !== 'none' || vl.style.display !== 'none')) window.showView('lap');
-      if (!d) { sudah = false; run++; L.rows = []; vb.innerHTML = vl.innerHTML = ''; return; }
-      if (!sudah && isA && VIEW === 'lap') { sudah = true; br.click(); }
+      const d = gD(), isA = adm(); b.style.display = isA ? '' : 'none';
+      if (!isA && vl.style.display !== 'none') window.showView('lap');
+      if (!d) { run++; L.rows = []; vl.innerHTML = ''; }
     }, 500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
