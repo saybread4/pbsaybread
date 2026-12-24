@@ -1416,10 +1416,12 @@ function toast(m,err){const t=$('#toast');t.textContent=m;t.className=err?'err':
 function pbWarn(msg){
   let ov=document.getElementById('pbWn');
   if(!ov){ov=document.createElement('div');ov.id='pbWn';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(ov)}
-  ov.innerHTML='<div role="alertdialog" style="background:#fff;color:#1b1f3b;border-radius:14px;border-top:6px solid #dc2626;padding:18px;max-width:380px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:13.5px;line-height:1.5"><b style="color:#b91c1c;font-size:15px">⚠ PB melebihi batas</b><div style="white-space:pre-line;margin:8px 0 14px"></div><div style="text-align:right"><button type="button" class="b">Mengerti</button></div></div>';
-  ov.querySelector('div div').textContent=msg;
+  ov.innerHTML='<div role="alertdialog" style="background:#fff;color:#1b1f3b;border-radius:14px;border-top:6px solid #dc2626;padding:18px;max-width:380px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:13.5px;line-height:1.5"><b style="color:#b91c1c;font-size:15px">⚠ PB melebihi batas</b><div data-msg style="white-space:pre-line;margin:8px 0 14px"></div><div style="text-align:right"><button type="button" class="b">Mengerti</button></div></div>';
+  ov.querySelector('[data-msg]').textContent=msg;
   ov.querySelector('button').onclick=()=>ov.remove();
+  ov.onclick=e=>{if(e.target===ov)ov.remove()};   /* klik area gelap juga menutup */
 }
+document.addEventListener('keydown',e=>{const w=e.key==='Escape'&&document.getElementById('pbWn');if(w)w.remove()});
 function failH(e){const m=(e&&e.message)||String(e);if(/JATAH:/.test(m)){pbWarn(m.replace(/^.*?JATAH:\s*/,''));setStat('Tidak tersimpan: melebihi batas','err');return}if(/TUTUP/.test(m)){if(D){D.open=false;applyAccess();toast('Input PB & PB Manual ditutup oleh administrator',true)}return}if(/SESSION/.test(m))showLogin('Sesi berakhir, silakan login kembali.');else toast(m,true);setStat('Gagal: '+m,'err')}
 function setStat(t,c){const s=$('#stat');s.textContent=t;s.className=c||''}
 const deb=(ms,fn)=>{let t;return()=>{clearTimeout(t);t=setTimeout(fn,ms)}};
