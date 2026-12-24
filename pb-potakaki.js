@@ -771,6 +771,37 @@
     const pcs = pos.map((po, k) => rows.reduce((a, r) => a + r.pcs[k], 0));
     return { rows, pos, T, pcs, d1: T.qc > 0 ? T.s1 / T.qc : null, d2: T.qc > 0 ? T.s2 / T.qc : null, avg: rows.length ? T.s1 / rows.length : 0 };
   }
+  // ---------------- simpan ke Stock DCF > Rekap PO ----------------
+  // CTN tiap PO masuk ke kolom tanggal kirimnya. PO dengan tanggal sama dijumlah. Angka lama di tanggal itu diganti (bukan ditambah).
+  let savingRk = false;
+  async function saveRekap() {
+    if (savingRk) return;
+    const D = kirimData(), SD = window.PBSTOKDCF, by = new Map(), skip = [];
+    const ids = new Map(SD.X.items.map(i => [String(i.plu_dc).trim(), i.plu_dc]));
+    D.pos.forEach((po, k) => {
+      if (!D.T.ctn[k]) return;                       // PO kosong
+      if (!po.tgl_kirim) { skip.push('PO ' + (k + 1)); return; }
+      const m = by.get(po.tgl_kirim) || new Map(); by.set(po.tgl_kirim, m);
+      D.rows.forEach(r => { const id = ids.get(String(r.plu).trim()); if (id != null) m.set(id, (m.get(id) || 0) + r.ctn[k]); });
+    });
+    if (!by.size) return msg(skip.length ? 'Isi dulu tanggal kirim PO' : 'Belum ada isi PO yang bisa disimpan', true);
+    const dates = [...by.keys()].sort(), rows = [];
+    dates.forEach(d => by.get(d).forEach((qty, plu_dc) => rows.push({ tgl: d, plu_dc, qty })));
+    const run = async () => {
+      savingRk = true;
+      try {
+        must(await sbc().from('stokdcf_po').upsert(rows, { onConflict: 'tgl,plu_dc' }));
+        rows.forEach(r => SD.X.poM.set(r.tgl + '|' + r.plu_dc, r.qty));
+        msg('Tersimpan ke Rekap PO: ' + dates.map(dmm).join(', ') + (skip.length ? ' · belum masuk (tanpa tanggal): ' + skip.join(', ') : ''));
+      } catch (e) { msg('Gagal menyimpan ke Rekap PO: ' + e.message, true); }
+      savingRk = false;
+    };
+    try {
+      const lama = must(await sbc().from('stokdcf_po').select('tgl,plu_dc,qty').in('tgl', dates));
+      const beda = dates.filter(d => lama.some(r => r.tgl === d && Number(r.qty) > 0 && by.get(d).has(r.plu_dc) && by.get(d).get(r.plu_dc) !== Number(r.qty)));
+      ask(beda.length ? 'Rekap PO tanggal ' + beda.map(dmm).join(', ') + ' sudah berisi angka lain. Ganti dengan angka PO ini?' : 'Simpan PO ke Rekap PO tanggal ' + dates.map(dmm).join(', ') + '?', run, beda.length ? 'Ganti' : 'Simpan');
+    } catch (e) { msg('Gagal membaca Rekap PO: ' + e.message, true); }
+  }
   // Tampilan lembar PO: palet navy + emas + teal, garis tipis, baris zebra, sudut membulat. Gaya inline agar sama di halaman dan JPG.
   const KFF = "font-family:'Segoe UI','Helvetica Neue',Calibri,Arial,sans-serif;";
   const KC = { navy: '#232b63', nav2: '#323b7c', ink: '#1e2547', mu: '#6b7399', ln: '#e6e9f2', zeb: '#f8f9fc', soft: '#eef0f8', gold: '#f5b800', goldS: '#fff3c7', teal: '#0e7c7b', tealS: '#dff2f0', core: '#34b27b', coreS: '#eaf7f0', disc: '#e5737f', discS: '#fdeff1', dash: '#b4bad0' };
@@ -823,6 +854,7 @@
   function kirimPage() {
     let h = '<div class="pt-card"><div class="pt-row"><div><label class="k">Tanggal PO</label><br><input type="date" class="in" id="ptTgl" value="' + E(tglPO()) + '"></div>'
       + '<button class="b s" id="ptTglNow" title="Kembali otomatis ke hari ini">Hari ini</button>'
+      + (P.pos.length ? '<button class="pt-btn gd" id="ptRekap" title="Masukkan jumlah CTN tiap PO ke Stock DCF > Rekap PO, sesuai tanggal kirimnya">' + ic('down') + ' Simpan ke Rekap PO</button>' : '')
       + '<span class="pt-s" style="padding-bottom:6px">Data (item, stock, PO 1-' + Math.max(1, P.pos.length) + ') diambil dari Hitung PO. Tanggal kirim tiap PO bisa diisi langsung di header tabel.</span></div></div>';
     if (!P.pos.length) h += '<div class="card empty" style="margin-top:10px">Belum ada PO. Tambah PO (mobil) di tab <b>Hitung PO</b> terlebih dulu.</div>';
     h += '<div class="pt-wrap" style="margin-top:10px;border:1px solid #dde1ee;border-radius:14px;box-shadow:0 2px 10px rgba(35,43,99,.08)">' + kirimDoc(true) + '</div>';
@@ -978,6 +1010,7 @@
       const dtp = e.target.closest('input.pt-dt'); if (dtp && dtp.showPicker) { try { dtp.showPicker(); } catch (er) { /* browser lama: pakai kalender bawaan */ } }
       const sg = e.target.closest('#ptSeg button'); if (sg) { e.stopPropagation(); P.tab = sg.dataset.t; return paint(); }
       if (e.target.closest('#ptTglNow')) { P.tglPO = ''; return paint(); }
+      if (e.target.closest('#ptRekap')) return saveRekap();
       const rm = e.target.closest('.pt-rm'); if (rm) { e.stopPropagation(); return rmItem(rm.dataset.rm); }
       const x = e.target.closest('.pt-x'); if (x) { e.stopPropagation(); return delPO(x.dataset.del); }
       const dl = e.target.closest('#ptDl'); if (dl) { e.stopPropagation(); const w = dl.closest('.dmw'), o = w.classList.contains('open'); w.classList.toggle('open', !o); return; }
