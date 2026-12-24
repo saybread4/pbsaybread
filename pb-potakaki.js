@@ -763,14 +763,15 @@
   const tglPOText = () => { const t = tglPO(); return pd(t).getUTCDate() + ' ' + MONL[pd(t).getUTCMonth()] + " '" + String(pd(t).getUTCFullYear()).slice(2); };
   const kirimLabel = (po, i) => 'PO ' + (i + 1) + ' (kirim ' + (po.tgl_kirim ? dml(po.tgl_kirim) : '? ' + MONL[pd(P.reqFrom).getUTCMonth()]) + ')';
   const kirimFname = ext => 'PO TAKAKI ' + tglPO() + '.' + ext;
-  // nama file Excel: ORDER TAKAKI 24.12.2026 est Kirim 4-8 Jan '27 (tanggal kirim belum diisi: ？)
+  // nama file Excel: ORDER TAKAKI 24.12.2026 Kirim 5 6 7 9 10 Jan '27
+  // belum ada tanggal kirim: ... est Kirim ？ Jan '27 ; baru sebagian: ... est Kirim 5 6 ？ Jan '27
   // "？" lebar dipakai karena "?" biasa tidak boleh ada di nama file Windows
   const kirimXlsName = () => {
-    const d = s => pd(s).getUTCDate(), m = s => MON[pd(s).getUTCMonth()], y = s => "'" + String(pd(s).getUTCFullYear()).slice(2);
-    const t = tglPO(), tg = P.pos.map(po => po.tgl_kirim).filter(Boolean).sort(), a = tg[0], z = tg[tg.length - 1];
-    const est = !a ? '？ ' + m(P.reqFrom) + ' ' + y(P.reqFrom)
-      : (a === z ? d(a) : d(a) + (m(a) === m(z) ? '' : ' ' + m(a)) + '-' + d(z)) + ' ' + m(z) + ' ' + y(z);
-    return 'ORDER TAKAKI ' + t.slice(8, 10) + '.' + t.slice(5, 7) + '.' + t.slice(0, 4) + ' est Kirim ' + est + '.xlsx';
+    const m = s => MON[pd(s).getUTCMonth()], y = s => "'" + String(pd(s).getUTCFullYear()).slice(2);
+    const t = tglPO(), tg = [...new Set(P.pos.map(po => po.tgl_kirim).filter(Boolean))].sort(), kurang = !tg.length || P.pos.some(po => !po.tgl_kirim);
+    const hari = tg.map((s, i) => pd(s).getUTCDate() + (i < tg.length - 1 && m(tg[i + 1]) !== m(s) ? ' ' + m(s) : '')).join(' ');
+    const z = tg[tg.length - 1] || P.reqFrom;
+    return 'ORDER TAKAKI ' + t.slice(8, 10) + '.' + t.slice(5, 7) + '.' + t.slice(0, 4) + (kurang ? ' est' : '') + ' Kirim ' + (hari ? hari + ' ' : '') + (kurang ? '？ ' : '') + m(z) + ' ' + y(z) + '.xlsx';
   };
   function kirimData() {
     const C = calc(), pos = P.pos, T = C.T;
