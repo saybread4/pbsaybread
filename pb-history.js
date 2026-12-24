@@ -127,6 +127,7 @@
       + '<span class="cnt">Minggu ini: ' + n0(w.toko) + ' toko · ' + n0(w.total) + ' ctn</span></div>'
       + '<div class="hvbar"><select class="in" id="hsCab">' + cabOpts(HIS.rows || [], HIS.cab) + '</select><input class="in" id="hsQ" placeholder="Cari kode / toko / BAS / zona / item…" value="' + E(HIS.q) + '">'
       + '<span class="cnt">' + (HIS.rows ? n0(list.length) + ' baris · ' + n0(tot) + ' ctn' : '') + '</span><span style="flex:1"></span>'
+      + '<select class="in" id="hsRg" title="Rentang unduhan" style="max-width:200px"><option value="1"' + (HIS.rg === '1' ? ' selected' : '') + '>Minggu ini saja</option><option value="4"' + (HIS.rg === '4' ? ' selected' : '') + '>4 minggu terakhir</option><option value="8"' + (!HIS.rg || HIS.rg === '8' ? ' selected' : '') + '>8 minggu (±2 bulan)</option><option value="13"' + (HIS.rg === '13' ? ' selected' : '') + '>13 minggu (±3 bulan)</option><option value="0"' + (HIS.rg === '0' ? ' selected' : '') + '>Semua minggu</option></select>'
       + '<button type="button" class="b s" id="hsCsv"' + (HIS.rows ? '' : ' disabled') + '>' + ic('filetext') + 'Download CSV</button></div>'
       + (HIS.rows ? '<div id="hsTb">' + tableHTML(list, HIS, false) + '</div>' : '<div class="card empty"><span class="spin"></span><div>Memuat…</div></div>') + '</div>';
   }
@@ -141,12 +142,32 @@
       call('getHistory', [m], r => { HIS.rows = r || []; HIS.loaded = m; renderHis(); });
     });
   }
+  /* unduh CSV: minggu terpilih, atau beberapa minggu terakhir (mengikuti filter cabang & pencarian) */
+  const cache = {};
+  function getWeek(m, ok, er) { if (cache[m]) return ok(cache[m]); call('getHistory', [m], r => { cache[m] = r || []; ok(cache[m]); }, er); }
   function csvHis() {
-    const list = filt(HIS.rows || [], HIS), q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const lines = [['MINGGU', 'CAB', 'KODE', 'TOKO', 'BAS', 'ZONA', 'DESKRIPSI', 'TGL_KIRIM', 'PB_FINAL', 'SUMBER'].join(',')]
-      .concat(list.map(r => [HIS.minggu, r[1], r[2], r[3], r[4], r[5], r[6], r[8], r[7], r[9]].map(q).join(',')));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'History_PB_' + HIS.minggu + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    const W = (INFO && INFO.weeks) || [], rg = HIS.rg == null ? '8' : HIS.rg, btn = Q('#hsCsv');
+    let weeks;
+    if (rg === '1') weeks = [HIS.minggu];
+    else { const i0 = Math.max(0, W.findIndex(x => x.minggu === HIS.minggu)); weeks = W.slice(i0, rg === '0' ? undefined : i0 + (+rg)).map(x => x.minggu); }
+    if (!weeks.length) return;
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', lines = [['MINGGU', 'CAB', 'KODE', 'TOKO', 'BAS', 'ZONA', 'DESKRIPSI', 'TGL_KIRIM', 'PB_FINAL', 'SUMBER'].join(',')];
+    let i = 0, tot = 0; const old = btn ? btn.innerHTML : '';
+    const stop = () => { if (btn) { btn.disabled = false; btn.innerHTML = old; } };
+    if (btn) btn.disabled = true;
+    (function next() {
+      if (i >= weeks.length) {
+        stop();
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+        a.download = 'History_PB_' + weeks[weeks.length - 1] + (weeks.length > 1 ? '_sd_' + weeks[0] : '') + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+        msg(tot + ' baris dari ' + weeks.length + ' minggu diunduh'); return;
+      }
+      const m = weeks[i]; if (btn) btn.textContent = 'Mengunduh ' + (i + 1) + '/' + weeks.length + '…';
+      getWeek(m, rows => {
+        filt(rows, HIS).forEach(r => { lines.push([m, r[1], r[2], r[3], r[4], r[5], r[6], r[8], r[7], r[9]].map(q).join(',')); tot++; });
+        i++; next();
+      }, e => { stop(); msg(String((e && e.message) || e), true); });
+    })();
   }
 
   /* ---------- event ---------- */
@@ -172,6 +193,7 @@
     const t = e.target;
     if (t.id === 'rnCab') { RUN.cab = t.value; RUN.lim = 300; renderRun(); }
     else if (t.id === 'hsCab') { HIS.cab = t.value; HIS.lim = 300; renderHis(); }
+    else if (t.id === 'hsRg') { HIS.rg = t.value; }
     else if (t.id === 'hsWk') { HIS.minggu = t.value; HIS.cab = ''; HIS.q = ''; loadHis(true); }
   });
   window.PBHistory = { reload: () => { INFO = null; RUN.rows = null; HIS.rows = null; loadInfo(true); } };
