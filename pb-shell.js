@@ -43,6 +43,8 @@
     log: ['Log Aktivitas', 'Siapa mengubah apa dan kapan'],
     lap: ['Input PB', 'Isi dan periksa PB per toko'],
     edit: ['PB Manual', 'Tambah dan ubah PB manual'],
+    run: ['PB Berjalan', 'Lihat dan revisi PB minggu berjalan'],
+    hist: ['History PB', 'PB final minggu-minggu sebelumnya'],
     titipan: ['PB Titipan', 'PB di luar toko reguler, dihitung ke tonase zona'],
     pemenuhan: ['Pemenuhan Selisih', 'Penggantian item kurang / lebih (+/-) dari kiriman sebelumnya'],
     jdw: ['Jadwal Kirim', 'Jadwal pengiriman per zona'],
@@ -53,7 +55,7 @@
     potakaki: ['PO TAKAKI', 'Hitung dan kirim PO per mobil'],
     setting: ['Setting', 'Pengaturan item, PO, toko, akses, dan tampilan']
   };
-  const NBMAP = { beranda: '#nbBR', log: '#nbLog', lap: '#nbL', edit: '#nbM', titipan: '#nbTT', pemenuhan: '#nbPM', jdw: '#nbJ', sim: '#nbSim', cab: '#nbC', info: '#nbI', sdcf: '#nbSD', potakaki: '#nbPT', setting: '#nbS' };
+  const NBMAP = { beranda: '#nbBR', log: '#nbLog', lap: '#nbL', edit: '#nbL', run: '#nbRun', hist: '#nbHS', titipan: '#nbTT', pemenuhan: '#nbPM', jdw: '#nbJ', sim: '#nbSim', cab: '#nbC', info: '#nbI', sdcf: '#nbSD', potakaki: '#nbPT', setting: '#nbS' };
 
   function hello() {
     const h = new Date().getHours();

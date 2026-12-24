@@ -15,6 +15,7 @@
   const say = (m, err) => { try { if (typeof toast === 'function') toast(m, !!err); } catch (e) { /* abaikan */ } };
 
   const PANES = [
+    { id: 'history', t: 'History PB', s: 'Revisi PB berjalan & simpan history', ic: 'gear', admin: true },
     { id: 'zona', t: 'Tonase Zona', s: 'Batas CTN & peringatan BAS', ic: 'gear', admin: true },
     { id: 'item', t: 'Item', s: 'PLU, CORE, DISC, aktif', ic: 'package', admin: true },
     { id: 'po', t: 'PO TAKAKI', s: 'Target DSI, kendaraan', ic: 'truck', admin: true },
@@ -55,7 +56,7 @@
     clearInterval(ST.tmr); ST.tmr = 0;
     const el = Q('#stPane'); if (!el) return;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
-    ({ zona: paneZona, item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, arsip: paneArsip }[ST.pane] || paneTampil)(el);
+    ({ history: paneHistory, zona: paneZona, item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, arsip: paneArsip }[ST.pane] || paneTampil)(el);
   }
 
   /* ---------------- Item (memakai pb-stokdcf.js) ---------------- */
@@ -251,6 +252,34 @@
     };
     Q('#jDel', box).onclick = () => store(sk(sel), null, 'Jatah dihapus.');
     draw();
+  }
+
+  /* ---------------- revisi PB berjalan & History PB ---------------- */
+  async function paneHistory(el) {
+    const rd1 = async k => { const r = await sbc().from('settings').select('value').eq('key', k).maybeSingle(); return r.data ? r.data.value : null; };
+    let rev = false, mg = '';
+    try { rev = (await rd1('revisi_berjalan')) === true || (await rd1('revisi_berjalan')) === 'true'; mg = String((await rd1('pb_minggu')) || ''); } catch (e) { /* bawaan */ }
+    if (ST.pane !== 'history') return;
+    el.innerHTML = head('gear', 'History PB', 'Revisi PB minggu berjalan dan penyimpanan history')
+      + '<div class="sc"><h4>Revisi PB minggu berjalan</h4><p>Bila aktif, pengguna bisa mengubah PB_FINAL minggu berjalan lewat menu <b>PB Berjalan</b>, hanya untuk baris dengan jadwal kirim hari ini atau setelahnya. Administrator selalu bisa.</p>'
+      + '<label><input type="checkbox" id="hvRev"' + (rev ? ' checked' : '') + '> Aktifkan revisi PB berjalan untuk pengguna</label></div>'
+      + '<div class="sc"><h4>Minggu PB aktif</h4><p>Tanggal <b>Senin</b> dari minggu kirim isi tabel PB saat ini. Diisi otomatis saat PB dikosongkan (Senin berikutnya). History minggu ini tersimpan otomatis setelah minggunya lewat.</p>'
+      + '<input type="date" id="hvMg" value="' + mg + '" style="padding:6px 10px"></div>'
+      + '<div style="margin-top:10px"><button type="button" class="b p" id="hvSave">Simpan pengaturan</button> <button type="button" class="b s" id="hvNow">Simpan PB sekarang ke History</button> <span id="hvMsg"></span></div>';
+    const say = t => { Q('#hvMsg').textContent = t; };
+    Q('#hvSave').onclick = async () => {
+      say('Menyimpan...');
+      const a = await sbc().from('settings').upsert({ key: 'revisi_berjalan', value: Q('#hvRev').checked });
+      const b = Q('#hvMg').value ? await sbc().from('settings').upsert({ key: 'pb_minggu', value: Q('#hvMg').value }) : { error: null };
+      say(a.error || b.error ? 'Gagal: ' + (a.error || b.error).message : 'Tersimpan.');
+      if (window.PBHistory) window.PBHistory.reload();
+    };
+    Q('#hvNow').onclick = () => {
+      const m = Q('#hvMg').value; if (!m) { say('Isi Minggu PB aktif dulu.'); return; }
+      if (!confirm('Simpan isi tabel PB saat ini ke History untuk minggu ' + m + '? History minggu itu akan diganti.')) return;
+      say('Menyimpan...');
+      window.PBAPI.call('historySimpan', [m], c => { say(c + ' baris disimpan ke History.'); if (window.PBHistory) window.PBHistory.reload(); }, e => say('Gagal: ' + ((e && e.message) || e)));
+    };
   }
 
   async function paneZona(el) {

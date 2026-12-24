@@ -856,6 +856,11 @@
     async getZonaBas(zk) { return rpc('get_zona_bas', { p_zk: zk || [] }); },       // migrasi-zona-bas.sql
     async getItemBas() { return rpc('get_item_bas'); },       // migrasi-item-bas.sql
     async zonaCfgGet() { const { data } = await sb.from('settings').select('value').eq('key', 'zona_cfg').maybeSingle(); return (data && data.value) || {}; },
+    async historyAuto() { return rpc('history_auto'); },                              // migrasi-history-pb.sql
+    async getHistoryMinggu() { return rpc('get_history_minggu'); },
+    async getHistory(minggu) { return rpc('get_history', { p_minggu: minggu }); },
+    async historyRevisi(items) { return rpc('history_revisi', { p: items }); },
+    async historySimpan(minggu) { return rpc('history_simpan', { p_minggu: minggu || null }); },
     async getJatahSaya() { return rpc('jatah_bas_saya'); },   // migrasi-kunci-jatah.sql
     async getZonaCab() { return rpc('get_zona_cab'); },       // migrasi-status-bas.sql
     async delCsvPB(token, cab) { await rpc('del_csv_pb', { p_cab: String(cab || '') }); return true; },
