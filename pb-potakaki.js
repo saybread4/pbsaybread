@@ -209,6 +209,13 @@
 #vPoTakaki .pt-act .ic{color:currentColor!important;stroke:currentColor}
 #vPoTakaki .pt-note{align-self:center;font-size:11.5px;color:var(--p-mu)}
 /* ===== tabel ===== */
+#vPoTakaki .pt-kbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:10px;padding:14px 16px;background:#fff;border:1px solid #dfe3f1;border-radius:14px;box-shadow:0 2px 10px rgba(20,30,70,.06)}
+#vPoTakaki .pt-kbar label{display:block;font-size:11px;font-weight:700;color:#6b7399;margin-bottom:4px}
+#vPoTakaki .pt-kbar input.in{width:170px!important;height:36px;box-sizing:border-box;margin:0}
+#vPoTakaki .pt-kbar button{height:36px;box-sizing:border-box;margin:0;padding:0 16px;font-size:13px;white-space:nowrap;border-radius:10px}
+#vPoTakaki .pt-kbar #ptRekap{margin-left:auto}
+#vPoTakaki .pt-kbar .n{flex-basis:100%;border-top:1px solid #eef0f7;padding-top:8px;font-size:12px;color:#6b7399}
+@media (max-width:560px){#vPoTakaki .pt-kbar #ptRekap{margin-left:0;width:100%;justify-content:center}}
 #vPoTakaki .pt-wrap{overflow-x:auto;overflow-y:hidden;margin-top:14px;border:1px solid #dfe3f1;border-radius:16px;background:#fff;box-shadow:0 2px 12px rgba(20,30,70,.07);max-width:100%}
 #vPoTakaki table.pt-tb{border-collapse:separate;border-spacing:0;font-size:12.5px;line-height:1.25;color:var(--p-ink);width:max-content!important;min-width:100%!important;max-width:none!important;table-layout:auto}
 #vPoTakaki .pt-tb th{position:sticky;top:0;z-index:2;background:var(--p-nv2);color:#fff;padding:8px 9px;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-align:center;white-space:nowrap;text-transform:uppercase;border-right:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07)}
@@ -852,10 +859,10 @@
     return h;
   }
   function kirimPage() {
-    let h = '<div class="pt-card"><div class="pt-row"><div><label class="k">Tanggal PO</label><br><input type="date" class="in" id="ptTgl" value="' + E(tglPO()) + '"></div>'
+    let h = '<div class="pt-kbar"><div class="f"><label for="ptTgl">Tanggal PO</label><input type="date" class="in" id="ptTgl" value="' + E(tglPO()) + '"></div>'
       + '<button class="b s" id="ptTglNow" title="Kembali otomatis ke hari ini">Hari ini</button>'
       + (P.pos.length ? '<button class="pt-btn gd" id="ptRekap" title="Masukkan jumlah CTN tiap PO ke Stock DCF > Rekap PO, sesuai tanggal kirimnya">' + ic('down') + ' Simpan ke Rekap PO</button>' : '')
-      + '<span class="pt-s" style="padding-bottom:6px">Data (item, stock, PO 1-' + Math.max(1, P.pos.length) + ') diambil dari Hitung PO. Tanggal kirim tiap PO bisa diisi langsung di header tabel.</span></div></div>';
+      + '<div class="n">Item, stock, dan PO 1-' + Math.max(1, P.pos.length) + ' diambil dari Hitung PO. Tanggal kirim tiap PO diisi di judul tabel.</div></div>';
     if (!P.pos.length) h += '<div class="card empty" style="margin-top:10px">Belum ada PO. Tambah PO (mobil) di tab <b>Hitung PO</b> terlebih dulu.</div>';
     h += '<div class="pt-wrap" style="margin-top:10px;border:1px solid #dde1ee;border-radius:14px;box-shadow:0 2px 10px rgba(35,43,99,.08)">' + kirimDoc(true) + '</div>';
     return h;
