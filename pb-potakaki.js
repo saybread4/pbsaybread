@@ -153,7 +153,7 @@
 
   // ---------------- status ----------------
   const P = { ready: false, loading: false, err: '', noTbl: false, run: 0, busy: false, mode: 'full',
-    periode: null, tab: 'hitung', tglPO: '', reqCustom: '', all: [], hid: new Set(), estDate: null, reqFrom: null, reqTo: null, rows: [], pos: [], pal: new Map(), info: {}, nw: 0,
+    periode: null, tab: 'hitung', tglPO: '', reqCustom: '', tt: [], all: [], hid: new Set(), estDate: null, reqFrom: null, reqTo: null, rows: [], pos: [], pal: new Map(), info: {}, nw: 0,
     cfg: { target: 30, cp: 77, kend: Object.assign({}, KEND0) } };
   const pk = (id, plu) => id + '|' + plu;
   const isDisc = plu => { const r = (P.all || []).find(x => x.plu === plu); return !!(r && r.disc); };
@@ -356,10 +356,11 @@
       P.pos = must(po);
       P.pal = new Map();
       if (P.pos.length) must(await s.from('potakaki_po_item').select('po_id,plu_dc,pallet').in('po_id', P.pos.map(p => p.id))).forEach(r => P.pal.set(pk(r.po_id, String(r.plu_dc).trim()), Number(r.pallet) || 0));
-      P.cfg = { target: 30, cp: 77, kend: Object.assign({}, KEND0) }; P.reqCustom = ''; P.hid = new Set();
+      P.cfg = { target: 30, cp: 77, kend: Object.assign({}, KEND0) }; P.reqCustom = ''; P.hid = new Set(); P.tt = [];
       must(cf).forEach(r => {
         if (r.key === 'item_hidden' && Array.isArray(r.value)) P.hid = new Set(r.value.map(v => String(v).trim()));
         if (r.key === 'request_text|' + P.periode && typeof r.value === 'string') P.reqCustom = r.value.trim();
+        if (r.key === 'po_titipan|' + P.periode && Array.isArray(r.value)) P.tt = r.value.map(t => ({ id: String(t.id), nama: String(t.nama || ''), ctn: Object.assign({}, t.ctn) }));
         if (r.key === 'target_dsi' && Number(r.value) > 0) P.cfg.target = Number(r.value);
         if (r.key === 'ctn_pallet' && Number(r.value) > 0) P.cfg.cp = Number(r.value);
         if (r.key === 'kendaraan' && r.value && typeof r.value === 'object') P.cfg.kend = r.value;
@@ -779,6 +780,28 @@
     const pcs = pos.map((po, k) => rows.reduce((a, r) => a + r.pcs[k], 0));
     return { rows, pos, T, pcs, d1: T.qc > 0 ? T.s1 / T.qc : null, d2: T.qc > 0 ? T.s2 / T.qc : null, avg: rows.length ? T.s1 / rows.length : 0 };
   }
+  // ---------------- PO titipan ----------------
+  // Baris tambahan di atas GRAND TOTAL pada lembar Kirim PO. Hanya tampil: TIDAK ikut Grand Total, PALLET/PCS, DSI, muatan kendaraan, maupun Rekap PO.
+  // Tersimpan per periode di potakaki_cfg (key po_titipan|<periode>); CTN dicatat per nomor urut PO agar tidak hilang saat rekomendasi diterapkan ulang.
+  const TT = { bg: '#f1e8ff', bar: '#8b5cf6', ink: '#4c1d95' };
+  const ttName = t => 'TITIPAN · ' + (t.nama || '(tanpa nama)');
+  const ttCtn = (t, po) => Number(t.ctn[po.urut]) || 0;
+  const saveTt = () => saveCfg('po_titipan|' + P.periode, P.tt);
+  async function addTt() {
+    const t = { id: String(Date.now()), nama: '', ctn: {} };
+    try {
+      P.tt.push(t); await saveTt(); paint();
+      const i = Q('input.pt-ttn[data-tt="' + t.id + '"]'); if (i) i.focus();
+    } catch (e) { P.tt = P.tt.filter(x => x !== t); paint(); msg('Gagal menambah titipan: ' + e.message, true); }
+  }
+  function delTt(id) {
+    const t = P.tt.find(x => x.id === id); if (!t) return;
+    ask('Hapus ' + ttName(t) + '?', async () => {
+      const lama = P.tt;
+      try { P.tt = P.tt.filter(x => x.id !== id); await saveTt(); paint(); }
+      catch (e) { P.tt = lama; msg('Gagal menghapus titipan: ' + e.message, true); }
+    }, 'Hapus');
+  }
   // ---------------- simpan ke Stock DCF > Rekap PO ----------------
   // CTN tiap PO masuk ke kolom tanggal kirimnya. PO dengan tanggal sama dijumlah. Angka lama di tanggal itu diganti (bukan ditambah).
   let savingRk = false;
@@ -849,6 +872,18 @@
         + pos.map((po, k) => kcell(pz(r.pal[k]), z, 'text-align:center;color:' + KC.mu + ';' + SEP) + kcell(nz(r.ctn[k]), z, 'text-align:center;font-weight:700;color:' + KC.navy + ';') + kcell(nz(r.pcs[k]), z, 'text-align:center;color:' + KC.mu + ';')).join('')
         + kcell(q(r.d1), z, 'text-align:center;' + SEP) + kcell(q(r.d2), z, 'text-align:center;font-weight:800;color:' + KC.teal + ';') + '</tr>';
     });
+    P.tt.forEach(t => {
+      const c = v => kcell(v, TT.bg, 'text-align:center;');
+      const nama = web
+        ? '<button type="button" class="pt-ttx" data-tt="' + E(t.id) + '" title="Hapus titipan ini" style="border:0;background:none;color:' + TT.ink + ';font-size:15px;cursor:pointer;padding:0 6px 0 0">×</button>TITIPAN · <input type="text" class="pt-ttn" data-tt="' + E(t.id) + '" value="' + E(t.nama) + '" placeholder="Nama titipan" maxlength="60" style="font-size:12px;width:220px">'
+        : E(ttName(t));
+      h += '<tr>' + kc(nama, 'cell', 'colspan="3"', 'background-color:' + TT.bg + ';text-align:left;font-weight:700;color:' + TT.ink + ';border-left:4px solid ' + TT.bar + ';') + c('') + c('')
+        + pos.map(po => { const v = ttCtn(t, po);
+          return kcell('', TT.bg, SEP)
+            + kcell(web ? '<input type="text" inputmode="numeric" class="pt-ttc" data-tt="' + E(t.id) + '" data-u="' + E(po.urut) + '" value="' + (v || '') + '" style="font-size:12px;width:46px;text-align:center">' : nz(v), TT.bg, 'text-align:center;font-weight:800;color:' + TT.ink + ';')
+            + c(''); }).join('')
+        + kcell('', TT.bg, SEP) + c('') + '</tr>';
+    });
     const tb = 'border-top:2px solid ' + KC.navy + ';border-bottom:0;font-weight:600;color:' + KC.mu + ';font-size:13px;padding:9px 10px;', tbc = tb + 'font-weight:800;color:' + KC.navy + ';';   // selain CTN dibuat samar
     h += '<tr>' + kc('GRAND TOTAL', 'cell', 'colspan="3"', 'background-color:' + KC.soft + ';text-align:left;letter-spacing:.1em;' + tb + 'font-weight:800;color:' + KC.navy + ';') + kcell(n0(T.s1), KC.goldS, 'text-align:right;' + tb) + kcell(q1(T.qc), KC.soft, 'text-align:right;' + tb)
       + pos.map((po, k) => kcell(pz(T.pal[k]), KC.soft, 'text-align:center;' + tb + SEP) + kcell(nz(T.ctn[k]), KC.soft, 'text-align:center;' + tbc) + kcell(nz(D.pcs[k]), KC.soft, 'text-align:center;' + tb)).join('')
@@ -863,6 +898,7 @@
     let h = '<div class="pt-kbar"><div class="f"><label for="ptTgl">Tanggal PO</label><input type="date" class="in" id="ptTgl" value="' + E(tglPO()) + '"></div>'
       + '<button class="b s" id="ptTglNow" title="Kembali otomatis ke hari ini">Hari ini</button>'
       + (P.pos.length ? '<button class="pt-btn gd" id="ptRekap" title="Masukkan jumlah CTN tiap PO ke Stock DCF > Rekap PO, sesuai tanggal kirimnya">' + ic('down') + ' Simpan ke Rekap PO</button>' : '')
+      + (P.pos.length ? '<button class="b s" id="ptTtAdd" title="Tambah baris titipan di atas Grand Total (tidak ikut total)">+ PO Titipan</button>' : '')
       + '<div class="n">Item, stock, dan PO 1-' + Math.max(1, P.pos.length) + ' diambil dari Hitung PO. Tanggal kirim tiap PO diisi di judul tabel.</div></div>';
     if (!P.pos.length) h += '<div class="card empty" style="margin-top:10px">Belum ada PO. Tambah PO (mobil) di tab <b>Hitung PO</b> terlebih dulu.</div>';
     h += '<div class="pt-wrap" style="margin-top:10px;border:1px solid #dde1ee;border-radius:14px;box-shadow:0 2px 10px rgba(35,43,99,.08)">' + kirimDoc(true) + '</div>';
@@ -882,7 +918,7 @@
       cell.font = Object.assign({ name: 'Calibri', size: 10 }, o.font || {}); cell.alignment = { vertical: 'middle', horizontal: o.h || 'right', wrapText: !!o.wrap };
       if (!o.nb) cell.border = bx; if (o.fill) cell.fill = solid(o.fill); if (o.nf) cell.numFmt = o.nf; return cell; };
     const merge = (r1, c1, r2, c2, v, o) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) put(r, c, null, o); if (r1 !== r2 || c1 !== c2) ws.mergeCells(r1, c1, r2, c2); put(r1, c1, v, o); };
-    const cd1 = 6 + 3 * np, cd2 = cd1 + 1, R0 = 7, RG = R0 + n, RA = RG + 1, NC = cd2;
+    const cd1 = 6 + 3 * np, cd2 = cd1 + 1, R0 = 7, RG = R0 + n + P.tt.length, RA = RG + 1, NC = cd2;
     const NI = '#,##0;-#,##0;"-"', NP = '#,##0.0#;-#,##0.0#;"-"', NQ = '#,##0.0';
     ws.getCell(1, 1).value = 'PO TAKAKI (U/ DCF SBY)'; ws.getCell(1, 1).font = { name: 'Calibri', size: 18, bold: true, color: { argb: NAVY } };
     ws.getCell(2, 1).value = 'Tanggal PO : ' + tglPOText(); ws.getCell(2, 1).font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF6B7399' } };
@@ -905,7 +941,13 @@
       put(x, cd1, { formula: 'IF(E' + x + '>0,D' + x + '/E' + x + ',0)', result: r.d1 || 0 }, { h: 'center', nf: NI, fill: zb });
       put(x, cd2, { formula: 'IF(E' + x + '>0,(D' + x + sum + ')/E' + x + ',0)', result: r.d2 || 0 }, { h: 'center', nf: NI, fill: zb, font: { bold: true, color: { argb: TEAL } } });
     });
-    const rng = c => L(c) + R0 + ':' + L(c) + (RG - 1), tot = pos.map((po, k) => L(7 + 3 * k) + RG);
+    P.tt.forEach((t, i) => {                        // baris titipan: di luar rentang SUM Grand Total
+      const x = R0 + n + i, f = 'FF' + TT.bg.slice(1).toUpperCase(), ink = { bold: true, color: { argb: 'FF' + TT.ink.slice(1).toUpperCase() } };
+      for (let c = 4; c <= NC; c++) put(x, c, null, { fill: f });
+      merge(x, 1, x, 3, ttName(t), { h: 'left', fill: f, font: ink });
+      pos.forEach((po, k) => { const v = ttCtn(t, po); if (v) put(x, 7 + 3 * k, v, { h: 'center', nf: NI, fill: f, font: ink }); });
+    });
+    const rng = c => L(c) + R0 + ':' + L(c) + (R0 + n - 1), tot = pos.map((po, k) => L(7 + 3 * k) + RG);
     const gm = { font: { bold: true, color: { argb: 'FF6B7399' } }, fill: SOFT };
     merge(RG, 1, RG, 3, 'GRAND TOTAL', { font: NV, h: 'left', fill: SOFT });
     put(RG, 4, { formula: n ? 'SUM(' + rng(4) + ')' : '0', result: T.s1 }, { nf: NI, font: gm.font, fill: GOLDS }); put(RG, 5, { formula: n ? 'SUM(' + rng(5) + ')' : '0', result: T.qc }, { nf: NQ, font: gm.font, fill: SOFT });
@@ -957,7 +999,9 @@
       try {
         must(await sbc().from('potakaki_po').delete().eq('id', po.id));
         [...P.pal.keys()].forEach(k => { if (k.startsWith(po.id + '|')) P.pal.delete(k); });
-        const j = P.pos.findIndex(p => p.id === po.id); if (j >= 0) P.pos.splice(j, 1); paint();
+        const j = P.pos.findIndex(p => p.id === po.id); if (j >= 0) P.pos.splice(j, 1);
+        if (P.tt.some(t => t.ctn[po.urut])) { P.tt.forEach(t => { delete t.ctn[po.urut]; }); await saveTt(); }
+        paint();
       } catch (e) { msg('Gagal menghapus PO: ' + e.message, true); }
     }, 'Hapus');
   }
@@ -1019,6 +1063,8 @@
       const sg = e.target.closest('#ptSeg button'); if (sg) { e.stopPropagation(); P.tab = sg.dataset.t; return paint(); }
       if (e.target.closest('#ptTglNow')) { P.tglPO = ''; return paint(); }
       if (e.target.closest('#ptRekap')) return saveRekap();
+      if (e.target.closest('#ptTtAdd')) return addTt();
+      const tx = e.target.closest('.pt-ttx'); if (tx) { e.stopPropagation(); return delTt(tx.dataset.tt); }
       const rm = e.target.closest('.pt-rm'); if (rm) { e.stopPropagation(); return rmItem(rm.dataset.rm); }
       const x = e.target.closest('.pt-x'); if (x) { e.stopPropagation(); return delPO(x.dataset.del); }
       const dl = e.target.closest('#ptDl'); if (dl) { e.stopPropagation(); const w = dl.closest('.dmw'), o = w.classList.contains('open'); w.classList.toggle('open', !o); return; }
@@ -1030,7 +1076,16 @@
       const t = e.target, c = t.classList; if (!c) return;
       const po = t.dataset.po ? P.pos.find(p => String(p.id) === String(t.dataset.po)) : null;
       try {
-        if (c.contains('pt-p')) {                        // pallet (desimal)
+        if (c.contains('pt-ttn') || c.contains('pt-ttc')) {   // PO titipan (tanpa gambar ulang agar fokus tidak hilang)
+          const it = P.tt.find(x => x.id === t.dataset.tt); if (!it) return;
+          if (c.contains('pt-ttn')) { it.nama = t.value.replace(/\s+/g, ' ').trim(); t.value = it.nama; }
+          else {
+            const u = t.dataset.u, v = numIn(t.value);
+            if (isNaN(v)) { msg('Angka tidak valid', true); t.value = it.ctn[u] || ''; return; }
+            const n = Math.round(v); if (n) it.ctn[u] = n; else delete it.ctn[u]; t.value = n || '';
+          }
+          await saveTt();
+        } else if (c.contains('pt-p')) {                 // pallet (desimal)
           const v = numIn(t.value), plu = t.dataset.p;
           if (!po) return; if (isNaN(v)) { msg('Angka tidak valid', true); t.value = fmtP(palOf(po.id, plu)); return; }
           must(await sbc().from('potakaki_po_item').upsert({ po_id: po.id, plu_dc: plu, pallet: v }, { onConflict: 'po_id,plu_dc' }));
