@@ -276,9 +276,11 @@
     };
     Q('#hvNow').onclick = () => {
       const m = Q('#hvMg').value; if (!m) { say('Isi Minggu PB aktif dulu.'); return; }
-      if (!confirm('Simpan isi tabel PB saat ini ke History untuk minggu ' + m + '? History minggu itu akan diganti.')) return;
-      say('Menyimpan...');
-      window.PBAPI.call('historySimpan', [m], c => { say(c + ' baris disimpan ke History.'); if (window.PBHistory) window.PBHistory.reload(); }, e => say('Gagal: ' + ((e && e.message) || e)));
+      // confirm() bawaan diblokir di iframe Google Sites -> pakai dialog sendiri (pbConfirm di index.html)
+      window.pbConfirm('Simpan isi tabel PB saat ini ke History untuk minggu ' + m + '? History minggu itu akan diganti.', () => {
+        say('Menyimpan...');
+        window.PBAPI.call('historySimpan', [m], c => { say(c + ' baris disimpan ke History.'); if (window.PBHistory) window.PBHistory.reload(); }, e => say('Gagal: ' + ((e && e.message) || e)));
+      }, 'Simpan');
     };
   }
 
