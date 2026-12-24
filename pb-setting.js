@@ -284,7 +284,14 @@
         const t0 = Date.now(), tick = () => { msg.textContent = 'Sedang menyimpan ke History, mohon tunggu… ' + Math.floor((Date.now() - t0) / 1000) + ' dtk'; };
         tick(); const iv = setInterval(tick, 1000);
         const done = t => { clearInterval(iv); btns.forEach(x => { x.disabled = false; }); btns[1].textContent = label; msg.textContent = t; };
-        window.PBAPI.call('historySimpan', [m], c => { done(c + ' baris disimpan ke History.'); if (window.PBHistory) window.PBHistory.reload(); }, e => done('Gagal: ' + ((e && e.message) || e)));
+        window.PBAPI.call('historySimpan', [m], c => {
+          const selesai = t => { done(c + ' baris disimpan ke History.' + t); if (window.PBHistory) window.PBHistory.reload(); };
+          // Download Master selalu berisi PB minggu depan, jadi filenya hanya disimpan untuk minggu depan
+          const d = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }) + 'T00:00:00Z');
+          d.setUTCDate(d.getUTCDate() + 7 - ((d.getUTCDay() + 6) % 7));
+          if (m !== d.toISOString().slice(0, 10)) return selesai('');
+          window.PBAPI.call('historySimpanMaster', [m], () => selesai(' File Download Master ikut disimpan.'), e => selesai(' Tetapi file Master gagal disimpan: ' + ((e && e.message) || e)));
+        }, e => done('Gagal: ' + ((e && e.message) || e)));
       }, 'Simpan');
     };
   }

@@ -785,10 +785,11 @@
       if (b.error || typeof b.data !== 'boolean') throw new Error('Status belum tersedia');
       return { open: b.data, teks: '' };
     },
-    async getData() { return rpc('get_data'); },
+    async getData() { return rpc(window.PBMODE === 'run' ? 'get_data_berjalan' : 'get_data'); },
     async savePB(token, ed) {
       const p = (ed || []).map(e => ({ id: e.id || '', kode: e.kode, ds: e.ds, v: e.v, auto: !!e.auto }));
-      for (let i = 0; i < p.length; i += 150) await rpc('simpan_pb', { p: p.slice(i, i + 150) });   // per batch agar tidak kena batas waktu query
+      const fn = window.PBMODE === 'run' ? 'simpan_berjalan' : 'simpan_pb';   // PB minggu berjalan ditulis ke History, bukan ke PB minggu depan
+      for (let i = 0; i < p.length; i += 150) await rpc(fn, { p: p.slice(i, i + 150) });   // per batch agar tidak kena batas waktu query
       return true;
     },
     async setWebOpen(token, open) { await setSetting('web_open', !!open); return { open: !!open }; },
@@ -901,6 +902,30 @@
       try { if (d.outbound) { await withTitipan(d.outbound); await withPemenuhan(d.outbound); } } catch (e) { /* tonase tanpa titipan */ }   // PB PER ZONA ikut titipan
       const m = await buildMasterBook(d, jw, who, today);
       return { name: 'Alokasi Dough Per Toko ' + d.title + '.xlsx', b64: await toB64(m.wb), bad: m.bad };
+    },
+    // file Download Master disimpan per minggu agar History PB sama persis dengan hasil unduhan
+    async historySimpanMaster(minggu) {
+      const f = await API.exportMaster();
+      await rpc('history_simpan_master', { p_minggu: minggu, p_file: f.b64 });
+      return true;
+    },
+    async getHistoryMaster(minggu) {
+      const b64 = await rpc('get_history_master', { p_minggu: minggu });
+      if (!b64) return null;
+      const EJ = await loadExcelJS(), wb = new EJ.Workbook(), bin = atob(b64), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      await wb.xlsx.load(u8.buffer);
+      const ws = wb.worksheets[0], rows = [];
+      ws.eachRow({ includeEmpty: false }, row => {
+        const c = [];
+        for (let i = 1; i <= 9; i++) {
+          const x = row.getCell(i), v = x.value, f = x.fill;
+          c.push({ v: v instanceof Date ? v.toISOString().slice(0, 10) : v && typeof v === 'object' ? String(v.result != null ? v.result : '') : v == null ? '' : v,
+            bg: f && f.fgColor && f.fgColor.argb ? '#' + f.fgColor.argb.slice(2) : '' });
+        }
+        rows.push(c);
+      });
+      return { b64: b64, rows: rows };
     },
     async getInfo() { return rpc('get_info'); },
     async daftarBas(token, items) { return rpc('daftar_bas', { p_items: items || [] }); },   // daftarkan BAS untuk toko baru (admin: semua; user: cabang sendiri)

@@ -1497,7 +1497,7 @@ function applyAccess(){
   const c=inClosed();hideInput(c);
   if(c&&(VIEW==='lap'||VIEW==='edit')){applyView('jdw');loadJadwal(false)}
 }
-function checkOpen(){if(TOKEN&&D&&!document.hidden&&!(D.user&&D.user.admin))run('getStatus',[],r=>{if(D&&D.open!==r.open){const was=inClosed();D.open=r.open;applyAccess();if(was&&r.open)toast('Input PB & PB Manual dibuka kembali');else if(!r.open)toast('Input PB & PB Manual ditutup oleh administrator',true)}},()=>{})}
+function checkOpen(){if(TOKEN&&D&&window.PBMODE!=='run'&&!document.hidden&&!(D.user&&D.user.admin))run('getStatus',[],r=>{if(D&&D.open!==r.open){const was=inClosed();D.open=r.open;applyAccess();if(was&&r.open)toast('Input PB & PB Manual dibuka kembali');else if(!r.open)toast('Input PB & PB Manual ditutup oleh administrator',true)}},()=>{})}
 setInterval(checkOpen,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkOpen()});
 document.querySelectorAll('.ns a').forEach(a=>a.onclick=e=>{e.stopPropagation();showView(a.dataset.v)});
 </script>
@@ -1931,7 +1931,12 @@ window.__blk=10;
 /* loadData(keep, quiet): quiet = ambil data baru di latar belakang tanpa layar loading (pakai setelah simpan/hapus) */
 function loadData(keep,quiet,coba){
   $('#upd').textContent='Memuat…';if(!quiet)boot(true,'Menghubungi server…');
+  const md=window.PBMODE||'next';   /* jawaban untuk halaman minggu lain (sudah berpindah) diabaikan */
   run('getData',[TOKEN],d=>{
+    if(md!==(window.PBMODE||'next'))return;
+    if(d&&d.kosong){boot(false);$('#upd').textContent='';document.body.classList.add('run-empty');
+      $('#out').innerHTML='<div class="card empty" style="margin-top:12px">Data PB minggu berjalan belum tersimpan.<br>Data tersimpan saat administrator menekan <b>Setting &gt; History PB &gt; Simpan PB sekarang ke History</b> pada minggu sebelumnya.</div>';return}
+    document.body.classList.remove('run-empty');
     const go=n=>{
       const ae=document.activeElement,busy=ae&&ae.classList&&ae.classList.contains('pf');
       if(quiet&&(busy||PEND.size)&&n<15){setTimeout(()=>go(n+1),800);return}   // tunggu sampai ketikan tersimpan
@@ -1939,6 +1944,7 @@ function loadData(keep,quiet,coba){
       init(d,keep,!!quiet);
     };go(0);
   },e=>{
+    if(md!==(window.PBMODE||'next'))return;
     /* database sedang sibuk (statement / lock timeout): coba lagi otomatis, maksimal 2 kali */
     const sibuk=/timeout/i.test((e&&e.message)||'');
     if(sibuk&&(coba||0)<2){if(!quiet)bootStep('Server sibuk, mencoba lagi…');setTimeout(()=>loadData(keep,quiet,(coba||0)+1),3000*((coba||0)+1));return}
@@ -1954,7 +1960,7 @@ function init(d,keep,lazy){
   const old=keep&&D?saveSel():null;
   D=d;REKSRV=null;{const kb=$('#bKosong');if(kb)kb.style.display=INFO_ADM()?'':'none'}REK=null;MAN_DIRTY=true;INFO=null;JDW=null;CABD=null;PVD=null;SIM=null;SIMC={};STK=null;BADD=null;
   // simpan data terakhir di browser agar pembukaan halaman berikutnya instan (diperbarui diam-diam setelahnya)
-  (window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:6000}):f=>setTimeout(f,2500))(()=>{try{const j=JSON.stringify(d);if(j.length<2500000)localStorage.setItem('pb_data',j)}catch(e){}});
+  (window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:6000}):f=>setTimeout(f,2500))(()=>{try{const j=JSON.stringify(d);if(d.mode!=='run'&&j.length<2500000)localStorage.setItem('pb_data',j)}catch(e){}});
   D.rows.forEach((r,i)=>r[13]=i);
   KT={};KB={};KZ={};ZSC={};
   KEYS.forEach(k=>{
@@ -2198,7 +2204,9 @@ function onEdit(inp){
   let nv,restore=false;
   if(v===''){if(r[9]===0&&!manual){inp.value='';return}if(manual)nv=0;else{nv=mq;restore=true}}
   else{nv=Math.max(0,Math.round(Number(v.replace(',','.'))));if(isNaN(nv)){inp.value=fq(r[9]);return}if(nv<mq)nv=mq}
-  if(nv>r[9]){const e=jatahRow(r);if(e){const lain=jatahPakai(e)-r[9];if(lain+nv>e.batas){
+  if(window.PBMODE==='run'){const j=D.d.jd[r[4]],h=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});
+    if(j&&j<h){inp.value=fq(r[9]);toast('Jadwal kirim baris ini sudah lewat, tidak bisa direvisi',true);return}}
+  if(nv>r[9]&&window.PBMODE!=='run'){const e=jatahRow(r);if(e){const lain=jatahPakai(e)-r[9];if(lain+nv>e.batas){
     inp.value=fq(r[9]);
     pbWarn((e.tipe==='zona'?'Batas total zona '+e.zn:'Jatah zona '+e.zn+' untuk '+BN(D.d.bas[r[0]]))+': '+f0(e.batas)+' ctn.\nBaris ini maksimal '+f0(Math.max(r[9],e.batas-lain))+' ctn (Anda mengisi '+f0(nv)+').');return}}}
   const delta=nv-r[9];r[9]=nv;inp.value=fq(nv);REK=null;r[17]=(manual||!restore)?1:0;
@@ -2216,7 +2224,11 @@ function onEdit(inp){
 function flush(){
   if(!PEND.size)return;
   const ed=[...PEND.values()];PEND.clear();
+  const md=window.PBMODE||'next';
   run('savePB',[TOKEN,ed],()=>setStat(PEND.size?'Menyimpan…':'Tersimpan','ok'),e=>{
+    /* revisi minggu berjalan yang ditolak server: jangan diulang, tampilkan lagi angka yang benar-benar tersimpan */
+    if(md==='run'&&window.PBMODE==='run'){failH(e);loadData(true,true);return}
+    if(md!==(window.PBMODE||'next')){failH(e);toast('Perubahan di halaman sebelumnya gagal disimpan, periksa lagi',true);return}
     /* ditolak server karena jatah: jangan diulang, tampilkan lagi angka yang benar-benar tersimpan */
     if(/JATAH:/.test((e&&e.message)||e)){failH(e);loadData(true,true);loadJatah();return}
     ed.forEach(x=>{if(!PEND.has(x.k))PEND.set(x.k,x)});
@@ -3249,7 +3261,7 @@ function drawZwarn(){
 }
 let ZCFG_AT=0;
 async function cekTonase(){
-  if(!TOKEN||!D||!D.user||document.hidden||Date.now()-ZCFG_AT<55000)return;
+  if(!TOKEN||!D||!D.user||window.PBMODE==='run'||document.hidden||Date.now()-ZCFG_AT<55000)return;
   ZCFG_AT=Date.now();
   try{const v=await window.zonaCfg.get();const m=+v.max||300,was=ZONA_MAX;ZONA_MAX=window.PB_ZMAX=m;ZWARN=v.warn!==false;if(was!==m){if($('#znc'))zonaFill();if(SIM)renderSim()}}catch(e){}
   try{ZJATAH=await window.zonaCfg.jatah()}catch(e){}
