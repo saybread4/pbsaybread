@@ -1925,7 +1925,7 @@ $('#l_off').onclick=()=>{
 window.__blk=10;
 /* ---------- Load ---------- */
 /* loadData(keep, quiet): quiet = ambil data baru di latar belakang tanpa layar loading (pakai setelah simpan/hapus) */
-function loadData(keep,quiet){
+function loadData(keep,quiet,coba){
   $('#upd').textContent='Memuat…';if(!quiet)boot(true,'Menghubungi server…');
   run('getData',[TOKEN],d=>{
     const go=n=>{
@@ -1935,8 +1935,12 @@ function loadData(keep,quiet){
       init(d,keep,!!quiet);
     };go(0);
   },e=>{
+    /* database sedang sibuk (statement / lock timeout): coba lagi otomatis, maksimal 2 kali */
+    const sibuk=/timeout/i.test((e&&e.message)||'');
+    if(sibuk&&(coba||0)<2){if(!quiet)bootStep('Server sibuk, mencoba lagi…');setTimeout(()=>loadData(keep,quiet,(coba||0)+1),3000*((coba||0)+1));return}
     if(!quiet)boot(false);
     $('#upd').textContent='Gagal memuat';
+    if(quiet&&D){toast('Server sibuk, data belum diperbarui. Tekan Muat ulang.',true);return}   /* tabel yang tampil dibiarkan */
     if(!/SESSION/.test((e&&e.message)||'')) $('#out').innerHTML='<div class="card empty" style="margin-top:12px;color:#b00020">Gagal memuat data:<br>'+esc((e&&e.message)||e)+'</div>';
     failH(e);
   });
@@ -2208,7 +2212,7 @@ function onEdit(inp){
 function flush(){
   if(!PEND.size)return;
   const ed=[...PEND.values()];PEND.clear();
-  run('savePB',[TOKEN,ed],()=>{setStat(PEND.size?'Menyimpan…':'Tersimpan','ok');if(JKUNCI.aktif)loadJatah()},e=>{
+  run('savePB',[TOKEN,ed],()=>setStat(PEND.size?'Menyimpan…':'Tersimpan','ok'),e=>{
     /* ditolak server karena jatah: jangan diulang, tampilkan lagi angka yang benar-benar tersimpan */
     if(/JATAH:/.test((e&&e.message)||e)){failH(e);loadData(true,true);loadJatah();return}
     ed.forEach(x=>{if(!PEND.has(x.k))PEND.set(x.k,x)});
@@ -2717,6 +2721,14 @@ function flat(){
     return [(D.d.cab[r[14]]||''),t[0],t[1],(D.plu||{})[String(D.d.ds[r[2]]).toUpperCase()]||'',D.d.ds[r[2]],r[5],r2(q),r[7],Math.round(q?r[7]/q:0),r[8],r[9],pc,r[7]+pc,(()=>{const k=kr(r);return k===null?'':Math.round(k)})(),Math.round(q?(r[7]+pc)/q:0),D.d.zn[r[3]],j?j.split('-').reverse().join('/'):'',r[12]||(r[11]?'MANUAL':''),(r[20]||0)>0?r[20]:'',(r[20]||0)>0&&r[21]?String(r[21]).split('-').reverse().join('/'):'']});
 }
 function fname(e){const d=new Date(),p=n=>String(n).padStart(2,'0');return`PB_Say_Bread_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.${e}`}
+/* Ukuran untuk unduhan JPG: diukur di bingkai kosong (tanpa CSS & font halaman), sama seperti saat digambar,
+   supaya bagian bawah / kanan gambar tidak terpotong */
+function ukurGambar(html){
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-99999px;top:0;width:4000px;height:100px;border:0';document.body.appendChild(f);
+  const d=f.contentDocument;d.open();d.write('<!DOCTYPE html><meta charset="utf-8"><body style="margin:0"><div>'+html+'</div></body>');d.close();
+  const el=d.body.firstElementChild.firstElementChild,r={w:Math.ceil(Math.max(el.offsetWidth,el.scrollWidth)),h:Math.ceil(Math.max(el.offsetHeight,el.scrollHeight))};
+  f.remove();return r;
+}
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const NUMC=[5,6,7,8,9,10,11,12,13,14,18];
 function xrow(arr,bold){return '<tr>'+arr.map((v,i)=>{
@@ -3050,9 +3062,7 @@ function bindStk(){
   };
   const j=$('#stk_jpg');if(j)j.onclick=async()=>{
     try{
-      const html=stkPage(STK,false),hold=document.createElement('div');
-      hold.style.cssText='position:fixed;left:-99999px;top:0';hold.innerHTML=html;document.body.appendChild(hold);
-      const el=hold.firstElementChild,w=Math.ceil(el.offsetWidth)+2,h=Math.ceil(el.offsetHeight)+2;hold.remove();
+      const html=stkPage(STK,false),u=ukurGambar(html),w=u.w+2,h=u.h+2;
       const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">'+html+'</div></foreignObject></svg>';
       const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error('render'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
       const sc=Math.max(1,Math.min(3,Math.floor(14000/Math.max(w,h)))),c=document.createElement('canvas');c.width=w*sc;c.height=h*sc;
@@ -3385,9 +3395,7 @@ function bindBad(){
   $('#bad_jpg').onclick=async()=>{
     mn.style.display='none';
     try{
-      const html=badPage(BADD),hold=document.createElement('div');
-      hold.style.cssText='position:fixed;left:-99999px;top:0';hold.innerHTML=html;document.body.appendChild(hold);
-      const el=hold.firstElementChild,w=Math.ceil(el.offsetWidth)+2,h=Math.ceil(el.offsetHeight)+2;hold.remove();
+      const html=badPage(BADD),u=ukurGambar(html),w=u.w+2,h=u.h+2;
       const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">'+html+'</div></foreignObject></svg>';
       const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error('render'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
       const sc=Math.max(1,Math.min(3,Math.floor(14000/Math.max(w,h)))),c=document.createElement('canvas');c.width=w*sc;c.height=h*sc;
@@ -3632,9 +3640,7 @@ function trimWhite(c,sc,pad){
 $('#sim_jpg').onclick=async()=>{
   if(!SIM||!SIM.dates.length)return;
   try{
-    const html=simPage(SIM,false),hold=document.createElement('div');
-    hold.style.cssText='position:fixed;left:-99999px;top:0';hold.innerHTML=html;document.body.appendChild(hold);
-    const el=hold.firstElementChild,w=Math.ceil(el.offsetWidth*1.12)+4,h=Math.ceil(el.offsetHeight*1.12)+4;hold.remove();   /* ukuran awal sedikit lebih besar, lalu dipotong pas ke isi */
+    const html=simPage(SIM,false),u=ukurGambar(html),w=Math.ceil(u.w*1.1)+40,h=Math.ceil(u.h*1.1)+120;   /* dibuat longgar, lalu dipotong pas ke isi */
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">'+html+'</div></foreignObject></svg>';
     const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error('render'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
     const sc=Math.max(1,Math.min(3,Math.floor(14000/Math.max(w,h)))),c0=document.createElement('canvas');c0.width=w*sc;c0.height=h*sc;
