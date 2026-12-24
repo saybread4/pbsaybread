@@ -445,7 +445,7 @@
         + tz(E(x.area), bg, 'max-width:200px;overflow:hidden;text-overflow:ellipsis') + tz(ket, bg, 'font-weight:bold') + '</tr>';
     }).join('');
     const tZ = '<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%"><thead><tr>' + th('ZONA') + th('CABANG') + th('QTY PB<br/>(CTN)') + th('SEBELUM') + th('SESUDAH', 'center', '#fde68a') + th('AREA KIRIM', 'left') + th('KETERANGAN', 'left') + '</tr></thead><tbody>' + zr
-      + '</tbody><tfoot><tr>' + td('<b>TOTAL</b>', '#e0e7ff', 'text-align:center').replace('<td ', '<td colspan="2" ') + td('<b>' + f0(tot) + '</b>', '#e0e7ff', 'text-align:right') + td('', '#e0e7ff').replace('<td ', '<td colspan="4" ') + '</tr></tfoot></table>';
+      + '</tbody><tfoot><tr>' + td('<b>TOTAL</b>', '#3730a3', 'text-align:center;color:#ffffff').replace('<td ', '<td colspan="2" ') + td('<b>' + f0(tot) + '</b>', '#3730a3', 'text-align:right;color:#ffffff') + td('', '#3730a3').replace('<td ', '<td colspan="4" ') + '</tr></tfoot></table>';
 
     const chip = (t, bg, fg) => '<span style="display:inline-block;background:' + bg + ';color:' + fg + ';border-radius:99px;padding:3px 12px;margin-left:6px;font-size:13px;font-weight:bold">' + t + '</span>';
     const noteH = note ? '<div style="margin:0 0 10px;padding:8px 12px;background:#fff8db;border:1px solid #f0b400;border-radius:8px;color:#78350f;font-size:14px;font-weight:bold;white-space:pre-wrap;text-align:left">' + E(note) + '</div>' : '';
