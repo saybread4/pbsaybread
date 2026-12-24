@@ -39,6 +39,8 @@
 
   /* ---------- judul halaman ---------- */
   const TITLES = {
+    beranda: ['Beranda', 'Ringkasan stok, PO, dan PB'],
+    log: ['Log Aktivitas', 'Siapa mengubah apa dan kapan'],
     lap: ['Input PB', 'Isi dan periksa PB per toko'],
     edit: ['PB Manual', 'Tambah dan ubah PB manual'],
     titipan: ['PB Titipan', 'PB di luar toko reguler, dihitung ke tonase zona'],
@@ -51,7 +53,7 @@
     potakaki: ['PO TAKAKI', 'Hitung dan kirim PO per mobil'],
     setting: ['Setting', 'Pengaturan item, PO, toko, akses, dan tampilan']
   };
-  const NBMAP = { lap: '#nbL', edit: '#nbM', titipan: '#nbTT', pemenuhan: '#nbPM', jdw: '#nbJ', sim: '#nbSim', cab: '#nbC', info: '#nbI', sdcf: '#nbSD', potakaki: '#nbPT', setting: '#nbS' };
+  const NBMAP = { beranda: '#nbBR', log: '#nbLog', lap: '#nbL', edit: '#nbM', titipan: '#nbTT', pemenuhan: '#nbPM', jdw: '#nbJ', sim: '#nbSim', cab: '#nbC', info: '#nbI', sdcf: '#nbSD', potakaki: '#nbPT', setting: '#nbS' };
 
   function hello() {
     const h = new Date().getHours();
@@ -68,7 +70,7 @@
   }
 
   /* ---------- label grup di sidebar (tombol menu lain disisipkan modul lain, jadi dipasang berulang) ---------- */
-  const GROUPS = [['#nbL', 'Operasional'], ['#nbC', 'Analisis'], ['#nbSD', 'Stok & PO']];
+  const GROUPS = [['#nbL', 'Operasional'], ['#nbC', 'Analisis'], ['#nbSD', 'Stok & PO'], ['#nbLog', 'Administrasi']];
   function labels() {
     GROUPS.forEach(g => {
       const b = Q(g[0]); if (!b) return;

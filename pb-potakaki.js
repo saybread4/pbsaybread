@@ -1128,6 +1128,17 @@
       setDates(C);   // jumlah minggu Est. PB tambahan bisa berubah: tanggal judul kolom ikut
       P.all = mapRows(C.rows); P.rows = P.all.filter(r => !P.hid.has(r.plu)); } catch (e) { /* pakai data sebelumnya */ } paint(); }
   }
-  window.PBPOTAKAKI = { open, invalidate: () => { P.at = 0; },   // dipanggil dari Stock DCF > Pengaturan Item
+  // ringkasan untuk halaman Beranda (pb-beranda.js)
+  async function ringkas() {
+    if (!P.loading && (!P.ready || P.err || Date.now() - (P.at || 0) > 60000)) await load(false);
+    for (let i = 0; P.loading && i < 200; i++) await new Promise(ok => setTimeout(ok, 100));
+    if (!P.ready) throw new Error(P.err || 'data PO TAKAKI belum termuat');
+    const C = calc();
+    return {
+      items: C.rows.map(x => ({ desk: x.r.desk, s1: x.r.s1, qc: x.r.qc, disc: x.r.disc, d1: x.d1, d2: x.d2, target: tgtOf(x.r, P.cfg.target) })),
+      pos: P.pos.map((po, k) => ({ no: k + 1, tgl: po.tgl_kirim, ctn: C.T.ctn[k] }))
+    };
+  }
+  window.PBPOTAKAKI = { ringkas, open, invalidate: () => { P.at = 0; },   // dipanggil dari Stock DCF > Pengaturan Item
     downloadJpg, downloadXlsx, reload: () => load(true), _t: { scaleUnits, tgtOf, recommend, pickVehicles, needCtn, unitsCap, toCtn, numIn } };
 })();

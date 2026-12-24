@@ -75,6 +75,10 @@ Stok yang dipakai = **Est. STOCK h-1 jadwal kirim minggu depan** dari Stock DCF 
 - **Simulasi Outbound**: STOCK AKHIR minggu depan = **Est. STOCK 15 Nov** (Stock DCF), minggu berjalan = STOCK per tanggal Data Exp Date. Sheet SIMULASI di Download Master memakai angka yang sama. Tabel `stock_dc` di Supabase tidak dipakai lagi.
 - **PO TAKAKI** (hanya administrator): lihat bagian di bawah.
 
+## Beranda & Log Aktivitas (hanya administrator)
+- **Beranda** (`pb-beranda.js`): tanggal Data Update, item DSI di bawah target, PO Takaki 7 hari ke depan (dari Rekap PO), PB per zona terhadap maksimal CTN. Administrator langsung masuk ke halaman ini setelah login.
+- **Log Aktivitas**: jalankan `migrasi-log-aktivitas.sql` sekali di Supabase SQL Editor. Mencatat tambah/ubah/hapus (maks. 20 contoh baris per perubahan), disimpan 180 hari.
+
 ## PO TAKAKI (hanya administrator)
 Menu di kanan Stock DCF, isi mengikuti Excel *EST. PO TAKAKI JATIM*. Satuan CTN; PALLET boleh desimal (koma/titik). **Jalankan `migrasi-po-takaki.sql` di Supabase dulu** (hanya menambah tabel `potakaki_po`, `potakaki_po_item`, `potakaki_cfg` dan fungsi `potakaki_info()`; RLS `is_admin()`).
 - **Periode** = request pengiriman Senin-Sabtu setelah Est. STOCK terakhir di Stock DCF (mis. Est. STOCK 22 Nov -> request 23-28 Nov). Data PO disimpan per periode.
