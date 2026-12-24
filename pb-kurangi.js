@@ -134,7 +134,8 @@
   }
 
   const btn = document.createElement('button');
-  btn.type = 'button'; btn.id = 'kBtn'; btn.textContent = 'Kurangi PB Over';
+  btn.type = 'button'; btn.id = 'kBtn';
+  btn.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg> Kurangi PB Over';
   btn.style.display = 'none';
   btn.onclick = buka;
   /* sebaris dengan tombol Kosongkan PB, gaya mengikuti tombol itu */
