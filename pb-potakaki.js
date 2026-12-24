@@ -430,8 +430,8 @@
     const rq = P.reqFrom ? reqLine() : '', ok = P.ready && !P.loading && !P.err;
     return '<div class="pt-top"><span class="pt-ico">' + ic('truck') + '</span><div style="min-width:0"><div class="pt-t">EST. PO TAKAKI JATIM</div><div class="pt-s">'
       + (P.reqFrom && P.tab !== 'kirim' ? '<input class="pt-rq" id="ptRq" size="' + rqSize(rq) + '" value="' + E(rq) + '" spellcheck="false" title="Klik untuk mengubah teks ini (ikut tampil di hasil download). Kosongkan lalu Enter untuk kembali otomatis."> · satuan CTN · hanya administrator' : 'satuan CTN · hanya administrator') + '</div></div>'
-      + (ok ? '<span class="pt-seg" id="ptSeg"><button data-t="hitung" class="' + (P.tab !== 'kirim' ? 'on' : '') + '">Hitung PO</button><button data-t="kirim" class="' + (P.tab === 'kirim' ? 'on' : '') + '">Kirim PO</button></span>' : '')
       + '<span style="flex:1"></span>'
+      + (ok ? '<span class="pt-seg" id="ptSeg"><button data-t="hitung" class="' + (P.tab !== 'kirim' ? 'on' : '') + '">Hitung PO</button><button data-t="kirim" class="' + (P.tab === 'kirim' ? 'on' : '') + '">Kirim PO</button></span>' : '')
       + '<button class="pt-btn" id="ptRl">' + ic('refresh') + ' Muat ulang</button>'
       + (ok ? '<div class="dmw" id="ptDm"><button class="pt-btn gd" id="ptDl">' + ic('down') + ' Download ' + ic('chev') + '</button>'
         + '<div class="dmn"><a data-f="jpg">' + ic('image') + ' JPG</a><a data-f="xls">' + ic('sheet') + ' Excel (.xlsx)</a></div></div>' : '') + '</div>';
@@ -756,6 +756,15 @@
   const tglPOText = () => { const t = tglPO(); return pd(t).getUTCDate() + ' ' + MONL[pd(t).getUTCMonth()] + " '" + String(pd(t).getUTCFullYear()).slice(2); };
   const kirimLabel = (po, i) => 'PO ' + (i + 1) + ' (kirim ' + (po.tgl_kirim ? dml(po.tgl_kirim) : '? ' + MONL[pd(P.reqFrom).getUTCMonth()]) + ')';
   const kirimFname = ext => 'PO TAKAKI ' + tglPO() + '.' + ext;
+  // nama file Excel: ORDER TAKAKI 24.12.2026 est Kirim 4-8 Jan '27 (tanggal kirim belum diisi: ？)
+  // "？" lebar dipakai karena "?" biasa tidak boleh ada di nama file Windows
+  const kirimXlsName = () => {
+    const d = s => pd(s).getUTCDate(), m = s => MON[pd(s).getUTCMonth()], y = s => "'" + String(pd(s).getUTCFullYear()).slice(2);
+    const t = tglPO(), tg = P.pos.map(po => po.tgl_kirim).filter(Boolean).sort(), a = tg[0], z = tg[tg.length - 1];
+    const est = !a ? '？ ' + m(P.reqFrom) + ' ' + y(P.reqFrom)
+      : (a === z ? d(a) : d(a) + (m(a) === m(z) ? '' : ' ' + m(a)) + '-' + d(z)) + ' ' + m(z) + ' ' + y(z);
+    return 'ORDER TAKAKI ' + t.slice(8, 10) + '.' + t.slice(5, 7) + '.' + t.slice(0, 4) + ' est Kirim ' + est + '.xlsx';
+  };
   function kirimData() {
     const C = calc(), pos = P.pos, T = C.T;
     const rows = C.rows.map(x => ({ plu: x.r.plu, desk: x.r.desk, core: x.r.core, disc: x.r.disc, frc: x.r.frc, s1: x.r.s1, qc: x.r.qc, pal: pos.map(po => palOf(po.id, x.r.plu)), ctn: x.ctn, pcs: x.ctn.map(c => c * (x.r.frc || 0)), d1: x.d1, d2: x.d2 }));
@@ -873,7 +882,7 @@
     ws.views = [{ state: 'frozen', xSplit: 2, ySplit: 6, showGridLines: false }];
     try { ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }; } catch (e) { /* opsional */ }
     const buf = await wb.xlsx.writeBuffer();
-    saveBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), kirimFname('xlsx'));
+    saveBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), kirimXlsName());
   }
   async function doDownload(f) {
     const b = Q('#ptDl'); if (b) b.disabled = true;
