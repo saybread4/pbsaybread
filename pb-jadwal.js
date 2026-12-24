@@ -432,12 +432,12 @@
       const gk = x.del ? 'DEL' : x.to, ln = (gk !== pk && i > 0) ? 'border-top:2px solid #3730a3;' : ''; pk = gk;   // sekat antar tanggal kirim
       const tz = (t, bg, ex) => td(t, bg, (ex || '') + ';' + ln);
       const geser = mvd(x) ? Math.round((pd(x.to) - pd(x.from)) / 86400000) : 0;   // minus = maju, plus = mundur
-      const ch = x.del || mvd(x), bg = x.del ? '#fee2e2' : geser > 0 ? '#ffedd5' : geser < 0 ? '#dbeafe' : x.ket ? '#fffbeb' : (i % 2 ? '#f8fafc' : '#ffffff');
+      const ch = x.del || mvd(x), bg = x.del ? '#fee2e2' : geser ? '#dbeafe' : x.ket ? '#fffbeb' : (i % 2 ? '#f8fafc' : '#ffffff');
       const big = x.pb > (window.PB_ZMAX || 300);   // di atas 300 ctn = over tonase, diberi tanda merah
       const after = x.del ? 'DIHAPUS' : sdn(x.to);
       const zmax = window.PB_ZMAX || 300;
       /* keterangan: arah geser + catatan yang diketik admin + kelebihan tonase */
-      const ket = [x.del ? '<span style="color:#b91c1c">TIDAK DIKIRIM</span>' : '', geser ? '<span style="color:' + (geser < 0 ? '#1d4ed8' : '#c2410c') + '">' + (geser < 0 ? 'MAJU ' : 'MUNDUR ') + Math.abs(geser) + ' HARI</span>' : '',
+      const ket = [x.del ? '<span style="color:#b91c1c">TIDAK DIKIRIM</span>' : '', geser ? '<span style="color:' + '#1d4ed8' + '">' + (geser < 0 ? 'MAJU ' : 'MUNDUR ') + Math.abs(geser) + ' HARI</span>' : '',
         x.ket ? '<span style="color:' + (x.del ? '#b91c1c' : '#1e1b4b') + '">' + E(x.ket) + '</span>' : '',
         big && !x.del ? '<span style="color:#b91c1c">OVER ' + f0(x.pb - zmax) + '</span>' : ''].filter(Boolean).join(' · ');
       return '<tr>' + tz('<b>' + E(x.z) + '</b>', bg, 'text-align:center') + tz(E(x.cab), bg, 'text-align:center') + tz('<b>' + f0(x.pb) + '</b>', big ? '#e9d5ff' : bg, 'text-align:right;min-width:62px;' + (big ? 'color:#6b21a8;' : ''))
