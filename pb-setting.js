@@ -278,8 +278,13 @@
       const m = Q('#hvMg').value; if (!m) { say('Isi Minggu PB aktif dulu.'); return; }
       // confirm() bawaan diblokir di iframe Google Sites -> pakai dialog sendiri (pbConfirm di index.html)
       window.pbConfirm('Simpan isi tabel PB saat ini ke History untuk minggu ' + m + '? History minggu itu akan diganti.', () => {
-        say('Menyimpan...');
-        window.PBAPI.call('historySimpan', [m], c => { say(c + ' baris disimpan ke History.'); if (window.PBHistory) window.PBHistory.reload(); }, e => say('Gagal: ' + ((e && e.message) || e)));
+        const btns = [Q('#hvSave'), Q('#hvNow')], msg = Q('#hvMsg'), label = btns[1].textContent;
+        btns.forEach(x => { x.disabled = true; });
+        btns[1].innerHTML = '<span class="spin" style="margin:0 14px 0 8px"></span>Menyimpan…';
+        const t0 = Date.now(), tick = () => { msg.textContent = 'Sedang menyimpan ke History, mohon tunggu… ' + Math.floor((Date.now() - t0) / 1000) + ' dtk'; };
+        tick(); const iv = setInterval(tick, 1000);
+        const done = t => { clearInterval(iv); btns.forEach(x => { x.disabled = false; }); btns[1].textContent = label; msg.textContent = t; };
+        window.PBAPI.call('historySimpan', [m], c => { done(c + ' baris disimpan ke History.'); if (window.PBHistory) window.PBHistory.reload(); }, e => done('Gagal: ' + ((e && e.message) || e)));
       }, 'Simpan');
     };
   }
