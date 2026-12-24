@@ -378,7 +378,7 @@
   /* ---------- bagikan perubahan jadwal (gambar JPG: sebelum / sesudah, ctn per zona, keterangan) ---------- */
   const sd = d => dn(d) + ', ' + fm(d);   // "Senin, 21 Des"
   const sdn = d => dn(d).slice(0, 3) + ' ' + d.slice(8, 10) + '-' + d.slice(5, 7) + '-' + d.slice(2, 4);   // "Sen 21-12-26"
-  const SH_W = 1560;
+  const SH_W = 1680;
   function shareHtml(note) {
     const D = S.data, FF = 'font-family:Calibri,Arial,sans-serif;';
     const showSun = D.days[6].items.length || D.days[6].isLibur || D.hapus.some(h => h.asal === D.days[6].d);
@@ -431,32 +431,42 @@
     const zr = zl.map((x, i) => {
       const gk = x.del ? 'DEL' : x.to, ln = (gk !== pk && i > 0) ? 'border-top:2px solid #3730a3;' : ''; pk = gk;   // sekat antar tanggal kirim
       const tz = (t, bg, ex) => td(t, bg, (ex || '') + ';' + ln);
-      const ch = x.del || mvd(x), bg = x.del ? '#fee2e2' : mvd(x) ? '#dbeafe' : x.ket ? '#fffbeb' : (i % 2 ? '#f8fafc' : '#ffffff');
+      const geser = mvd(x) ? Math.round((pd(x.to) - pd(x.from)) / 86400000) : 0;   // minus = maju, plus = mundur
+      const ch = x.del || mvd(x), bg = x.del ? '#fee2e2' : geser > 0 ? '#ffedd5' : geser < 0 ? '#dbeafe' : x.ket ? '#fffbeb' : (i % 2 ? '#f8fafc' : '#ffffff');
       const big = x.pb > (window.PB_ZMAX || 300);   // di atas 300 ctn = over tonase, diberi tanda merah
       const after = x.del ? 'DIHAPUS' : sdn(x.to);
-      const ket = x.ket || (mvd(x) ? 'GESER ' + dn(x.to).toUpperCase() : '');
-      return '<tr>' + tz('<b>' + E(x.z) + '</b>', bg, 'text-align:center') + tz(E(x.cab), bg, 'text-align:center') + tz('<b>' + f0(x.pb) + '</b>', big ? '#fecaca' : bg, 'text-align:right;min-width:62px;' + (big ? 'color:#991b1b;' : ''))
+      const zmax = window.PB_ZMAX || 300;
+      /* keterangan: arah geser + catatan yang diketik admin + kelebihan tonase */
+      const ket = [x.del ? '<span style="color:#b91c1c">TIDAK DIKIRIM</span>' : '', geser ? '<span style="color:' + (geser < 0 ? '#1d4ed8' : '#c2410c') + '">' + (geser < 0 ? 'MAJU ' : 'MUNDUR ') + Math.abs(geser) + ' HARI</span>' : '',
+        x.ket ? '<span style="color:' + (x.del ? '#b91c1c' : '#1e1b4b') + '">' + E(x.ket) + '</span>' : '',
+        big && !x.del ? '<span style="color:#b91c1c">OVER ' + f0(x.pb - zmax) + '</span>' : ''].filter(Boolean).join(' · ');
+      return '<tr>' + tz('<b>' + E(x.z) + '</b>', bg, 'text-align:center') + tz(E(x.cab), bg, 'text-align:center') + tz('<b>' + f0(x.pb) + '</b>', big ? '#e9d5ff' : bg, 'text-align:right;min-width:62px;' + (big ? 'color:#6b21a8;' : ''))
         + tz(E(sdn(x.from)), bg, 'text-align:center;' + (ch ? 'color:#b91c1c;' : '')) + tz(x.del ? '<b style="color:#b91c1c">' + after + '</b>' : (mvd(x) ? '<b>' + after + '</b>' : after), bg, 'text-align:center')
-        + tz(E(ket), bg, 'text-align:center;font-weight:bold;color:' + (x.del ? '#b91c1c' : '#1d4ed8')) + tz(E(x.area), bg, 'max-width:210px;overflow:hidden;text-overflow:ellipsis') + '</tr>';
+        + tz(E(x.area), bg, 'max-width:200px;overflow:hidden;text-overflow:ellipsis') + tz(ket, bg, 'font-weight:bold') + '</tr>';
     }).join('');
-    const tZ = '<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%"><thead><tr>' + th('ZONA') + th('CABANG') + th('QTY PB<br/>(CTN)') + th('SEBELUM') + th('SESUDAH', 'center', '#fde68a') + th('KETERANGAN') + th('AREA KIRIM', 'left') + '</tr></thead><tbody>' + zr
+    const tZ = '<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%"><thead><tr>' + th('ZONA') + th('CABANG') + th('QTY PB<br/>(CTN)') + th('SEBELUM') + th('SESUDAH', 'center', '#fde68a') + th('AREA KIRIM', 'left') + th('KETERANGAN', 'left') + '</tr></thead><tbody>' + zr
       + '</tbody><tfoot><tr>' + td('<b>TOTAL</b>', '#e0e7ff', 'text-align:center').replace('<td ', '<td colspan="2" ') + td('<b>' + f0(tot) + '</b>', '#e0e7ff', 'text-align:right') + td('', '#e0e7ff').replace('<td ', '<td colspan="4" ') + '</tr></tfoot></table>';
 
     const chip = (t, bg, fg) => '<span style="display:inline-block;background:' + bg + ';color:' + fg + ';border-radius:99px;padding:3px 12px;margin-left:6px;font-size:13px;font-weight:bold">' + t + '</span>';
     const noteH = note ? '<div style="margin:0 0 10px;padding:8px 12px;background:#fff8db;border:1px solid #f0b400;border-radius:8px;color:#78350f;font-size:14px;font-weight:bold;white-space:pre-wrap;text-align:left">' + E(note) + '</div>' : '';
     const sw = (bg, t) => '<span style="display:inline-block;width:12px;height:12px;background:' + bg + ';border:1px solid #94a3b8;border-radius:3px;vertical-align:-2px;margin:0 4px 0 12px"></span>' + t;
-    const legend = '<div style="font-size:12px;color:#475569;padding-top:8px;text-align:left">' + sw('#fed7aa', 'Sebelum: zona pindah') + sw('#fecaca', 'zona dihapus') + sw('#fecaca', 'OVER TONASE') + sw('#bfdbfe', 'Sesudah: zona hasil geser') + sw('#dcfce7', 'tidak berubah') + '</div>';
+    const legend = '<div style="font-size:12px;color:#475569;padding-top:8px;text-align:left">' + sw('#fed7aa', 'Sebelum: zona pindah') + sw('#fecaca', 'zona dihapus') + sw('#e9d5ff', 'OVER TONASE') + sw('#bfdbfe', 'Sesudah: zona hasil geser') + sw('#dcfce7', 'tidak berubah') + '</div>';
     const now = new Date(), stamp = now.getDate() + ' ' + MN[now.getMonth()] + ' ' + now.getFullYear() + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-    return '<div id="jbShareImg" style="display:inline-block;width:' + SH_W + 'px;box-sizing:border-box;background:#ffffff;padding:18px 22px;' + FF + '">'
+    return '<div id="jbShareImg" style="display:inline-block;width:' + SH_W + 'px;box-sizing:border-box;background:#ffffff;padding:18px 22px;line-height:1.3;' + FF + '">'
       + '<div style="overflow:hidden;border-bottom:3px solid #3730a3;padding-bottom:8px;margin-bottom:12px"><div style="float:right;padding-top:6px">' + chip(nMv + ' zona digeser', '#dbeafe', '#1d4ed8') + chip(nDel + ' zona dihapus', '#fee2e2', '#b91c1c') + chip(nLib + ' hari libur', '#fee2e2', '#b91c1c') + chip(f0(nCtn) + ' ctn dihapus', '#e0e7ff', '#3730a3') + '</div>'
-      + '<div style="font-weight:bold;font-size:26px;color:#3730a3;text-align:left">PLAN KIRIMAN ' + E(wk) + '</div><div style="font-size:13px;color:#64748b;text-align:left">Perubahan jadwal &amp; zona · jumlah PB dalam ctn</div></div>'
+      + '<div style="font-weight:bold;font-size:26px;color:#3730a3;text-align:left">PLAN KIRIMAN ' + E(wk) + '</div><div style="font-size:13px;color:#64748b;text-align:left">Perubahan jadwal &amp; zona · jumlah PB dalam ctn'
+      + Object.keys(lib).sort().map(d => ' · <b style="color:#b91c1c">' + E(dn(d) + ' ' + fm(d)) + ' libur' + (lib[d] ? ' ' + E(lib[d]) : '') + '</b>').join('') + '</div></div>'
       + noteH
       + '<div style="overflow:hidden"><div style="float:left;width:790px">' + tag('BEFORE', '#64748b') + tbl('NO', gb) + arrow + tag('AFTER', '#15803d') + tbl('MOBIL', ga) + legend + '</div>'
       + '<div style="float:right;width:' + (SH_W - 44 - 790 - 22) + 'px"><div style="font-weight:bold;font-size:14px;color:#3730a3;text-align:left;padding:0 0 6px">DAFTAR ZONA : TANGGAL KIRIM SEBELUM &amp; SESUDAH</div>' + tZ + '</div></div>'
       + '<div style="font-size:11px;color:#94a3b8;text-align:right;padding-top:8px;clear:both">PB SAY BREAD · dibuat ' + stamp + '</div></div>';
   }
   async function shareBlob(el) {
-    const w = Math.ceil(el.offsetWidth) + 2, h = Math.ceil(el.offsetHeight) + 2;
+    const w = Math.ceil(el.offsetWidth) + 2;
+    /* tinggi diukur tanpa CSS halaman, sama seperti saat digambar, agar legenda & footer tidak terpotong */
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:-9999px;top:0;width:' + w + 'px;height:10px;border:0'; document.body.appendChild(fr);
+    fr.contentDocument.open(); fr.contentDocument.write('<!DOCTYPE html><body style="margin:0">' + el.outerHTML); fr.contentDocument.close();
+    const h = Math.ceil(Math.max(el.offsetHeight, fr.contentDocument.body.firstElementChild.offsetHeight)) + 4; fr.remove();
     const html = new XMLSerializer().serializeToString(el);   // XHTML valid untuk foreignObject
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">' + html + '</div></foreignObject></svg>';
     const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('render')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
