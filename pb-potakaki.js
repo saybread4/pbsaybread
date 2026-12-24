@@ -565,7 +565,7 @@
       + th('PO TAKAKI', NV2, GD, 'colspan="' + (np ? np * 2 : 2) + '"', 'letter-spacing:.34em;padding:11px;') + th('TOTAL<br/>PO', GD, '#1a1400', 'rowspan="2"')
       + th('EST. STOCK DCF' + sm(E(d1)), NV3, '#fff', 'colspan="2"') + th('BUFFER %', NV3, '#fff', 'rowspan="3"') + th('DSI DCF' + sm(E(d1)), TL, '#fff', 'colspan="2"')
       + th('QPD<br/>(Ctn)', LT, '#1b2352', 'rowspan="2"') + th('JML TOKO<br/>JUAL', LT, '#1b2352', 'rowspan="2"') + th('AVERAGE', LT, '#1b2352') + '</tr>'
-      + '<tr>' + (np ? pos.map((po, i) => th('<b>PO ' + (i + 1) + '</b>&#160; Kirim ' + pill(E(fmtKirim(po.tgl_kirim)), '#ffffff', '#1b2352', 'font-size:11.5px'), NV2, '#fff', 'colspan="2"', 'letter-spacing:0;')).join('') : th('belum ada PO', NV2, '#fff', 'colspan="2"'))
+      + '<tr>' + (np ? pos.map((po, i) => th('<b>PO ' + (i + 1) + '</b>&#160; Kirim ' + E(po.tgl_kirim ? dmm(po.tgl_kirim) : '? ' + MON[pd(P.reqFrom).getUTCMonth()]), NV2, '#fff', 'colspan="2"', 'letter-spacing:0;')).join('') : th('belum ada PO', NV2, '#fff', 'colspan="2"'))
       + th('AWAL', NV3, '#fff', 'rowspan="2"') + th('AKHIR', NV3, '#fff', 'rowspan="2"') + th('AWAL', TL2, '#fff', 'rowspan="2"') + th('AKHIR', TL2, '#fff', 'rowspan="2"') + th('OUTB (PB)', LT, '#1b2352') + '</tr>'
       + '<tr>' + (np ? pos.map(() => th('PALLET', LT, '#5a6388') + th('CTN', LT, '#5a6388')).join('') : th('PALLET', LT, '#5a6388') + th('CTN', LT, '#5a6388'))
       + th('CTN', GD, '#1a1400') + th('per hari', LT2, '#1b2352') + th('(toko)', LT2, '#1b2352') + th('PER WEEK', LT2, '#1b2352') + '</tr></thead><tbody>';
