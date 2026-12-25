@@ -1410,7 +1410,7 @@ function pbWarn(msg){
   ov.onclick=e=>{if(e.target===ov)ov.remove()};   /* klik area gelap juga menutup */
 }
 document.addEventListener('keydown',e=>{const w=e.key==='Escape'&&document.getElementById('pbWn');if(w)w.remove()});
-function failH(e){const m=(e&&e.message)||String(e);if(/JATAH:/.test(m)){pbWarn(m.replace(/^.*?JATAH:\s*/,''));setStat('Tidak tersimpan: melebihi batas','err');return}if(/TUTUP/.test(m)){if(D){D.open=false;applyAccess();toast('Input PB & PB Manual ditutup oleh administrator',true)}return}if(/SESSION/.test(m))showLogin('Sesi berakhir, silakan login kembali.');else toast(m,true);setStat('Gagal: '+m,'err')}
+function failH(e){const m=(e&&e.message)||String(e);if(/JATAH:/.test(m)){pbWarn(m.replace(/^.*?JATAH:\s*/,''));setStat('Tidak tersimpan: melebihi batas','err');return}if(/TUTUP/.test(m)){if(D){D.open=false;applyAccess();toast('Input PB ditutup oleh administrator',true)}return}if(/SESSION/.test(m))showLogin('Sesi berakhir, silakan login kembali.');else toast(m,true);setStat('Gagal: '+m,'err')}
 function setStat(t,c){const s=$('#stat');s.textContent=t;s.className=c||''}
 const deb=(ms,fn)=>{let t;return()=>{clearTimeout(t);t=setTimeout(fn,ms)}};
 </script>
@@ -1474,14 +1474,14 @@ $('#nbM').onclick=e=>{e.stopPropagation();showView('edit')};
 $('#nbJ').onclick=e=>{e.stopPropagation();showView('jdw')};
 $('#nbSim').onclick=e=>{e.stopPropagation();showView('sim')};
 $('#nbC').onclick=e=>{e.stopPropagation();showView('cab')};
-/* Input PB & PB Manual: ditutup untuk non-admin saat status NONAKTIF; yang tampil langsung Jadwal Kirim */
+/* Input PB: ditutup untuk non-admin saat status NONAKTIF; yang tampil langsung Jadwal Kirim */
 function inClosed(){return !!D&&!D.open&&!(D.user&&D.user.admin)}
 function hideInput(c){$('#nbL').style.display=c?'none':'';$('.nd').style.display=c?'none':''}
 function applyAccess(){
   const c=inClosed();hideInput(c);
   if(c&&(VIEW==='lap'||VIEW==='edit')){applyView('jdw');loadJadwal(false)}
 }
-function checkOpen(){if(TOKEN&&D&&window.PBMODE!=='run'&&!document.hidden&&!(D.user&&D.user.admin))run('getStatus',[],r=>{if(D&&D.open!==r.open){const was=inClosed();D.open=r.open;applyAccess();if(was&&r.open)toast('Input PB & PB Manual dibuka kembali');else if(!r.open)toast('Input PB & PB Manual ditutup oleh administrator',true)}},()=>{})}
+function checkOpen(){if(TOKEN&&D&&window.PBMODE!=='run'&&!document.hidden&&!(D.user&&D.user.admin))run('getStatus',[],r=>{if(D&&D.open!==r.open){const was=inClosed();D.open=r.open;applyAccess();if(was&&r.open)toast('Input PB dibuka kembali');else if(!r.open)toast('Input PB ditutup oleh administrator',true)}},()=>{})}
 setInterval(checkOpen,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkOpen()});
 document.querySelectorAll('.ns a').forEach(a=>a.onclick=e=>{e.stopPropagation();showView(a.dataset.v)});
 </script>
@@ -1522,15 +1522,15 @@ function updWeb(){
   const w=$('#web');w.style.display=D&&D.user.admin?'':'none';if(!D)return;
   w.classList.toggle('off',!D.open);
   const wt=$('#webT');wt.setAttribute('role','switch');wt.setAttribute('aria-checked',D.open?'true':'false');wt.tabIndex=0;
-  wt.title=D.open?'Klik untuk menonaktifkan Input PB & PB Manual':'Klik untuk mengaktifkan Input PB & PB Manual';
+  wt.title=D.open?'Klik untuk menonaktifkan Input PB':'Klik untuk mengaktifkan Input PB';
   wt.innerHTML='<span class="ipb-ic">'+ic(D.open?'unlock':'lock')+'</span><span class="ipb-tx"><b>Input PB</b><small>'+(D.open?'Dibuka':'Ditutup')+'</small></span><span class="sw'+(D.open?' on':'')+'"><i></i></span>';
 }
 $('#webT').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();$('#webT').click()}};
 $('#webT').onclick=()=>{
   if(!D)return;
   const to=!D.open;
-  pbConfirm(to?'Aktifkan kembali Input PB dan PB Manual untuk semua pengguna?':'Nonaktifkan Input PB dan PB Manual?'+NL+NL+'Pengguna selain administrator tetap bisa login, tetapi Input PB dan PB Manual ditutup dan yang tampil langsung Jadwal Kirim. Jadwal Kirim, Info, dan Rekap BAS tetap bisa dipakai.',()=>{
-    run('setWebOpen',[TOKEN,to],r=>{D.open=r.open;updWeb();toast(r.open?'Input PB & PB Manual diaktifkan':'Input PB & PB Manual dinonaktifkan')});
+  pbConfirm(to?'Aktifkan kembali Input PB untuk semua pengguna?':'Nonaktifkan Input PB?'+NL+NL+'Pengguna selain administrator tetap bisa login, tetapi Input PB ditutup dan yang tampil langsung Jadwal Kirim. Jadwal Kirim, Simulasi Outbound, Rekap Cabang, Riwayat PB, Stock DCF, dan Kelengkapan Data tetap bisa dipakai.',()=>{
+    run('setWebOpen',[TOKEN,to],r=>{D.open=r.open;updWeb();toast(r.open?'Input PB diaktifkan':'Input PB dinonaktifkan')});
   },to?'Aktifkan':'Nonaktifkan');
 };
 </script>
@@ -3692,13 +3692,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   var $=function(i){return document.getElementById(i)};
   /* Pengumuman status Input PB (diatur administrator). Dibaca lewat fungsi status_web() — jalankan migrasi-pengumuman.sql.
      Bila fungsi belum ada / gagal dibaca, kartu memakai kalimat netral lama. */
-  var PT={on:['DIBUKA','Input PB sudah dibuka','Silakan masuk untuk mengisi PB, memeriksa jadwal kirim, dan melihat rekap cabang.'],
-          off:['DITUTUP','Input PB sedang ditutup','Input PB & PB Manual dinonaktifkan oleh administrator. Anda tetap bisa masuk untuk melihat Jadwal Kirim, Rekap Cabang, dan Info.']};
-  function setPeng(s,teks){var e=$('lsub');if(!e)return;e.setAttribute('data-s',s);var x=PT[s];$('lpn').textContent=(x&&teks)?String(teks).trim():'';
-    if(x){$('lpst').textContent=x[0];$('lpt').textContent=x[1];$('lpd').textContent=x[2]}
+  /* Teks bawaan; judul & isi bisa diganti administrator di Setting > Pengguna & Pengumuman (settings.pengumuman_status) */
+  var PT=window.PB_PENG={on:['DIBUKA','Input PB sudah dibuka','Silakan masuk untuk mengisi PB, lalu cek Jadwal Kirim, Rekap Cabang, Riwayat PB, dan Stock DCF.'],
+          off:['DITUTUP','Input PB sedang ditutup','Input PB ditutup sementara oleh administrator. Anda tetap bisa masuk untuk melihat Jadwal Kirim, Simulasi Outbound, Rekap Cabang, Riwayat PB, Stock DCF, dan Kelengkapan Data.']};
+  function setPeng(s,teks,st){var e=$('lsub');if(!e)return;e.setAttribute('data-s',s);var x=PT[s];$('lpn').textContent=(x&&teks)?String(teks).trim():'';
+    if(x){st=st||{};$('lpst').textContent=x[0];$('lpt').textContent=st[s+'_judul']||x[1];$('lpd').textContent=st[s+'_isi']||x[2]}
     else if(s==='unk'){$('lpt').textContent='Masuk untuk input & rekap PB';$('lpd').textContent=''}}
   function cekPeng(){var e=$('lsub'),l=$('login');if(!e||document.hidden||(l&&l.style.display==='none')||!window.PBAPI)return;
-    PBAPI.call('getPublicStatus',[],function(r){setPeng(r.open?'on':'off',r.teks)},function(){if(e.getAttribute('data-s')==='load')setPeng('unk')})}
+    PBAPI.call('getPublicStatus',[],function(r){setPeng(r.open?'on':'off',r.teks,r.status)},function(){if(e.getAttribute('data-s')==='load')setPeng('unk')})}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',cekPeng);else cekPeng();
   setInterval(cekPeng,20000);document.addEventListener('visibilitychange',cekPeng);
   try{var u=localStorage.getItem('pb_user');if(u){$('lu').value=u;$('lrm').checked=true}}catch(e){}

@@ -162,7 +162,7 @@ Tombol **Kunci sidebar** (ikon pin, di dasar sidebar) membuat sidebar tetap terb
 ## Pengumuman di kartu login
 Sapaan "Selamat pagi" di kartu login diganti kartu **Pengumuman** yang mengikuti saklar *Input PB* milik administrator
 (hijau "Input PB sudah dibuka" / kuning "Input PB sedang ditutup"). Status diperbarui otomatis tiap 20 detik selama layar login terbuka.
-Administrator juga bisa menulis pesan sendiri (maks. 200 huruf, mis. "Input PB dibuka sampai Kamis 17.00") di **Setting > Pengguna & Pengumuman**; pesan tampil di bawah status. Disimpan di `settings`, key `pengumuman`.
-**Jalankan `migrasi-pengumuman.sql` di Supabase dulu** (fungsi kecil `info_login()` yang hanya mengembalikan status Input PB + teks pengumuman; aman diulang).
+Judul dan isi kartu (saat dibuka / ditutup) bisa diganti, dan administrator juga bisa menulis pesan tambahan (maks. 200 huruf, mis. "Input PB dibuka sampai Kamis 17.00") di **Setting > Pengguna & Pengumuman**; pesan tampil di bawah status. Disimpan di `settings`, key `pengumuman`.
+**Jalankan `migrasi-pengumuman.sql` di Supabase dulu** (fungsi `info_login()`: status Input PB, pesan tambahan, judul & isi buatan admin; **jalankan ulang** bila sudah pernah dijalankan; aman diulang).
 Sebelum SQL dijalankan, kartu otomatis memakai kalimat netral "Masuk untuk input & rekap PB".
 

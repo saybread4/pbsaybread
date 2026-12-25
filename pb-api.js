@@ -780,7 +780,7 @@
     async getStatus() { return { open: await isOpen() }; },
     async getPublicStatus() {   // status Input PB + teks pengumuman admin untuk kartu Pengumuman di layar login (boleh dibaca sebelum login)
       const a = await sb.rpc('info_login');
-      if (!a.error && a.data && typeof a.data.open === 'boolean') return { open: a.data.open, teks: String(a.data.teks || '') };
+      if (!a.error && a.data && typeof a.data.open === 'boolean') return { open: a.data.open, teks: String(a.data.teks || ''), status: a.data.status || {} };
       const b = await sb.rpc('status_web');   // cadangan: migrasi lama (tanpa teks)
       if (b.error || typeof b.data !== 'boolean') throw new Error('Status belum tersedia');
       return { open: b.data, teks: '' };

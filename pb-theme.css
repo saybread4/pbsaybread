@@ -957,6 +957,15 @@ div.rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margi
 .pgm-h .si2{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--pris);color:var(--prid);flex:none}
 .pgm-h .si2 .ic{width:19px;height:19px;margin:0}
 .pgm-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
-.pgm-f small{color:var(--mu)}
+.pgm-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.pgm-b{border:1px solid var(--ln);border-top:3px solid #10b981;border-radius:12px;padding:10px 12px 12px}
+.pgm-b.off{border-top-color:#f59e0b}
+.pgm-t{display:block;font-size:12.5px}
+.sc.pgm label{display:block;margin:8px 0 4px;font-size:11.5px;font-weight:650;color:var(--ink2)}
+.sc.pgm label small{font-weight:400;color:var(--mu);margin-left:4px}
+.sc.pgm .in{width:100%;box-sizing:border-box}
+.sc.pgm textarea.in{resize:vertical;line-height:1.45}
+.sc.pgm .pgm-l{margin-top:12px}
 @media(max-width:860px){#topbar #tbR{flex-wrap:wrap}}
 .sth>.b{white-space:nowrap;flex:none}
+#stPgW .snote{margin-bottom:10px}

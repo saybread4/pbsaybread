@@ -389,21 +389,44 @@
     const add = Q('#stTmAdd'); if (add) add.onclick = () => { const k = Q('#stTmK').value.trim().toUpperCase(); if (!k) return; if (list === null) { say('Daftar belum bisa dibaca', true); return; } if (list.includes(k)) { say('Sudah ada', true); return; } write(list.concat(k), 'Toko ' + k + ' ditambahkan'); Q('#stTmK').value = ''; };
   }
 
-  /* ---------------- Pengumuman di layar login (settings.pengumuman), hanya administrator yang bisa menulis (dijaga RLS) ---------------- */
-  function pengumuman() {
-    const pg = Q('#stPg'), pn = Q('#stPgN'); if (!pg) return;
-    const cnt = () => { pn.textContent = pg.value.length + '/200'; };
-    pg.oninput = cnt;
-    (async () => {
-      try { const r = await sbc().from('settings').select('value').eq('key', 'pengumuman').maybeSingle(); if (!r.error && r.data && typeof r.data.value === 'string') pg.value = r.data.value; } catch (e) { /* abaikan */ }
-      cnt();
-    })();
-    const savePg = async (txt, msg) => {
-      try { const r = await sbc().from('settings').upsert({ key: 'pengumuman', value: txt }); if (r.error) throw new Error(r.error.message); pg.value = txt; cnt(); say(msg); }
-      catch (e) { say('Gagal menyimpan: ' + e.message, true); }
+  /* ---------------- Pengumuman di layar login, hanya administrator yang bisa menulis (dijaga RLS) ----------------
+     settings.pengumuman = pesan tambahan; settings.pengumuman_status = judul & isi buatan sendiri (kosong = teks bawaan). */
+  const PGS = [['on', 'Saat Input PB dibuka'], ['off', 'Saat Input PB ditutup']];
+  function pengumumanCard() {
+    return '<div class="sc pgm"><div class="pgm-h"><span class="si2">' + ic('megaphone') + '</span><div><h4>Pengumuman halaman login</h4><p>Judul dan isi mengikuti saklar Input PB di bar atas.</p></div></div>'
+      + '<div id="stPgW"></div><div class="pgm-g">' + PGS.map(g => '<div class="pgm-b ' + g[0] + '"><b class="pgm-t">' + g[1] + '</b>'
+        + '<label for="pg_' + g[0] + '_judul">Judul</label><input class="in" id="pg_' + g[0] + '_judul" maxlength="60" disabled>'
+        + '<label for="pg_' + g[0] + '_isi">Isi</label><textarea class="in" id="pg_' + g[0] + '_isi" rows="4" maxlength="300" disabled></textarea></div>').join('') + '</div>'
+      + '<label class="pgm-l" for="stPg">Pesan tambahan <small>opsional, contoh: Input PB dibuka sampai Kamis 17.00</small></label>'
+      + '<textarea class="in" id="stPg" rows="2" maxlength="200" disabled></textarea>'
+      + '<div class="pgm-f"><button type="button" class="b s" id="stPgDef" disabled>Kembalikan teks bawaan</button><button type="button" class="b p" id="stPgSave" disabled>Simpan</button></div></div>';
+  }
+  async function pengumuman() {
+    const pg = Q('#stPg'); if (!pg) return;
+    const save_ = Q('#stPgSave'), def = Q('#stPgDef'), warn = Q('#stPgW'), T = window.PB_PENG || {};
+    const F = []; PGS.forEach(g => ['judul', 'isi'].forEach((k, i) => F.push({ key: g[0] + '_' + k, el: Q('#pg_' + g[0] + '_' + k), bawaan: (T[g[0]] || [])[i + 1] || '' })));
+    try {
+      const r = await sbc().from('settings').select('key,value').in('key', ['pengumuman', 'pengumuman_status']);
+      if (r.error) throw new Error(r.error.message);
+      const v = {}; (r.data || []).forEach(o => { v[o.key] = o.value; });
+      if (!pg.isConnected) return;
+      pg.value = typeof v.pengumuman === 'string' ? v.pengumuman : '';
+      const st = v.pengumuman_status || {};
+      F.forEach(f => { f.el.value = st[f.key] || f.bawaan; });
+    } catch (e) { warn.innerHTML = '<div class="snote warn">Pengumuman belum bisa dibaca: ' + E(e.message) + '. Muat ulang halaman sebelum mengubahnya.</div>'; return; }   // tetap terkunci agar teks lama tidak tertimpa
+    [pg, save_, def].concat(F.map(f => f.el)).forEach(x => { x.disabled = false; });
+    sbc().rpc('info_login').then(r => { if (!r.error && r.data && !r.data.status) warn.innerHTML = '<div class="snote warn">Judul & isi buatan sendiri <b>belum tampil di halaman login</b>. Jalankan <code>migrasi-pengumuman.sql</code> versi terbaru sekali di Supabase → SQL Editor.</div>'; });
+    def.onclick = () => { F.forEach(f => { f.el.value = f.bawaan; }); say('Teks bawaan dipasang, klik Simpan untuk menerapkan'); };
+    save_.onclick = async () => {
+      const st = {}; F.forEach(f => { const t = f.el.value.trim(); if (t && t !== f.bawaan) st[f.key] = t; else f.el.value = f.bawaan; });
+      save_.disabled = true;
+      try {
+        const r = await sbc().from('settings').upsert([{ key: 'pengumuman', value: pg.value.trim().slice(0, 200) }, { key: 'pengumuman_status', value: st }]);
+        if (r.error) throw new Error(r.error.message);
+        say('Pengumuman disimpan');
+      } catch (e) { say('Gagal menyimpan: ' + e.message, true); }
+      save_.disabled = false;
     };
-    Q('#stPgSave').onclick = () => savePg(pg.value.trim().slice(0, 200), pg.value.trim() ? 'Pengumuman disimpan' : 'Pengumuman dihapus');
-    Q('#stPgDel').onclick = () => savePg('', 'Pengumuman dihapus');
   }
 
   /* ---------------- Pengelola User ---------------- */
@@ -572,9 +595,7 @@
   }
   function paneUser(el) {
     el.innerHTML = head('users', 'Pengguna & Pengumuman', 'Kelola akun dan pesan di halaman login', '<button class="b s" id="usRl">' + ic('refresh') + 'Muat ulang</button>')
-      + '<div class="sc pgm"><div class="pgm-h"><span class="si2">' + ic('megaphone') + '</span><div><h4>Pengumuman halaman login</h4><p>Tampil di bawah status Input PB. Contoh: <i>Input PB dibuka sampai Kamis 17.00.</i></p></div></div>'
-      + '<textarea class="in" id="stPg" rows="2" maxlength="200" placeholder="Tulis pengumuman…" style="width:100%;resize:vertical"></textarea>'
-      + '<div class="pgm-f"><small id="stPgN">0/200</small><div style="display:flex;gap:8px"><button class="b s" id="stPgDel">Hapus</button><button class="b p" id="stPgSave">Simpan</button></div></div></div>'
+      + pengumumanCard()
       + '<div id="usBox"><div class="card empty"><span class="spin"></span><div>Memuat…</div></div></div>';
     Q('#usRl').onclick = () => loadUsers(true);
     pengumuman();
