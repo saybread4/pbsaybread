@@ -212,7 +212,7 @@
 
   function shell() {
     css();
-    const tabs = [['ed', 'Data Exp Date'], ['stok', 'Stock'], ['po', 'Rekap PO']];   // Pengaturan Item pindah ke halaman Setting (pb-setting.js)
+    const tabs = [['ed', 'Data Exp Date'], ['stok', 'Stock'], ['po', 'Rekap PO'], ['riw', 'Riwayat PO']];   // Pengaturan Item pindah ke halaman Setting (pb-setting.js)
     if (X.tab === 'set' && (!adm() || !window.__stgItem)) X.tab = 'stok';
     root().innerHTML = '<div class="card" style="padding:8px 12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;color:var(--br);font-size:15px">Stock DCF</h3><span id="sdSub" class="note" style="padding:0"></span><span style="flex:1"></span>'
       + '<span id="sdSeg" style="display:inline-flex;gap:4px">' + tabs.map(t => '<button class="b ' + (X.tab === t[0] ? 'p' : 's') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</span>'
@@ -224,7 +224,7 @@
     if (!X.ready) return;
     const b = Q('#sdBody'); if (!b) return; b.onchange = b.onclick = b.onpaste = null;
     Q('#sdSub').textContent = X.snap ? 'Data ED per ' + fdl(X.snap) + ' · satuan CTN' : 'Belum ada data ED — unggah di sub halaman Data ED';
-    ({ ed: paintED, po: paintPO, set: paintSet }[X.tab] || paintStok)();
+    ({ ed: paintED, po: paintPO, riw: paintRiw, set: paintSet }[X.tab] || paintStok)();
   }
 
   // ---------------- Download gabungan: satu tombol "Download" berisi pilihan Excel dan JPG ----------------
@@ -941,6 +941,71 @@
       X.poM.set(d + '|' + p, v); t.value = v ? v : ''; fillTotals();
     };
     body.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('sd-c')) e.target.select(); });
+  }
+
+  // ===== Sub halaman: Riwayat PO (tabel riwayat_po - tetap ada walau kolom tanggal di Rekap PO dihapus) =====
+  const RW = { from: '', to: '', rows: [], run: 0 };
+  const isoD = d => d.toISOString().slice(0, 10), dmy4 = d => d.split('-').reverse().join('/');
+  function paintRiw() {
+    if (!RW.from) { const t = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }) + 'T00:00:00Z'); RW.from = isoD(new Date(+t - 30 * 864e5)); RW.to = isoD(new Date(+t + 30 * 864e5)); }
+    Q('#sdBody').innerHTML = head('truck', 'RIWAYAT PO TAKAKI', 'PO per tanggal kirim · satuan CTN · tetap tersimpan walau kolomnya dihapus di Rekap PO')
+      + '<div class="sd-card"><div class="sd-row"><div><label class="k">Dari tanggal kirim</label><br><input type="date" class="in" id="rwA" style="width:150px" value="' + RW.from + '"></div>'
+      + '<div><label class="k">Sampai tanggal</label><br><input type="date" class="in" id="rwB" style="width:150px" value="' + RW.to + '"></div>'
+      + '<button class="b p" id="rwDl" disabled>' + ic('down') + ' Download Excel</button><span class="note" id="rwInfo" style="padding:0 0 4px"></span></div></div><div id="rwOut"></div>';
+    Q('#sdBody').onchange = e => {
+      if (e.target.id !== 'rwA' && e.target.id !== 'rwB') return;
+      const a = Q('#rwA').value, b = Q('#rwB').value; if (!a || !b) return;
+      if (a > b) return msg('Tanggal awal tidak boleh setelah tanggal akhir', true);
+      RW.from = a; RW.to = b; loadRiw();
+    };
+    Q('#sdBody').onclick = e => {
+      if (e.target.closest('#rwDl')) return dlRiw().catch(er => msg('Gagal membuat Excel: ' + er.message, true));
+      const x = e.target.closest('.sd-x'); if (!x) return;
+      const d = x.dataset.del, del = async () => {
+        const r = await sbc().from('riwayat_po').delete().eq('tgl', d); if (r.error) return msg('Gagal: ' + r.error.message, true);
+        msg('Riwayat tanggal ' + dmy4(d) + ' dihapus'); loadRiw();
+      };
+      const tx = 'Hapus SEMUA riwayat PO tanggal kirim ' + dmy4(d) + '? Tidak bisa dikembalikan.';
+      if (window.pbConfirm) window.pbConfirm(tx, () => del().catch(er => msg('Gagal: ' + er.message, true)), 'Hapus'); else if (confirm(tx)) del();
+    };
+    loadRiw();
+  }
+  async function loadRiw() {
+    const run = ++RW.run, out = Q('#rwOut'); if (!out) return;
+    out.innerHTML = '<div class="card empty" style="margin-top:12px"><span class="spin"></span><div>Memuat riwayat…</div></div>';
+    Q('#rwDl').disabled = true; Q('#rwInfo').textContent = '';
+    try {
+      const rows = [];
+      for (let i = 0; ; i += 1000) {   // Supabase membatasi 1000 baris per permintaan
+        const part = must(await sbc().from('riwayat_po').select('tgl,plu_cust,plu_dc,deskripsi,qty').gte('tgl', RW.from).lte('tgl', RW.to).order('tgl').order('plu_dc').range(i, i + 999));
+        rows.push(...part); if (part.length < 1000) break;
+      }
+      if (run !== RW.run || !Q('#rwOut')) return;
+      const urut = new Map(ordered().map((it, i) => [it.plu_dc, i])), u = r => urut.has(r.plu_dc) ? urut.get(r.plu_dc) : 1e9;
+      RW.rows = rows.sort((a, b) => a.tgl.localeCompare(b.tgl) || u(a) - u(b));   // urutan item sama dengan Rekap PO
+      const tot = RW.rows.reduce((a, r) => a + Number(r.qty), 0), A = adm();
+      Q('#rwInfo').textContent = RW.rows.length ? RW.rows.length + ' baris · total ' + n0(tot) + ' ctn' : '';
+      Q('#rwDl').disabled = !RW.rows.length;
+      if (!RW.rows.length) { Q('#rwOut').innerHTML = '<div class="sd-card"><div class="note" style="padding:10px;text-align:center">Tidak ada PO pada rentang tanggal ini.</div></div>'; return; }
+      Q('#rwOut').innerHTML = '<div class="sd-wrap"><table class="sd-tb"><thead><tr><th>TGL KIRIM</th><th>PLU CUST</th><th>PLU</th><th>DESKRIPSI</th><th>CTN</th></tr></thead><tbody>'
+        + RW.rows.map((r, i) => {
+          const baru = !i || RW.rows[i - 1].tgl !== r.tgl;
+          const g = baru && i ? 'border-top:2px solid #3730a3;' : '', td = (v, c, st) => '<td' + (c ? ' class="' + c + '"' : '') + ' style="' + g + (st || '') + '">' + v + '</td>';
+          return '<tr>' + td(dmy4(r.tgl) + (A && baru ? ' <b class="sd-x" data-del="' + r.tgl + '" title="Hapus riwayat tanggal ini" style="cursor:pointer;color:#b91c1c;padding-left:6px">×</b>' : ''), 'l')
+            + td(E(r.plu_cust), 'l') + td(E(r.plu_dc), 'l') + td(E(r.deskripsi), 'l') + td(n0(Number(r.qty)), '', 'text-align:right') + '</tr>';
+        }).join('')
+        + '<tr class="tot"><td class="l" colspan="4">Grand Total</td><td style="text-align:right">' + n0(tot) + '</td></tr></tbody></table></div>';
+    } catch (e) {
+      if (run !== RW.run || !Q('#rwOut')) return;
+      const belum = /riwayat_po/.test(e.message) && /(schema cache|does not exist|not find)/i.test(e.message);
+      Q('#rwOut').innerHTML = '<div class="sd-card"><div class="note sd-er" style="padding:10px;text-align:center">' + (belum ? 'Tabel riwayat belum dibuat. Jalankan migrasi-riwayat-po.sql di Supabase > SQL Editor.' : 'Gagal memuat riwayat: ' + E(e.message)) + '</div></div>';
+    }
+  }
+  async function dlRiw() {
+    const rows = RW.rows; if (!rows.length) return;
+    await xlsxSave([{ name: 'Riwayat PO', head: ['TGL KIRIM', 'PLU CUST', 'PLU', 'DESKRIPSI', 'CTN'],
+      rows: rows.map(r => ({ v: [new Date(r.tgl + 'T00:00:00Z'), r.plu_cust, r.plu_dc, r.deskripsi, Number(r.qty)] })) }],
+      'Riwayat PO ' + dmy4(RW.from).replace(/\//g, '.') + ' sd ' + dmy4(RW.to).replace(/\//g, '.') + '.xlsx');
   }
 
   // ---------------- pemasangan menu ----------------
