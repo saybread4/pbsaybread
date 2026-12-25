@@ -1200,7 +1200,7 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
   <div id="vEdit" style="display:none">
     <div class="card">
       <h3 style="margin:0;color:var(--br)"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>PB Manual</h3>
-      <div class="bar"><input class="in" id="e_q" placeholder="Cari kode / toko / BAS / zona / deskripsi…" style="max-width:340px"><span id="e_cnt" class="cnt"></span><span style="flex:1"></span><button class="b s" id="m_items" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg>Kelola Item</button><button class="b p" id="m_add"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Tambah PB</button></div>
+      <div class="bar"><input class="in" id="e_q" placeholder="Cari kode / toko / BAS / zona / deskripsi…" style="max-width:340px"><span id="e_cnt" class="cnt"></span><span style="flex:1"></span><button class="b p" id="m_add"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Tambah PB</button></div>
     </div>
     <div id="e_out"></div>
   </div>
@@ -1962,7 +1962,7 @@ function init(d,keep,lazy){
   showApp(D.user);
   updWk();
   updWeb();applyAccess();updNoBas();
-  {const ad=!!(D.user&&D.user.admin);$('#m_items').style.display=ad?'':'none';$('#j_adm').style.display=ad?'':'none'}
+  {const ad=!!(D.user&&D.user.admin);$('#j_adm').style.display=ad?'':'none'}
   if(!$('#filters').children.length)buildFilters();
   {const cf=document.querySelector('.field[data-k=cab]');if(cf)cf.style.display=INFO_ADM()?'':'none';const bf=document.querySelector('.field[data-k=bas]');if(bf)bf.style.display=HIDE_BAS()?'none':''}   /* filter CABANG hanya untuk administrator */
   KEYS.forEach(k=>SEL[k]=new Set());
@@ -2920,7 +2920,6 @@ function renderItems(){
   const have=new Set(IT.sel.map(nrm));
   $('#it_pick').innerHTML='<option value="">— pilih item dari sheet ITEM —</option>'+IT.all.filter(x=>!have.has(nrm(x.ds))).map(x=>`<option value="${esc(x.ds)}">${esc(x.ds)}${x.plu?' · '+esc(x.plu):''}</option>`).join('');
 }
-$('#m_items').onclick=openItems;
 $('#it_list').addEventListener('click',e=>{const a=e.target.closest('.del');if(!a)return;IT.sel.splice(+a.dataset.i,1);renderItems()});
 $('#it_add').onclick=()=>{const v=$('#it_pick').value;if(!v)return toast('Pilih item dulu',true);IT.sel.push(v.toUpperCase());renderItems()};
 $('#it_new').onclick=()=>{
