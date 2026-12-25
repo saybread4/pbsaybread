@@ -721,7 +721,7 @@
     const th = t => '<th>' + t + '</th>';
     const A = adm();
     let h = head('cal', 'DATA EXP DATE', X.snap ? 'Per ' + E(fdl(X.snap)) + ' · ' + n0(X.ed.length) + ' baris' : 'Belum ada data', (X.snap ? badge('Tanggal data ' + E(fd(X.snap)), 'cal') : '') + (X.ed.length ? ' ' + dlBtn('sdDl') : ''))
-      + (!A ? '' : '<div class="sd-card"><div class="sd-row"><div><label class="k">File Monitoring Stock Takaki (.xlsx)</label><br><input type="file" id="sdF" accept=".xlsx"></div>'
+      + (!A ? '' : '<div class="sd-card"><div class="sd-row"><div><label class="k">Upload Data</label><br><input type="file" id="sdF" accept=".xlsx"></div>'
       + '<div><label class="k">Tanggal data</label><br><input type="date" class="in" id="sdTgl" value="' + (X.snap || '') + '" style="width:140px"></div>'
       + '<button class="b p" id="sdSave" disabled>Simpan</button>'
       + (X.snap ? '<button class="b s" id="sdTglOnly" title="Ubah tanggal data yang sudah tersimpan tanpa unggah ulang">Ubah tanggal saja</button>' : '') + '</div>'

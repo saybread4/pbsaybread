@@ -146,7 +146,7 @@
       + '<label>KETERANGAN</label><input class="in" id="ttT" maxlength="200" placeholder="mis. TITIPAN TURUN DI TOKO …">'
       + '<div class="dr hd" style="margin-top:12px"><span>DESKRIPSI</span><span class="r">PB_FINAL</span><span class="r">PB_PCS</span></div>'
       + '<div id="ttL"></div>'
-      + '<div class="sum" style="grid-template-columns:1fr 1fr;margin:8px 0 0"><div><small>Total PB FINAL</small><b id="ttTot">0</b></div><div><small>Total PB PCS</small><b id="ttPcs">0</b></div></div>'
+      + '<div class="dr tf"><span>TOTAL</span><b id="ttTot">0</b><b id="ttPcs">0</b></div>'
       + '<div class="bar" style="justify-content:flex-end"><button class="b s" id="ttX">Batal</button><button class="b p" id="ttOk">Simpan</button></div></div>';
     document.body.appendChild(ov);
     ov.addEventListener('mousedown', e => { if (e.target === ov) ov.classList.remove('show'); });
