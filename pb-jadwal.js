@@ -37,6 +37,8 @@
       '.jb-ch{padding:7px 8px 5px;border-bottom:1px solid #e2e5f5;display:flex;align-items:center;gap:4px}.jb-ch b{font-size:13px;line-height:1.15}.jb-ch small{display:block;font-weight:600;color:#64748b;font-size:11px}',
       '.jb-ch .sp{flex:1}.jb-ch button{border:1px solid #cfd4ee;background:#fff;border-radius:7px;font-size:11px;font-weight:700;padding:3px 7px;cursor:pointer;color:#3730a3}',
       '.jb-lbadge{display:inline-block;background:#dc2626;color:#fff;border-radius:5px;font-size:10px;padding:1px 5px;margin-top:2px}',
+      '.jb-col.lw{opacity:.6}.jb-card.lw{cursor:default}.jb-lw{font-size:10px;font-weight:800;color:#64748b}',
+      '.jb-slot{border:1px dashed #cbd0ea;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#94a3b8;min-height:40px;box-sizing:border-box}',
       '.jb-body{padding:6px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:60px}',
       '.jb-card{background:#fff;border:1px solid #d8dcef;border-radius:9px;padding:6px 7px;cursor:grab;font-size:12px;line-height:1.35}',
       '.jb-card.mv{background:#ffedd5;border-color:#fdba74}.jb-card.dl{background:#fee2e2;border-color:#f87171;cursor:default}.jb-card.dg{opacity:.45}',
@@ -107,8 +109,11 @@
   }
   const opsFor = (L, dates) => { const o = []; dates.forEach(d => L[d].forEach((i, n) => o.push({ op: 'set', zk: i.zk, zona: i.z, asal: i.asal, tgl: d, mobil: n + 1, ket: i.ket || '' }))); return o; };
   const dayOf = d => S.data.days.find(x => x.d === d);
+  const lewat = d => !!(S.data && d < S.data.today);   // tanggal yang sudah lewat tidak bisa diubah
+  const awal = () => S.data.cur || S.data.nm;          // minggu paling awal yang bisa dibuka
   function moveTo(fromD, zk, toD, idx, msg) {
     const td = dayOf(toD);
+    if (lewat(fromD) || lewat(toD)) { say('Tanggal yang sudah lewat tidak bisa diubah.', true); paint(); return; }
     if (td && td.isLibur && toD !== fromD) { say('Tanggal ' + fm(toD) + ' libur. Pilih hari lain.', true); return; }
     const r = relocate(fromD, zk, toD, idx); if (!r) return;
     const cur = dayOf(fromD).items.findIndex(i => i.zk === zk);
@@ -119,21 +124,22 @@
   /* ---------- tab: jadwal minggu ---------- */
   function weekLabel() {
     const n = Math.round((pd(S.mon) - pd(S.data.nm)) / 604800000);
-    return (n === 0 ? 'Minggu depan' : n + ' minggu lagi (rencana)') + ' · ' + fm(S.mon) + ' – ' + fl(add(S.mon, 5)).split(', ')[1];
+    return (n < 0 ? 'Minggu berjalan' : n === 0 ? 'Minggu depan' : n + ' minggu lagi (rencana)') + ' · ' + fm(S.mon) + ' – ' + fl(add(S.mon, 5)).split(', ')[1];
   }
   function card(it, d, di) {
     const mvt = it.mv ? '<div class="jb-mvt">dipindah dari ' + E(dn(it.asal)) + ' ' + E(fm(it.asal)) + '</div>' : '';
     const info = [it.cab ? E(it.cab) : '', f0(it.n) + ' toko', it.pb ? f0(it.pb) + ' PB' : ''].filter(Boolean).join(' · ');
-    return '<div class="jb-card' + (it.mv ? ' mv' : '') + '" draggable="true" data-d="' + d + '" data-zk="' + E(it.zk) + '">'
+    const kunci = lewat(d);
+    return '<div class="jb-card' + (it.mv ? ' mv' : '') + (kunci ? ' lw' : '') + '" draggable="' + !kunci + '" data-d="' + d + '" data-zk="' + E(it.zk) + '">'
       + '<div class="jb-ct"><span class="jb-pos" title="Nomor mobil">' + it.pos + '</span><span class="jb-z">' + E(it.z) + '</span><span class="sp"></span>'
-      + '<button class="jb-ib" data-a="up" title="Naik">▲</button><button class="jb-ib" data-a="dn" title="Turun">▼</button><button class="jb-ib" data-a="ed" title="Ubah">✎</button><button class="jb-ib d" data-a="del" title="Hapus dari minggu ini">✕</button></div>'
+      + (kunci ? '' : '<button class="jb-ib" data-a="up" title="Naik">▲</button><button class="jb-ib" data-a="dn" title="Turun">▼</button><button class="jb-ib" data-a="ed" title="Ubah">✎</button><button class="jb-ib d" data-a="del" title="Hapus dari minggu ini">✕</button>') + '</div>'
       + '<div class="jb-m">' + info + '</div>'
       + (it.jarak || it.area ? '<div class="jb-m">' + (it.jarak ? '<span class="jb-chip ' + E(it.jarak) + '">' + E(it.jarak) + '</span>' : '') + E(it.area) + '</div>' : '')
       + mvt + (it.ket ? '<div class="jb-k">' + E(it.ket) + '</div>' : '') + '</div>';
   }
   function delCard(h) {
     return '<div class="jb-card dl" data-zk="' + E(h.zk) + '" data-asal="' + E(h.asal) + '"><div class="jb-ct"><span class="jb-z">' + E(h.z) + '</span><span class="sp"></span>'
-      + '<button class="jb-ib" data-a="back" title="Kembalikan ke jadwal">↺</button></div>'
+      + (lewat(h.asal) ? '' : '<button class="jb-ib" data-a="back" title="Kembalikan ke jadwal">↺</button>') + '</div>'
       + '<div class="jb-m">' + f0(h.n) + ' toko' + (h.pb ? ' · ' + f0(h.pb) + ' PB' : '') + '</div>'
       + '<div class="jb-k">' + E(h.ket ? h.ket + ' ' : '') + '( ZONA DI HAPUS )</div></div>';
   }
@@ -145,20 +151,23 @@
     const showSun = D.days[6].items.length || D.days[6].isLibur || D.hapus.some(h => h.asal === D.days[6].d);
     const cols = D.days.slice(0, showSun ? 7 : 6).map(d => {
       const hs = D.hapus.filter(h => h.asal === d.d);
-      return '<div class="jb-col' + (d.isLibur ? ' lib' : '') + '" data-d="' + d.d + '"><div class="jb-ch"><div><b>' + dn(d.d).toUpperCase() + '</b><small>' + fm(d.d) + '</small>'
+      /* nomor mobil yang kosong tetap diberi tempat agar mobil yang sama sejajar antar hari */
+      let kartu = '', no = 1;
+      d.items.forEach(i => { for (; no < i.pos; no++) kartu += '<div class="jb-slot" data-no="' + no + '">Mobil ' + no + ' kosong</div>'; kartu += card(i, d.d); no = i.pos + 1; });
+      return '<div class="jb-col' + (d.isLibur ? ' lib' : '') + (lewat(d.d) ? ' lw' : '') + '" data-d="' + d.d + '"><div class="jb-ch"><div><b>' + dn(d.d).toUpperCase() + '</b><small>' + fm(d.d) + '</small>'
         + (d.isLibur ? '<span class="jb-lbadge">LIBUR' + (d.libur ? ' · ' + E(d.libur) : '') + '</span>' : '') + '</div><span class="sp"></span>'
-        + '<button data-a="lib" title="Tandai / batalkan libur">' + (d.isLibur ? 'Libur ✓' : 'Libur') + '</button></div>'
-        + '<div class="jb-body" data-d="' + d.d + '">' + d.items.map(i => card(i, d.d)).join('') + hs.map(delCard).join('')
+        + (lewat(d.d) ? '<span class="jb-lw">Sudah lewat</span>' : '<button data-a="lib" title="Tandai / batalkan libur">' + (d.isLibur ? 'Libur ✓' : 'Libur') + '</button>') + '</div>'
+        + '<div class="jb-body" data-d="' + d.d + '">' + kartu + hs.map(delCard).join('')
         + (!d.items.length && !hs.length ? '<div class="jb-m" style="text-align:center;padding:14px 0;color:#94a3b8">Kosong</div>' : '') + '</div></div>';
     }).join('');
     const free = D.bebas.length ? '<div class="jb-note" style="margin-top:8px"><b>Zona tidak kirim minggu ini</b> (' + D.bebas.length + '). Klik <b>+ Tambah</b> untuk menariknya ke minggu ini.'
       + '<div class="jb-free">' + D.bebas.map(b => '<span>' + E(b.z) + '<small style="color:#64748b;font-weight:600">' + (b.mg ? E(b.mg) : '') + (b.asal ? ' · biasanya ' + E(fm(b.asal)) : '') + '</small><button data-a="free" data-zk="' + E(b.zk) + '">+ Tambah</button></span>').join('') + '</div></div>' : '';
     const tanpa = D.tanpa.length ? '<div class="jb-note jb-warn"><b>Zona punya toko tetapi belum punya pola jadwal:</b> '
       + D.tanpa.map(t => '<a href="#" data-a="mkpola" data-z="' + E(t.z) + '" style="font-weight:800">' + E(t.z) + '</a> (' + f0(t.n) + ' toko)').join(' · ') + '. Klik nama zona untuk membuat polanya.</div>' : '';
-    el.innerHTML = '<div class="jb-bar"><button class="b s" data-a="prev"' + (S.mon <= D.nm ? ' disabled' : '') + '>◀</button><b>' + E(weekLabel()) + '</b><button class="b s" data-a="next"' + (S.mon >= add(D.nm, 28) ? ' disabled' : '') + '>▶</button>'
+    el.innerHTML = '<div class="jb-bar"><button class="b s" data-a="prev"' + (S.mon <= awal() ? ' disabled' : '') + '>◀</button><b>' + E(weekLabel()) + '</b><button class="b s" data-a="next"' + (S.mon >= add(D.nm, 28) ? ' disabled' : '') + '>▶</button>'
       + '<span class="sp"></span><div class="jb-sum"><span>' + nz + ' zona</span><span>' + f0(nt) + ' toko</span><span>' + f0(np) + ' PB</span></div><button class="b p" data-a="share" title="Buat gambar JPG perubahan jadwal untuk dibagikan">Bagikan perubahan (JPG)</button><button class="b s" data-a="rl">Muat ulang</button></div>'
       + '<div class="jb-note">Seret kartu zona ke hari lain (atau pakai ▲ ▼ ✎ di kartu). Perubahan <b>langsung tersimpan</b> dan dipakai semua halaman: Input PB, PB Manual, Rekap Cabang, Simulasi Outbound, Jadwal Kirim, Stock, dan Download Master. '
-      + 'Warna <span style="background:#ffedd5;padding:0 5px;border-radius:4px">oranye</span> = zona dipindah, <span style="background:#fee2e2;padding:0 5px;border-radius:4px">merah</span> = zona dihapus. Minggu berjalan sudah dibekukan dan tidak bisa diubah.</div>'
+      + 'Warna <span style="background:#ffedd5;padding:0 5px;border-radius:4px">oranye</span> = zona dipindah, <span style="background:#fee2e2;padding:0 5px;border-radius:4px">merah</span> = zona dihapus. Tanggal yang sudah lewat tidak bisa diubah.</div>'
       + tanpa + '<div class="jb-grid">' + cols + '</div>' + free;
   }
 
@@ -171,7 +180,7 @@
     QA('[data-x]', ov).forEach(b => b.onclick = close);
     wire(ov, close); return ov;
   }
-  const dayOpts = (sel, skipLib) => S.data.days.map(d => '<option value="' + d.d + '"' + (d.d === sel ? ' selected' : '') + (d.isLibur && skipLib && d.d !== sel ? ' disabled' : '') + '>' + dn(d.d) + ' · ' + fm(d.d) + (d.isLibur ? ' · LIBUR' : '') + '</option>').join('');
+  const dayOpts = (sel, skipLib) => S.data.days.map(d => '<option value="' + d.d + '"' + (d.d === sel ? ' selected' : '') + ((d.isLibur && skipLib && d.d !== sel) || lewat(d.d) ? ' disabled' : '') + '>' + dn(d.d) + ' · ' + fm(d.d) + (d.isLibur ? ' · LIBUR' : '') + '</option>').join('');
   function openEdit(d, zk) {
     const day = dayOf(d), it = day.items.find(i => i.zk === zk); if (!it) return;
     modal('<h3>Ubah zona ' + E(it.z) + '</h3><div class="s">' + E(it.cab) + ' · ' + f0(it.n) + ' toko · jadwal asal ' + E(fl(it.asal)) + '</div>'
@@ -225,7 +234,7 @@
     modal('<h3>Tandai libur ' + E(fl(d)) + '</h3><div class="s">Tanggal libur tidak bisa dipilih sebagai tujuan zona.</div>'
       + '<label>Keterangan libur</label><input id="jbK" maxlength="40" placeholder="mis. NATAL">'
       + (items.length ? '<label>' + items.length + ' zona terjadwal di tanggal ini</label>' + items.map((i, n) => '<div class="lr"><b>' + E(i.z) + '</b><select data-n="' + n + '"><option value="">Hapus dari jadwal</option>'
-        + S.data.days.filter(x => x.d !== d && !x.isLibur).map(x => '<option value="' + x.d + '">Pindah ke ' + dn(x.d) + ' ' + fm(x.d) + '</option>').join('') + '</select></div>').join('')
+        + S.data.days.filter(x => x.d !== d && !x.isLibur && !lewat(x.d)).map(x => '<option value="' + x.d + '">Pindah ke ' + dn(x.d) + ' ' + fm(x.d) + '</option>').join('') + '</select></div>').join('')
         + '<div class="hint">Zona yang dihapus tampil merah di Simulasi Outbound dengan keterangan LIBUR.</div>' : '<div class="jb-note">Tidak ada zona terjadwal di tanggal ini.</div>')
       + '<div class="bt"><button class="b s" data-x>Batal</button><button class="b p" id="jbS">Tandai libur</button></div>',
     (ov, close) => {
@@ -316,12 +325,25 @@
     return '<div class="jb-note jb-warn">' + (e ? 'Gagal memuat: ' + E(e.message) : 'Memuat…') + '</div>';
   }
   const TABS = [['minggu', 'Jadwal minggu'], ['pola', 'Pola tetap'], ['zona', 'Zona & area'], ['toko', 'Toko mingguan']];
+  /* tinggi judul hari dan kartu nomor mobil yang sama disamakan */
+  function sejajar() {
+    const g = Q('.jb-grid'); if (!g || !g.offsetParent) return;
+    const cols = QA('.jb-col', g);
+    const samakan = els => { els.forEach(x => { x.style.minHeight = ''; }); const h = Math.max(0, ...els.map(x => x.offsetHeight)); els.forEach(x => { x.style.minHeight = h + 'px'; x.style.boxSizing = 'border-box'; }); };
+    samakan(cols.map(c => Q('.jb-ch', c)).filter(Boolean));
+    const baris = cols.map(c => QA('.jb-body > .jb-card, .jb-body > .jb-slot', c));
+    for (let i = 0; i < Math.max(0, ...baris.map(b => b.length)); i++) samakan(baris.map(b => b[i]).filter(Boolean));
+  }
+  let rsT = 0;
+  window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(sejajar, 150); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(sejajar);
+
   function paint() {
     const el = S.el; if (!el || !el.isConnected) return;
     const keep = el.querySelector('.jb-grid'), sx = keep ? keep.scrollLeft : 0;
     el.innerHTML = '<div class="jb-tabs" id="jbTabs">' + TABS.map(t => '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div><div id="jbBody"' + (S.busy ? ' style="opacity:.55;pointer-events:none"' : '') + '></div>';
     const b = Q('#jbBody', el);
-    if (S.tab === 'minggu') paneMinggu(b); else if (S.tab === 'pola') panePola(b); else if (S.tab === 'zona') paneZona(b);
+    if (S.tab === 'minggu') { paneMinggu(b); sejajar(); requestAnimationFrame(sejajar); } else if (S.tab === 'pola') panePola(b); else if (S.tab === 'zona') paneZona(b);
     else if (S.ctx && S.ctx.toko) S.ctx.toko(b);
     const g = el.querySelector('.jb-grid'); if (g) g.scrollLeft = sx;
   }
