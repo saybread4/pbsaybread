@@ -80,8 +80,6 @@ Stok yang dipakai = **Est. STOCK h-1 jadwal kirim minggu depan** dari Stock DCF 
 - **Simulasi Outbound**: STOCK AKHIR minggu depan = **Est. STOCK 15 Nov** (Stock DCF), minggu berjalan = STOCK per tanggal Data Exp Date. Sheet SIMULASI di Download Master memakai angka yang sama. Tabel `stock_dc` di Supabase tidak dipakai lagi.
 - **PO TAKAKI** (hanya administrator): lihat bagian di bawah.
 
-## Log Aktivitas (hanya administrator)
-- **Log Aktivitas**: jalankan `migrasi-log-aktivitas.sql` sekali di Supabase SQL Editor. Mencatat tambah/ubah/hapus (maks. 20 contoh baris per perubahan), disimpan 180 hari.
 
 ## PO TAKAKI (hanya administrator)
 Menu di kanan Stock DCF, isi mengikuti Excel *EST. PO TAKAKI JATIM*. Satuan CTN; PALLET boleh desimal (koma/titik). **Jalankan `migrasi-po-takaki.sql` di Supabase dulu** (hanya menambah tabel `potakaki_po`, `potakaki_po_item`, `potakaki_cfg` dan fungsi `potakaki_info()`; RLS `is_admin()`).

@@ -39,7 +39,6 @@
 
   /* ---------- judul halaman ---------- */
   const TITLES = {
-    log: ['Log Aktivitas', 'Siapa mengubah apa dan kapan'],
     lap: ['Input PB', 'Isi dan periksa PB per toko'],
     edit: ['PB Manual', 'Tambah dan ubah PB manual'],
     run: ['PB Berjalan', 'Lihat dan revisi PB minggu berjalan'],
@@ -54,7 +53,7 @@
     potakaki: ['PO TAKAKI', 'Hitung dan kirim PO per mobil'],
     setting: ['Setting', 'Pengaturan item, PO, toko, akses, dan tampilan']
   };
-  const NBMAP = { log: '#nbLog', lap: '#nbL', edit: '#nbL', run: '#nbRun', hist: '#nbHS', titipan: '#nbTT', pemenuhan: '#nbPM', jdw: '#nbJ', sim: '#nbSim', cab: '#nbC', info: '#nbI', sdcf: '#nbSD', potakaki: '#nbPT', setting: '#nbS' };
+  const NBMAP = { lap: '#nbL', edit: '#nbL', run: '#nbRun', hist: '#nbHS', titipan: '#nbTT', pemenuhan: '#nbPM', jdw: '#nbJ', sim: '#nbSim', cab: '#nbC', info: '#nbI', sdcf: '#nbSD', potakaki: '#nbPT', setting: '#nbS' };
 
   function hello() {
     const h = new Date().getHours();
@@ -76,7 +75,7 @@
     ['Pengiriman', ['#nbJ', '#nbSim']],
     ['Laporan', ['#nbC', '#nbHS']],
     ['Stok & PO', ['#nbSD', '#nbPT']],
-    ['Administrasi', ['#nbI', '#nbOn', '#nbLog']]
+    ['Administrasi', ['#nbI', '#nbOn']]
   ];
   /* periode kirim (Senin - Sabtu) di bawah nama menu PB */
   function periode(tambah) {
