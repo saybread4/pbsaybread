@@ -30,7 +30,7 @@
     if (Q('#hvCss')) return;
     const s = document.createElement('style'); s.id = 'hvCss';
     s.textContent = `
-body.mode-run #bKosong,body.mode-run #kBtn,body.mode-run #bAddMan,body.mode-run #bMan,body.mode-run #bFill,body.mode-run #zwarn,body.mode-run #noBas,body.mode-run #out .del{display:none!important}
+body.mode-run #bKosong,body.mode-run #kBtn,body.mode-run #bAddMan,body.mode-run #pmMenu,body.mode-run #bFill,body.mode-run #zwarn,body.mode-run #noBas,body.mode-run #out .del{display:none!important}
 body.mode-run.run-empty #vLap>.card,body.mode-run.run-empty #sum,body.mode-run.run-empty #sumTop{display:none!important}
 .hmon{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
 .hmon>b{min-width:130px;font-size:13px}
@@ -129,6 +129,27 @@ body.mode-run.run-empty #vLap>.card,body.mode-run.run-empty #sum,body.mode-run.r
   window.PBHistory = { reload: () => { INFO = null; HIS.rows = null; HIS.master = null; } };
 
   /* ---------- pemasangan ---------- */
+  /* satu tombol PB Manual -> menu Tambah / Kelola. Menu ditaruh di body agar tidak terpotong toolbar */
+  function menuManual() {
+    const b = Q('#bAddMan'); if (!b || Q('#pmMenu')) return;
+    const m = document.createElement('div'); m.id = 'pmMenu'; m.setAttribute('role', 'menu');
+    const item = (id, ico, t, s) => '<button type="button" role="menuitem" id="' + id + '"><span>' + ic(ico) + '</span><b>' + t + '<small>' + s + '</small></b></button>';
+    m.innerHTML = item('pmAdd', 'plus', 'Tambah PB Manual', 'Toko / item di luar PB reguler') + item('bMan', 'pencil', 'Kelola PB Manual', 'Lihat, ubah, dan hapus data');
+    document.body.appendChild(m);
+    const tutup = () => { m.classList.remove('on'); b.setAttribute('aria-expanded', 'false'); };
+    b.onclick = e => {
+      e.stopPropagation(); if (m.classList.contains('on')) return tutup();
+      m.classList.add('on'); b.setAttribute('aria-expanded', 'true');
+      const r = b.getBoundingClientRect(), t = r.bottom + 6;
+      m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + 'px';
+      m.style.top = (t + m.offsetHeight > window.innerHeight - 8 ? Math.max(8, r.top - m.offsetHeight - 6) : t) + 'px';
+    };
+    Q('#pmAdd').onclick = () => { tutup(); const a = Q('#m_add'); if (a) a.click(); };
+    Q('#bMan').onclick = () => { tutup(); window.showView('edit'); };
+    document.addEventListener('click', e => { if (!m.contains(e.target)) tutup(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') tutup(); });
+    window.addEventListener('scroll', tutup, true); window.addEventListener('resize', tutup);
+  }
   function mount() {
     const nbL = Q('#nbL'), nbC = Q('#nbC'); if (!nbL || !nbC || Q('#nbRun')) return;
     css();
@@ -152,10 +173,8 @@ body.mode-run.run-empty #vLap>.card,body.mode-run.run-empty #sum,body.mode-run.r
     /* tombol PB Manual di halaman PB */
     const stat = Q('#vLap #stat');
     if (stat && !Q('#bAddMan')) stat.insertAdjacentHTML('beforebegin',
-      '<button class="b s" id="bAddMan" title="Tambah PB manual (toko/zona/item di luar PB reguler)">' + ic('plus') + 'PB Manual</button>'
-      + '<button class="b s" id="bMan" title="Lihat, ubah, dan hapus data PB manual">' + ic('pencil') + 'Kelola PB Manual</button>');
-    const ba = Q('#bAddMan'); if (ba) ba.onclick = () => { const m = Q('#m_add'); if (m) m.click(); };
-    const bm = Q('#bMan'); if (bm) bm.onclick = () => window.showView('edit');
+      '<button type="button" class="b pmb" id="bAddMan" aria-haspopup="menu" aria-expanded="false" title="Tambah atau kelola PB manual (toko/zona/item di luar PB reguler)">' + ic('plus') + 'PB Manual<span class="pmc" aria-hidden="true"></span></button>');
+    menuManual();
     const ve = Q('#vEdit'); if (ve && !Q('#vEdit > .hback')) ve.insertAdjacentHTML('afterbegin', '<div class="hback" style="margin:0 0 6px"><button type="button" class="b s" id="bBack">← Kembali ke Input PB</button></div>');
     const bb = Q('#bBack'); if (bb) bb.onclick = () => window.showView('lap');
     setInterval(() => {

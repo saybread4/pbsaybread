@@ -969,3 +969,26 @@ div.rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margi
 @media(max-width:860px){#topbar #tbR{flex-wrap:wrap}}
 .sth>.b{white-space:nowrap;flex:none}
 #stPgW .snote{margin-bottom:10px}
+
+/* ===== Tombol PB Manual (gabungan Tambah + Kelola) ===== */
+button.b.pmb#bAddMan{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#f97316,#e11d48);border:0;color:#fff;font-weight:750;box-shadow:0 6px 16px rgba(234,88,12,.38)}
+button.b.pmb#bAddMan:hover{filter:brightness(1.07)}
+button.b.pmb#bAddMan .ic{color:#fff!important;margin:0}
+.pmb .pmc{width:6px;height:6px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:-3px 2px 0 3px}
+body.mode-run button.b.pmb#bAddMan{display:none}
+#pmMenu{display:none;position:fixed;z-index:200;width:260px;padding:6px;background:#fff;border:1px solid var(--ln);border-radius:14px;box-shadow:0 18px 44px rgba(16,24,64,.2)}
+#pmMenu.on{display:block}
+#pmMenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:8px;border-radius:10px;font:inherit;cursor:pointer;color:var(--ink)}
+#pmMenu button:hover,#pmMenu button:focus-visible{background:#fff3ea}
+#pmMenu button>span{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:#ffedd5;color:#c2410c;flex:none}
+#pmMenu button .ic{width:16px;height:16px;margin:0;color:currentColor!important}
+#pmMenu b{display:block;font-size:12.5px}
+#pmMenu small{display:block;font-weight:500;font-size:10.5px;color:var(--mu)}
+
+/* ===== Baris TOTAL form PB Manual: sejajar kolom PB_FINAL & PB_PCS ===== */
+.dr.tf{border-top:2px solid var(--pri);border-bottom:0;background:#f4f5ff;font-size:13px}
+.dr.tf>span{font-weight:800;letter-spacing:.05em;color:var(--prid);padding-left:2px}
+.dr.tf>b{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+#ovA .dr.tf>b:first-of-type{width:80px;text-align:center}
+#ov .dr.tf>b:first-of-type{width:90px;text-align:center}
+#ovA .dr.tf>b:last-of-type,#ov .dr.tf>b:last-of-type{text-align:right}
