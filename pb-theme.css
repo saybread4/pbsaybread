@@ -1018,3 +1018,12 @@ body.mode-run button.b.pmb#bAddMan{display:none}
   #vLap #stat{order:1;flex-basis:100%;text-align:center}
   #vLap #stat:empty{display:none}
 }
+
+/* HP: header (judul, user, Data Update, muat ulang) ikut tergulung, sehingga judul tabel tidak tertutup */
+@media(max-width:860px){
+  :root{--tbh:0px!important}
+  #topbar{position:relative;top:auto}
+  /* tinggi kotak tabel = layar dikurangi ruang di bawahnya (menu bawah), supaya judul kolom tetap masuk layar */
+  #out .tw:not(.fit){max-height:calc(100vh - 122px);max-height:calc(100dvh - 122px);overscroll-behavior-y:auto}
+  #out .tw:not(.fit) #tbl thead th{position:sticky;top:0;z-index:6}
+}
