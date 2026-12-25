@@ -1096,7 +1096,7 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
         <button class="b s" id="bZ"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>Tampilkan ZONA &amp; JADWAL</button>
         <button class="b s" id="bOpen"><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg>Buka semua</button>
         <button class="b s" id="bClose"><svg class="ic" aria-hidden="true"><use href="#i-collapse"/></svg>Tutup semua</button>
-        <button class="b s" id="bFill" title="Isi PB_FINAL yang masih kosong dengan angka PB_REKOM (hanya baris yang sedang tampil)"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Isi rekomendasi</button>
+        <button class="b s" id="bFill" style="display:none" title="Isi PB_FINAL yang masih kosong dengan angka PB_REKOM (hanya baris yang sedang tampil)"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Isi rekomendasi</button>
         <button class="b s" id="bKosong" style="display:none;color:#b00020;border-color:#e8b4bc" title="Hapus semua data PB (PB_FINAL) agar kosong untuk minggu baru — khusus administrator"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Kosongkan PB</button>
         <span id="stat"></span>
         <span style="flex:1"></span>
@@ -1541,6 +1541,7 @@ function updUpd(){
   const adm=!!(D&&D.user&&D.user.admin);
   $('#upd').innerHTML=''+ic('cal')+'Data Update : <b>'+esc(fmtD(D.upd))+'</b>'+(adm?' <a id="updE" style="cursor:pointer;margin-left:6px;text-decoration:underline">Ubah</a>':'');
   if(adm)$('#updE').onclick=openUpd;
+  {const f=$('#bFill');if(f)f.style.display=adm?'':'none'}   /* Isi rekomendasi hanya administrator */
   {const c=$('#dataU');if(c){c.style.display=adm?'':'none';c.onclick=()=>openData()}}
 }
 function openUpd(){

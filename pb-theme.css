@@ -996,3 +996,25 @@ body.mode-run button.b.pmb#bAddMan{display:none}
 /* Setting > Item > Item PB Manual */
 .pbm{margin:0;padding-left:22px;columns:2 220px;column-gap:32px;font-size:12.5px}
 .pbm li{padding:4px 0;break-inside:avoid;border-bottom:1px dashed var(--ln2)}
+
+/* HP: kontrol admin yang disembunyikan (user non-admin) harus tetap tersembunyi */
+#topbar #sinfo .sbtns>[style*="none"]{display:none!important}
+
+/* HP: panel filter & tombol Input PB dalam 2 kolom sama lebar */
+@media(max-width:700px){
+  #filters{display:flex;flex-wrap:wrap;gap:10px 8px}
+  #filters>.field{flex:1 1 calc(50% - 4px);min-width:0}
+  #filters>.field[data-k=dsi]{flex-basis:100%}
+  #filters .dd-btn,#filters .in{width:100%;min-width:0;height:38px;box-sizing:border-box;align-items:center}
+  #vLap .bar{gap:8px;margin-top:12px;align-items:stretch}
+  #vLap .bar>button,#vLap .bar>.dmw{flex:1 1 calc(50% - 4px);min-width:0}
+  #vLap .bar button.b{justify-content:center;align-items:center;gap:6px;min-height:38px;margin:0;padding:4px 8px;line-height:1.2}
+  #vLap .bar>button.b:not([style*="none"]),#vLap .bar .dmw>button.b{display:inline-flex}
+  body.mode-run #vLap .bar>button.b.pmb#bAddMan{display:none}
+  #vLap .bar>.dmw{display:flex}
+  #vLap .bar .dmw>button{width:100%}
+  #vLap .bar .dmn{left:auto;right:0}
+  #vLap .bar>span:not(#stat){display:none}
+  #vLap #stat{order:1;flex-basis:100%;text-align:center}
+  #vLap #stat:empty{display:none}
+}
