@@ -992,3 +992,7 @@ body.mode-run button.b.pmb#bAddMan{display:none}
 #ovA .dr.tf>b:first-of-type{width:80px;text-align:center}
 #ov .dr.tf>b:first-of-type{width:90px;text-align:center}
 #ovA .dr.tf>b:last-of-type,#ov .dr.tf>b:last-of-type{text-align:right}
+
+/* Setting > Item > Item PB Manual */
+.pbm{margin:0;padding-left:22px;columns:2 220px;column-gap:32px;font-size:12.5px}
+.pbm li{padding:4px 0;break-inside:avoid;border-bottom:1px dashed var(--ln2)}

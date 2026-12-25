@@ -20,7 +20,7 @@
     { id: 'jadwal', t: 'Jadwal & Zona', s: 'Geser, libur, area, toko', ic: 'cal', admin: true },
     { id: 'aturan', t: 'Aturan PB', s: 'Tonase, jatah, revisi, riwayat', ic: 'scale', admin: true, tabs: [['zona', 'Tonase & Jatah'], ['history', 'Revisi & Riwayat']] },
     { grp: 'Barang & PO' },
-    { id: 'item', t: 'Item', s: 'PLU, CORE, DISC, aktif', ic: 'package', admin: true },
+    { id: 'item', t: 'Item', s: 'PLU, CORE, default PB Manual', ic: 'package', admin: true, tabs: [['master', 'Item Master'], ['pbm', 'Item PB Manual']] },
     { id: 'po', t: 'PO TAKAKI', s: 'Target DSI, kendaraan', ic: 'truck', admin: true },
     { id: 'titipan', t: 'PB Titipan', s: 'Kode, item, perhitungan', ic: 'parcel', admin: true },
     { grp: 'Sistem' },
@@ -60,7 +60,7 @@
       pane();
     }
   }
-  const RENDER = () => ({ history: paneHistory, zona: paneZona, item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, user: paneUser, tampil: paneTampil, arsip: paneArsip });
+  const RENDER = () => ({ master: paneItem, pbm: paneItemPbm, history: paneHistory, zona: paneZona, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, user: paneUser, tampil: paneTampil, arsip: paneArsip });
   function pane() {
     clearInterval(ST.tmr); ST.tmr = 0;
     const el = Q('#stPane'); if (!el) return;
@@ -92,12 +92,25 @@
     try {
       if (!SD.X.ready) await SD.start(); else { const r = Q('#vStokDcf'); if (r && !Q('#sdSeg', r)) { /* kerangka belum ada */ } SD.paint ? SD.paint() : null; }
     } catch (e) { /* start() menampilkan pesan galat sendiri */ }
-    if (ST.pane !== 'item') return;
+    if (!el.isConnected) return;
     let body = Q('#sdBody');
     if (!body) { host.innerHTML = '<div class="snote">Data Stock DCF belum bisa dimuat. Coba <b>Muat ulang</b> lalu buka lagi.</div>'; return; }
     host.innerHTML = ''; host.appendChild(body);
     SD.X.tab = 'set';
     if (SD.paintSet) SD.paintSet(); else if (SD.paint) SD.paint();
+  }
+
+  /* ---------------- Item default form Tambah PB Manual (dialog "Kelola Item" di index.html) ---------------- */
+  function paneItemPbm(el) {
+    el.innerHTML = '<div class="sc"><h4>Item default PB Manual</h4><p>Item yang otomatis muncul di form <b>Tambah PB Manual</b> untuk semua pengguna.</p><div id="stPbm"></div>'
+      + '<div style="margin-top:12px"><button type="button" class="b p" id="stPbmE">' + ic('pen') + 'Atur daftar item</button></div></div>';
+    const draw = () => {
+      const d = gD(), L = (d && d.descs) || [];
+      Q('#stPbm', el).innerHTML = L.length ? '<ol class="pbm">' + L.map(x => '<li>' + E(x) + '</li>').join('') + '</ol>' : '<span class="note">' + (d ? 'Daftar kosong.' : 'Data masih dimuat, coba sebentar lagi.') + '</span>';
+    };
+    draw();
+    Q('#stPbmE', el).onclick = () => { if (typeof openItems === 'function') openItems(); };
+    clearInterval(ST.tmr); ST.tmr = setInterval(() => { if (!el.isConnected) return; draw(); }, 1500);   // ikut berubah setelah daftar disimpan
   }
 
   /* ---------------- PO TAKAKI ---------------- */
