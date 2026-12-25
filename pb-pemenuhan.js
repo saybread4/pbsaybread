@@ -54,7 +54,7 @@
   }
   async function load(spin) {
     const el = Q('#pmOut'); P.mon = targetMon(); P.loading = true;
-    if (spin && el) el.innerHTML = '<div class="card empty" style="margin-top:12px"><span class="spin"></span><div>Memuat Pemenuhan Selisih…</div></div>';
+    if (spin && el) el.innerHTML = '<div class="card empty" style="margin-top:12px"><span class="spin"></span><div>Memuat Kurang / Lebih Kirim…</div></div>';
     try {
       const q = await sbc().from('pb_pemenuhan').select('*').eq('minggu', P.mon).order('dibuat_at', { ascending: false });
       if (q.error) throw q.error;
@@ -62,7 +62,7 @@
       await loadItems().catch(() => {});
     } catch (e) {
       P.rows = []; P.noTbl = /pb_pemenuhan|relation|schema cache|does not exist/i.test((e && e.message) || '');
-      if (!P.noTbl) msg((e && e.message) || 'Gagal memuat Pemenuhan Selisih', true);
+      if (!P.noTbl) msg((e && e.message) || 'Gagal memuat Kurang / Lebih Kirim', true);
     }
     P.loading = false; paint();
   }
@@ -77,7 +77,7 @@
   function shell() {
     const v = Q('#vPemenuhan'); if (!v) return;
     v.innerHTML = '<div class="card">'
-      + '<h3 style="margin:0;color:var(--br)">' + ic('checkc') + 'Pemenuhan Selisih</h3>'
+      + '<h3 style="margin:0;color:var(--br)">' + ic('checkc') + 'Kurang / Lebih Kirim</h3>'
       + '<div class="note" style="padding:2px 0 0">Untuk item yang <b>kurang / lebih (+/-)</b> di kiriman sebelumnya. <b>FISIK</b>: barang dikirim lagi, NPB tidak ditambah (ikut tonase zona). <b>NPB</b>: hanya proses terima barang di program, tidak ada barang di mobil (tidak ikut tonase). <b>ITEM SAMPLE</b>: barang sample (pengganti Free Sample), ada di mobil (ikut tonase) dan tidak mengurangi stock DCF, sama seperti FISIK. Di sheet <b>PB</b> Download Master: qty <b>FISIK</b> dan <b>ITEM SAMPLE</b> ditambahkan ke PB toko + item tersebut, qty <b>NPB</b> tidak mengubah angka PB (hanya KETR terisi otomatis).</div>'
       + '<div class="bar"><input class="in" id="pmQ" placeholder="Cari kode / toko / cabang / zona / item…" style="max-width:340px"><span id="pmCnt" class="cnt"></span><span style="flex:1"></span>'
       + '<button class="b s" id="pmUp">' + ic('up') + 'Upload CSV</button>'
@@ -90,7 +90,7 @@
   }
   function paint() {
     if (!Q('#pmOut')) return;
-    if (P.noTbl) { Q('#pmSum').innerHTML = ''; Q('#pmCnt').textContent = ''; Q('#pmOut').innerHTML = '<div class="card empty" style="margin-top:12px;color:#b00020">Tabel Pemenuhan Selisih belum ada di database.<br><span class="note">Jalankan <b>migrasi-pemenuhan.sql</b> di Supabase &gt; SQL Editor, lalu buka halaman ini lagi.</span></div>'; return; }
+    if (P.noTbl) { Q('#pmSum').innerHTML = ''; Q('#pmCnt').textContent = ''; Q('#pmOut').innerHTML = '<div class="card empty" style="margin-top:12px;color:#b00020">Tabel Kurang / Lebih Kirim belum ada di database.<br><span class="note">Jalankan <b>migrasi-pemenuhan.sql</b> di Supabase &gt; SQL Editor, lalu buka halaman ini lagi.</span></div>'; return; }
     const q = Q('#pmQ').value.trim().toLowerCase();
     const hay = r => [r.kode, r.toko, r.cabang, r.zona, r.deskripsi, r.plu, r.catatan, r.jenis].join(' ').toLowerCase();
     const list = P.rows.filter(r => !q || hay(r).includes(q));
@@ -125,7 +125,7 @@
     if (Q('#ovPM')) return;
     const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ovPM';
     ov.innerHTML = '<div class="card frm" style="max-height:92vh;overflow:auto;width:min(94vw,700px)">'
-      + '<h3 style="margin:0;color:var(--br)">Tambah Pemenuhan Selisih</h3>'
+      + '<h3 style="margin:0;color:var(--br)">Tambah Kurang / Lebih Kirim</h3>'
       + '<div style="display:flex;gap:8px;align-items:flex-end;margin-top:8px"><div style="flex:0 0 130px"><label style="display:block;margin:0 0 3px">KODE</label><input class="in" id="pmT" list="pmDl" autocomplete="off" placeholder="mis. FCLW" style="width:100%;box-sizing:border-box;text-transform:uppercase"><datalist id="pmDl"></datalist></div>'
       + '<div style="flex:1 1 auto;min-width:0"><label style="display:block;margin:0 0 3px">TOKO <span style="font-weight:400">(otomatis)</span></label><input class="in" id="pmTk" readonly tabindex="-1" placeholder="terisi setelah kode dipilih" style="width:100%;box-sizing:border-box;background:#f3f4f8"></div></div>'
       + '<div id="pmInfo" class="note" style="padding:3px 0 0;min-height:16px"></div>'
@@ -262,7 +262,7 @@
   function mount() {
     const anchor = Q('#nbTT') || Q('#nbM'); if (!anchor || Q('#nbPM')) return;
     const b = document.createElement('button'); b.className = 'nb'; b.id = 'nbPM'; b.style.display = 'none';
-    b.innerHTML = '<span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-checkc"/></svg></span><span class="nt">Pemenuhan Selisih</span>';
+    b.innerHTML = '<span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-checkc"/></svg></span><span class="nt">Kurang / Lebih Kirim</span>';
     (anchor.id === 'nbM' ? (anchor.closest('.nd') || anchor) : anchor).after(b);
     const v = document.createElement('div'); v.id = 'vPemenuhan'; v.style.display = 'none'; Q('main .wrap').appendChild(v);
     VID.pemenuhan = '#vPemenuhan';

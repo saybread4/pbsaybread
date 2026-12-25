@@ -1082,12 +1082,12 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
       <button type="button" role="menuitem" class="dng" id="upo"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Keluar</button></div></div>
   <svg class="sband" aria-hidden="true"><rect width="100%" height="9" fill="url(#tbandH)"/></svg>
   <nav><div class="wrap">
-  <button class="nb on" id="nbL"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-bar"/></svg></span><span class="nt">PB (Minggu Depan)</span></button>
+  <button class="nb on" id="nbL"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-bar"/></svg></span><span class="nt">Input PB</span></button>
   <div class="nd"><button class="nb" id="nbM"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-pen"/></svg></span><span class="nt">PB Manual</span></button></div>
   <button class="nb" id="nbJ"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-cal"/></svg></span><span class="nt">Jadwal Kirim</span></button>
   <button class="nb" id="nbSim"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-package"/></svg></span><span class="nt">Simulasi Outbound</span></button>
   <button class="nb" id="nbC"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-building"/></svg></span><span class="nt">Rekap Cabang</span></button>
-  <button class="nb" id="nbI"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-info"/></svg></span><span class="nt">Info</span></button>
+  <button class="nb" id="nbI"><span class="ni"><svg class="ic o" aria-hidden="true"><use href="#i-info"/></svg></span><span class="nt">Kelengkapan Data</span></button>
 </div></nav>
   <div class="sinfo-slot"><div id="sinfo"><span class="chip" id="usr"></span><span class="chip" id="wk" style="display:none"></span>
   <div class="ctl"><div class="ctlh">Kontrol admin</div>
@@ -1163,7 +1163,7 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
   <!-- ===== Info ===== -->
   <div id="vInfo" style="display:none">
     <div class="card">
-      <h3 style="margin:0;color:var(--br)"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Info kelengkapan data</h3>
+      <h3 style="margin:0;color:var(--br)"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Kelengkapan Data</h3>
       <div class="bar">
         <input class="in" id="i_q" placeholder="Cari kode / toko / zona…" style="max-width:260px">
         <span id="i_cnt" class="cnt"></span>
@@ -1698,7 +1698,7 @@ function updNoBas(){
   const n=Object.keys(D.stores||{}).filter(k=>!D.stores[k][2]&&D.stores[k][3]).length;   /* tanpa BAS DAN sudah punya ZONA (toko tanpa zona tidak tampil di Input PB) */
   if(!n){el.style.display='none';el.innerHTML='';return}
   el.style.display='';
-  el.innerHTML='<div class="note" style="background:#fffbe6;border:1px solid #f0d000;border-radius:8px;padding:4px 10px;margin:6px 0;font-size:10.5px;line-height:1.4">'+ic('star','star')+'<b>'+n+' toko baru</b> belum punya nama BAS (kolom BAS kosong). Toko tetap bisa di-PB-kan. Untuk melengkapi BAS-nya, buka menu <a id="nbGo" style="cursor:pointer;color:var(--br2);text-decoration:underline;font-weight:700">Info</a> lalu daftarkan di bagian <b>Toko Baru</b>.</div>';
+  el.innerHTML='<div class="note" style="background:#fffbe6;border:1px solid #f0d000;border-radius:8px;padding:4px 10px;margin:6px 0;font-size:10.5px;line-height:1.4">'+ic('star','star')+'<b>'+n+' toko baru</b> belum punya nama BAS (kolom BAS kosong). Toko tetap bisa di-PB-kan. Untuk melengkapi BAS-nya, buka menu <a id="nbGo" style="cursor:pointer;color:var(--br2);text-decoration:underline;font-weight:700">Kelengkapan Data</a> lalu daftarkan di bagian <b>Toko Baru</b>.</div>';
   const g=$('#nbGo');if(g)g.onclick=()=>showView('info');
 }
 $('#i_q').oninput=renderInfo;
@@ -1935,7 +1935,7 @@ function loadData(keep,quiet,coba){
   run('getData',[TOKEN],d=>{
     if(md!==(window.PBMODE||'next'))return;
     if(d&&d.kosong){boot(false);$('#upd').textContent='';document.body.classList.add('run-empty');
-      $('#out').innerHTML='<div class="card empty" style="margin-top:12px">Data PB minggu berjalan belum tersimpan.<br>Data tersimpan saat administrator menekan <b>Setting &gt; History PB &gt; Simpan PB sekarang ke History</b> pada minggu sebelumnya.</div>';return}
+      $('#out').innerHTML='<div class="card empty" style="margin-top:12px">Data PB minggu berjalan belum tersimpan.<br>Data tersimpan saat administrator menekan <b>Setting &gt; Riwayat PB &gt; Simpan PB sekarang ke Riwayat</b> pada minggu sebelumnya.</div>';return}
     document.body.classList.remove('run-empty');
     const go=n=>{
       const ae=document.activeElement,busy=ae&&ae.classList&&ae.classList.contains('pf');

@@ -15,7 +15,7 @@
   const say = (m, err) => { try { if (typeof toast === 'function') toast(m, !!err); } catch (e) { /* abaikan */ } };
 
   const PANES = [
-    { id: 'history', t: 'History PB', s: 'Revisi PB berjalan & simpan history', ic: 'gear', admin: true },
+    { id: 'history', t: 'Riwayat PB', s: 'Revisi PB berjalan & simpan riwayat', ic: 'gear', admin: true },
     { id: 'zona', t: 'Tonase Zona', s: 'Batas CTN & peringatan BAS', ic: 'gear', admin: true },
     { id: 'item', t: 'Item', s: 'PLU, CORE, DISC, aktif', ic: 'package', admin: true },
     { id: 'po', t: 'PO TAKAKI', s: 'Target DSI, kendaraan', ic: 'truck', admin: true },
@@ -260,12 +260,12 @@
     let rev = false, mg = '';
     try { rev = (await rd1('revisi_berjalan')) === true || (await rd1('revisi_berjalan')) === 'true'; mg = String((await rd1('pb_minggu')) || ''); } catch (e) { /* bawaan */ }
     if (ST.pane !== 'history') return;
-    el.innerHTML = head('gear', 'History PB', 'Revisi PB minggu berjalan dan penyimpanan history')
-      + '<div class="sc"><h4>Revisi PB minggu berjalan</h4><p>Bila aktif, pengguna bisa mengubah PB_FINAL minggu berjalan lewat menu <b>PB (Minggu Berjalan)</b>, hanya untuk baris dengan jadwal kirim hari ini atau setelahnya. Administrator selalu bisa.</p>'
+    el.innerHTML = head('gear', 'Riwayat PB', 'Revisi PB minggu berjalan dan penyimpanan riwayat')
+      + '<div class="sc"><h4>Revisi PB minggu berjalan</h4><p>Bila aktif, pengguna bisa mengubah PB_FINAL minggu berjalan lewat menu <b>PB Berjalan</b>, hanya untuk baris dengan jadwal kirim hari ini atau setelahnya. Administrator selalu bisa.</p>'
       + '<label><input type="checkbox" id="hvRev"' + (rev ? ' checked' : '') + '> Aktifkan revisi PB berjalan untuk pengguna</label></div>'
-      + '<div class="sc"><h4>Minggu PB aktif</h4><p>Tanggal <b>Senin</b> dari minggu kirim isi tabel PB saat ini. Diisi otomatis saat PB dikosongkan (Senin berikutnya). History minggu ini tersimpan otomatis setelah minggunya lewat.</p>'
+      + '<div class="sc"><h4>Minggu PB aktif</h4><p>Tanggal <b>Senin</b> dari minggu kirim isi tabel PB saat ini. Diisi otomatis saat PB dikosongkan (Senin berikutnya). Riwayat minggu ini tersimpan otomatis setelah minggunya lewat.</p>'
       + '<input type="date" id="hvMg" value="' + mg + '" style="padding:6px 10px"></div>'
-      + '<div style="margin-top:10px"><button type="button" class="b p" id="hvSave">Simpan pengaturan</button> <button type="button" class="b s" id="hvNow">Simpan PB sekarang ke History</button> <span id="hvMsg"></span></div>';
+      + '<div style="margin-top:10px"><button type="button" class="b p" id="hvSave">Simpan pengaturan</button> <button type="button" class="b s" id="hvNow">Simpan PB sekarang ke Riwayat</button> <span id="hvMsg"></span></div>';
     const say = t => { Q('#hvMsg').textContent = t; };
     Q('#hvSave').onclick = async () => {
       say('Menyimpan...');
@@ -277,15 +277,15 @@
     Q('#hvNow').onclick = () => {
       const m = Q('#hvMg').value; if (!m) { say('Isi Minggu PB aktif dulu.'); return; }
       // confirm() bawaan diblokir di iframe Google Sites -> pakai dialog sendiri (pbConfirm di index.html)
-      window.pbConfirm('Simpan isi tabel PB saat ini ke History untuk minggu ' + m + '? History minggu itu akan diganti.', () => {
+      window.pbConfirm('Simpan isi tabel PB saat ini ke Riwayat untuk minggu ' + m + '? Riwayat minggu itu akan diganti.', () => {
         const btns = [Q('#hvSave'), Q('#hvNow')], msg = Q('#hvMsg'), label = btns[1].textContent;
         btns.forEach(x => { x.disabled = true; });
         btns[1].innerHTML = '<span class="spin" style="margin:0 14px 0 8px"></span>Menyimpan…';
-        const t0 = Date.now(), tick = () => { msg.textContent = 'Sedang menyimpan ke History, mohon tunggu… ' + Math.floor((Date.now() - t0) / 1000) + ' dtk'; };
+        const t0 = Date.now(), tick = () => { msg.textContent = 'Sedang menyimpan ke Riwayat, mohon tunggu… ' + Math.floor((Date.now() - t0) / 1000) + ' dtk'; };
         tick(); const iv = setInterval(tick, 1000);
         const done = t => { clearInterval(iv); btns.forEach(x => { x.disabled = false; }); btns[1].textContent = label; msg.textContent = t; };
         window.PBAPI.call('historySimpan', [m], c => {
-          const selesai = t => { done(c + ' baris disimpan ke History.' + t); if (window.PBHistory) window.PBHistory.reload(); };
+          const selesai = t => { done(c + ' baris disimpan ke Riwayat.' + t); if (window.PBHistory) window.PBHistory.reload(); };
           // Download Master selalu berisi PB minggu depan, jadi filenya hanya disimpan untuk minggu depan
           const d = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }) + 'T00:00:00Z');
           d.setUTCDate(d.getUTCDate() + 7 - ((d.getUTCDay() + 6) % 7));
@@ -352,7 +352,7 @@
       + '<div class="sgrid">'
       + link('building', 'Toko per zona', 'Ubah zona toko tiap minggu dan unggah data toko di <b>Kelola Data</b>.', 'data')
       + link('cal', 'Lihat Jadwal Kirim', 'Tampilan jadwal untuk semua pengguna di halaman <b>Jadwal Kirim</b>.', 'jdw')
-      + link('info', 'Toko baru tanpa BAS', 'Lengkapi nama BAS untuk toko baru di halaman <b>Info</b>.', 'info') + '</div>'
+      + link('info', 'Toko baru tanpa BAS', 'Lengkapi nama BAS untuk toko baru di halaman <b>Kelengkapan Data</b>.', 'info') + '</div>'
       + '<div class="sc" style="margin-top:14px"><h4>Toko kirim mingguan</h4><p>Toko yang dikirim tiap minggu walau zonanya berganti. Stok PB minggu lalu otomatis ditambahkan ke STOCK.</p><div id="stTm"><span class="note">Memuat…</span></div>'
       + '<div class="row" style="border-top:0;margin-top:6px;justify-content:flex-start"><input class="in" id="stTmK" placeholder="Kode toko, mis. TIMX" maxlength="12" style="width:170px;text-transform:uppercase"><button class="b p" id="stTmAdd">' + ic('plus') + 'Tambah</button></div></div>';
     QA('[data-go]', el).forEach(c => { const f = () => { const g = c.dataset.go; if (g === 'data') { const d = Q('#dataU'); if (d) d.click(); } else goView(g); }; c.onclick = f; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });

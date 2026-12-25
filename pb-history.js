@@ -61,8 +61,8 @@ body.mode-run.run-empty #vLap>.card,body.mode-run.run-empty #sum,body.mode-run.r
   }
   function tandaiRun() {
     Q('#nbRun').classList.add('on'); Q('#nbL').classList.remove('on');
-    const T = Q('#pgT'); if (T) T.textContent = 'PB (Minggu Berjalan)';
-    document.title = 'PB (Minggu Berjalan) — PB SAY BREAD';
+    const T = Q('#pgT'); if (T) T.textContent = 'PB Berjalan';
+    document.title = 'PB Berjalan — PB SAY BREAD';
   }
 
   /* ---------- History PB ---------- */
@@ -81,7 +81,7 @@ body.mode-run.run-empty #vLap>.card,body.mode-run.run-empty #sum,body.mode-run.r
     const el = Q('#vHist'); if (!el) return;
     if (!INFO) { el.innerHTML = '<div class="card">' + LOAD + '</div>'; return; }
     const W = INFO.weeks || [];
-    if (!W.length) { el.innerHTML = '<div class="card"><div class="hvnote">Belum ada History PB. Simpan lewat <b>Setting &gt; History PB</b>.</div></div>'; return; }
+    if (!W.length) { el.innerHTML = '<div class="card"><div class="hvnote">Belum ada Riwayat PB. Simpan lewat <b>Setting &gt; Riwayat PB</b>.</div></div>'; return; }
     const grup = {}; W.forEach(w => (grup[bulan(w.minggu)] = grup[bulan(w.minggu)] || []).unshift(w));
     const siap = HIS.rows !== null || HIS.master !== null;
     el.innerHTML = '<div class="card">' + Object.keys(grup).map(b => '<div class="hmon"><b>' + E(b) + '</b>' + grup[b].map(w =>
@@ -133,7 +133,7 @@ body.mode-run.run-empty #vLap>.card,body.mode-run.run-empty #sum,body.mode-run.r
     const nbL = Q('#nbL'), nbC = Q('#nbC'); if (!nbL || !nbC || Q('#nbRun')) return;
     css();
     const mk = (id, ico, txt, after) => { const b = document.createElement('button'); b.className = 'nb'; b.id = id; b.style.display = 'none'; b.innerHTML = '<span class="ni">' + icb(ico) + '</span><span class="nt">' + txt + '</span>'; after.after(b); return b; };
-    const bRun = mk('nbRun', 'truck', 'PB (Minggu Berjalan)', nbL), bHis = mk('nbHS', 'inbox', 'History PB', nbC);
+    const bRun = mk('nbRun', 'truck', 'PB Berjalan', nbL), bHis = mk('nbHS', 'inbox', 'Riwayat PB', nbC);
     const v = document.createElement('div'); v.id = 'vHist'; v.style.display = 'none'; Q('main .wrap').appendChild(v);
     VID.hist = '#vHist';
     const av = window.applyView;
@@ -156,7 +156,7 @@ body.mode-run.run-empty #vLap>.card,body.mode-run.run-empty #sum,body.mode-run.r
       + '<button class="b s" id="bMan" title="Lihat, ubah, dan hapus data PB manual">' + ic('pencil') + 'Kelola PB Manual</button>');
     const ba = Q('#bAddMan'); if (ba) ba.onclick = () => { const m = Q('#m_add'); if (m) m.click(); };
     const bm = Q('#bMan'); if (bm) bm.onclick = () => window.showView('edit');
-    const ve = Q('#vEdit'); if (ve && !Q('#vEdit > .hback')) ve.insertAdjacentHTML('afterbegin', '<div class="hback" style="margin:0 0 6px"><button type="button" class="b s" id="bBack">← Kembali ke PB (Minggu Depan)</button></div>');
+    const ve = Q('#vEdit'); if (ve && !Q('#vEdit > .hback')) ve.insertAdjacentHTML('afterbegin', '<div class="hback" style="margin:0 0 6px"><button type="button" class="b s" id="bBack">← Kembali ke Input PB</button></div>');
     const bb = Q('#bBack'); if (bb) bb.onclick = () => window.showView('lap');
     setInterval(() => {
       const ok = !!(gD() && gD().user);

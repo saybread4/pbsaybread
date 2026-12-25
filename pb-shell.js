@@ -40,16 +40,16 @@
   /* ---------- judul halaman ---------- */
   const TITLES = {
     log: ['Log Aktivitas', 'Siapa mengubah apa dan kapan'],
-    lap: ['PB (Minggu Depan)', 'Isi dan periksa PB per toko'],
+    lap: ['Input PB', 'Isi dan periksa PB per toko'],
     edit: ['PB Manual', 'Tambah dan ubah PB manual'],
-    run: ['PB (Minggu Berjalan)', 'Lihat dan revisi PB minggu berjalan'],
-    hist: ['History PB', 'PB final minggu-minggu sebelumnya'],
+    run: ['PB Berjalan', 'Lihat dan revisi PB minggu berjalan'],
+    hist: ['Riwayat PB', 'PB final minggu-minggu sebelumnya'],
     titipan: ['PB Titipan', 'PB di luar toko reguler, dihitung ke tonase zona'],
-    pemenuhan: ['Pemenuhan Selisih', 'Penggantian item kurang / lebih (+/-) dari kiriman sebelumnya'],
+    pemenuhan: ['Kurang / Lebih Kirim', 'Penggantian item kurang / lebih (+/-) dari kiriman sebelumnya'],
     jdw: ['Jadwal Kirim', 'Jadwal pengiriman per zona'],
     sim: ['Simulasi Outbound', 'Simulasi PB dan sisa stok per hari kirim'],
     cab: ['Rekap Cabang', 'Ringkasan PB, stok, dan status per cabang'],
-    info: ['Info', 'Kelengkapan data toko dan BAS'],
+    info: ['Kelengkapan Data', 'Kelengkapan data toko dan BAS'],
     sdcf: ['Stock DCF', 'Stok, tanggal kedaluwarsa, dan rekap PO'],
     potakaki: ['PO TAKAKI', 'Hitung dan kirim PO per mobil'],
     setting: ['Setting', 'Pengaturan item, PO, toko, akses, dan tampilan']
@@ -70,17 +70,44 @@
     document.title = t[0] + ' — PB SAY BREAD';
   }
 
-  /* ---------- label grup di sidebar (tombol menu lain disisipkan modul lain, jadi dipasang berulang) ---------- */
-  const GROUPS = [['#nbL', 'Operasional'], ['#nbC', 'Analisis'], ['#nbSD', 'Stok & PO'], ['#nbLog', 'Administrasi']];
-  function labels() {
-    GROUPS.forEach(g => {
-      const b = Q(g[0]); if (!b) return;
-      const anchor = b.closest('.nd') || b;
-      const prev = anchor.previousElementSibling;
-      if (prev && prev.classList.contains('ngl') && prev.dataset.g === g[1]) return;
-      const el = document.createElement('div'); el.className = 'ngl'; el.dataset.g = g[1]; el.textContent = g[1];
-      anchor.parentNode.insertBefore(el, anchor);
+  /* ---------- susunan menu sidebar (tombol disisipkan modul lain, jadi diurutkan berulang) ---------- */
+  const GROUPS = [
+    ['PB', ['#nbL', '#nbM', '#nbRun', '#nbTT', '#nbPM']],
+    ['Pengiriman', ['#nbJ', '#nbSim']],
+    ['Laporan', ['#nbC', '#nbHS']],
+    ['Stok & PO', ['#nbSD', '#nbPT']],
+    ['Administrasi', ['#nbI', '#nbOn', '#nbLog']]
+  ];
+  /* periode kirim (Senin - Sabtu) di bawah nama menu PB */
+  function periode(tambah) {
+    const d = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }) + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + tambah);
+    const e = new Date(d); e.setUTCDate(e.getUTCDate() + 5);
+    const f = (x, o) => x.toLocaleDateString('id-ID', Object.assign({ timeZone: 'UTC' }, o));
+    const sama = d.getUTCMonth() === e.getUTCMonth();
+    return 'Kirim ' + f(d, sama ? { day: 'numeric' } : { day: 'numeric', month: 'short' }) + ' – ' + f(e, { day: 'numeric', month: 'short' });
+  }
+  function tanggalMenu() {
+    if (!Q('#nsubCss')) { const c = document.createElement('style'); c.id = 'nsubCss'; c.textContent = '.nsub{display:block;font-size:10.5px;font-weight:500;opacity:.65;line-height:1.3}@media(max-width:860px){.nsub{display:none}}'; document.head.appendChild(c); }
+    [['#nbL', 7], ['#nbRun', 0]].forEach(x => {
+      const nt = Q(x[0] + ' .nt'); if (!nt) return;
+      let s = Q('small', nt);
+      if (!s) { s = document.createElement('small'); s.className = 'nsub'; nt.appendChild(s); }
+      const t = periode(x[1]); if (s.textContent !== t) s.textContent = t;
     });
+  }
+  function labels() {
+    const nav = Q('#side nav .wrap'); if (!nav) return;
+    const want = [];
+    GROUPS.forEach(g => {
+      const items = g[1].map(id => { const b = Q(id); return b && (b.closest('.nd') || b); }).filter(Boolean);
+      if (!items.length) return;
+      let l = Q('.ngl[data-g="' + g[0] + '"]', nav);
+      if (!l) { l = document.createElement('div'); l.className = 'ngl'; l.dataset.g = g[0]; l.textContent = g[0]; }
+      want.push(l, ...items);
+    });
+    if (want.some((el, i) => nav.children[i] !== el)) want.forEach(el => nav.appendChild(el));
+    tanggalMenu();
     // label grup tanpa tombol terlihat disembunyikan (mis. Stok & PO untuk user biasa tanpa Stock DCF)
     QA('#side .ngl').forEach(l => {
       let n = l.nextElementSibling, vis = false;
