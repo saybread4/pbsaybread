@@ -50,7 +50,7 @@
     sim: ['Simulasi Outbound', 'Simulasi PB dan sisa stok per hari kirim'],
     cab: ['Rekap Cabang', 'Ringkasan PB, stok, dan status per cabang'],
     info: ['Kelengkapan Data', 'Kelengkapan data toko dan BAS'],
-    sdcf: ['Stock DCF', 'Stok, tanggal kedaluwarsa, dan rekap PO'],
+    sdcf: ['Stock DCF', 'Stok, tanggal kedaluwarsa, PO Jalan, dan riwayat PO'],
     potakaki: ['PO TAKAKI', 'Hitung dan kirim PO per mobil'],
     setting: ['Setting', 'Pengaturan item, PO, toko, akses, dan tampilan']
   };

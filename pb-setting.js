@@ -85,7 +85,7 @@
   }
   async function paneItem(el) {
     const SD = window.PBSTOKDCF;
-    el.innerHTML = head('package', 'Pengaturan Item', 'Berlaku untuk Stock, Data Exp Date, Rekap PO, dan PO TAKAKI') + '<div id="stItem"><div class="card empty"><span class="spin"></span><div>Memuat pengaturan…</div></div></div>';
+    el.innerHTML = head('package', 'Pengaturan Item', 'Berlaku untuk Stock, Data Exp Date, PO Jalan, dan PO TAKAKI') + '<div id="stItem"><div class="card empty"><span class="spin"></span><div>Memuat pengaturan…</div></div></div>';
     if (!SD) { Q('#stItem').innerHTML = '<div class="snote">Modul Stock DCF belum termuat. Muat ulang halaman.</div>'; return; }
     const host = Q('#stItem');
     window.__stgItem = true; SD.X.tab = 'set';

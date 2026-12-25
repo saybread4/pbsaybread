@@ -781,7 +781,7 @@
     return { rows, pos, T, pcs, d1: T.qc > 0 ? T.s1 / T.qc : null, d2: T.qc > 0 ? T.s2 / T.qc : null, avg: rows.length ? T.s1 / rows.length : 0 };
   }
   // ---------------- PO titipan ----------------
-  // Baris tambahan di atas GRAND TOTAL pada lembar Kirim PO. Hanya tampil: TIDAK ikut Grand Total, PALLET/PCS, DSI, muatan kendaraan, maupun Rekap PO.
+  // Baris tambahan di atas GRAND TOTAL pada lembar Kirim PO. Hanya tampil: TIDAK ikut Grand Total, PALLET/PCS, DSI, muatan kendaraan, maupun PO Jalan.
   // Tersimpan per periode di potakaki_cfg (key po_titipan|<periode>); CTN dicatat per nomor urut PO agar tidak hilang saat rekomendasi diterapkan ulang.
   const TT = { bg: '#ffedd5', bar: '#f97316', ink: '#9a3412', line: '#fdba74' };
   const ttName = t => t.nama || 'PO TITIPAN';
@@ -804,7 +804,7 @@
       catch (e) { P.tt = lama; msg('Gagal menghapus titipan: ' + e.message, true); }
     }, 'Hapus');
   }
-  // ---------------- simpan ke Stock DCF > Rekap PO ----------------
+  // ---------------- simpan ke Stock DCF > PO Jalan ----------------
   // CTN tiap PO masuk ke kolom tanggal kirimnya. PO dengan tanggal sama dijumlah. Angka lama di tanggal itu diganti (bukan ditambah).
   let savingRk = false;
   async function saveRekap() {
@@ -825,15 +825,15 @@
       try {
         must(await sbc().from('stokdcf_po').upsert(rows, { onConflict: 'tgl,plu_dc' }));
         rows.forEach(r => SD.X.poM.set(r.tgl + '|' + r.plu_dc, r.qty));
-        msg('Tersimpan ke Rekap PO: ' + dates.map(dmm).join(', ') + (skip.length ? ' · belum masuk (tanpa tanggal): ' + skip.join(', ') : ''));
-      } catch (e) { msg('Gagal menyimpan ke Rekap PO: ' + e.message, true); }
+        msg('Tersimpan ke PO Jalan: ' + dates.map(dmm).join(', ') + (skip.length ? ' · belum masuk (tanpa tanggal): ' + skip.join(', ') : ''));
+      } catch (e) { msg('Gagal menyimpan ke PO Jalan: ' + e.message, true); }
       savingRk = false;
     };
     try {
       const lama = must(await sbc().from('stokdcf_po').select('tgl,plu_dc,qty').in('tgl', dates));
       const beda = dates.filter(d => lama.some(r => r.tgl === d && Number(r.qty) > 0 && by.get(d).has(r.plu_dc) && by.get(d).get(r.plu_dc) !== Number(r.qty)));
-      ask(beda.length ? 'Rekap PO tanggal ' + beda.map(dmm).join(', ') + ' sudah berisi angka lain. Ganti dengan angka PO ini?' : 'Simpan PO ke Rekap PO tanggal ' + dates.map(dmm).join(', ') + '?', run, beda.length ? 'Ganti' : 'Simpan');
-    } catch (e) { msg('Gagal membaca Rekap PO: ' + e.message, true); }
+      ask(beda.length ? 'PO Jalan tanggal ' + beda.map(dmm).join(', ') + ' sudah berisi angka lain. Ganti dengan angka PO ini?' : 'Simpan PO ke PO Jalan tanggal ' + dates.map(dmm).join(', ') + '?', run, beda.length ? 'Ganti' : 'Simpan');
+    } catch (e) { msg('Gagal membaca PO Jalan: ' + e.message, true); }
   }
   // Tampilan lembar PO: palet navy + emas + teal, garis tipis, baris zebra, sudut membulat. Gaya inline agar sama di halaman dan JPG.
   const KFF = "font-family:'Segoe UI','Helvetica Neue',Calibri,Arial,sans-serif;";
@@ -897,7 +897,7 @@
     let h = '<div class="pt-kbar"><div class="f"><label for="ptTgl">Tanggal PO</label><input type="date" class="in" id="ptTgl" value="' + E(tglPO()) + '"></div>'
       + '<button class="b s" id="ptTglNow" title="Kembali otomatis ke hari ini">Hari ini</button>'
       + (P.pos.length ? '<button class="b s" id="ptTtAdd" title="Tambah baris titipan di atas Grand Total (tidak ikut total)">+ PO Titipan</button>' : '')
-      + (P.pos.length ? '<button class="pt-btn gd" id="ptRekap" title="Masukkan jumlah CTN tiap PO ke Stock DCF > Rekap PO, sesuai tanggal kirimnya">' + ic('down') + ' Simpan ke Rekap PO</button>' : '')
+      + (P.pos.length ? '<button class="pt-btn gd" id="ptRekap" title="Masukkan jumlah CTN tiap PO ke Stock DCF > PO Jalan, sesuai tanggal kirimnya">' + ic('down') + ' Simpan ke PO Jalan</button>' : '')
       + '<div class="n">Item, stock, dan PO 1-' + Math.max(1, P.pos.length) + ' diambil dari Hitung PO. Tanggal kirim tiap PO diisi di judul tabel.</div></div>';
     if (!P.pos.length) h += '<div class="card empty" style="margin-top:10px">Belum ada PO. Tambah PO (mobil) di tab <b>Hitung PO</b> terlebih dulu.</div>';
     h += '<div class="pt-wrap" style="margin-top:10px;border:1px solid #dde1ee;border-radius:14px;box-shadow:0 2px 10px rgba(35,43,99,.08)">' + kirimDoc(true) + '</div>';
