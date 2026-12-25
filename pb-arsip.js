@@ -28,6 +28,7 @@
   const clamp = v => Math.max(1, Math.min(36, Math.round(Number(v)) || 2));
   const isMiss = e => /arsip_info|arsip_bersihkan|Could not find the function|PGRST202|42883/i.test(((e && (e.code || '')) + ' ' + ((e && e.message) || e)));
 
+  const RIWAYAT = ['pb_history', 'pb_snapshot', 'riwayat_po'];   // riwayat tidak dicentang otomatis
   const S = { bulan: 2, info: null, err: null, sel: {}, last: null, busy: false, req: 0, tSave: 0, tLoad: 0, head: '' };
   const live = () => !!Q('#arRoot');
 
@@ -50,7 +51,7 @@
       if (id !== S.req) return;
       if (r.error) throw r.error;
       S.info = r.data; S.err = null;
-      (S.info.tabel || []).forEach(t => { if (!(t.tabel in S.sel)) S.sel[t.tabel] = true; });
+      (S.info.tabel || []).forEach(t => { if (!(t.tabel in S.sel)) S.sel[t.tabel] = !RIWAYAT.includes(t.tabel); });
     } catch (e) {
       if (id !== S.req) return;
       S.err = isMiss(e) ? 'MIGRASI' : ((e && e.message) || String(e));
@@ -147,7 +148,7 @@
   function drawList() {
     const box = Q('#arL'), T = tables(); if (!box) return;
     const s = sums(), allOn = T.filter(canClean).every(t => S.sel[t.tabel]);
-    box.innerHTML = '<h4>Isi arsip</h4><p>Centang arsip yang ingin dibersihkan. Hanya baris yang lebih lama dari batas simpan yang dihapus.</p>'
+    box.innerHTML = '<h4>Isi arsip</h4><p>Centang arsip yang ingin dibersihkan. Hanya baris yang lebih lama dari batas simpan yang dihapus. <b>Riwayat PB dan Riwayat PO</b> tidak dicentang otomatis.</p>'
       + '<div class="tw"><table class="mt ar-tb" style="min-width:640px"><thead><tr><th class="ck" style="width:34px"><input type="checkbox" id="arAll" aria-label="Pilih semua"' + (allOn ? ' checked' : '') + (S.busy ? ' disabled' : '') + '></th>'
       + '<th>ARSIP</th><th class="r">BARIS</th><th class="r">UKURAN</th><th>DATA TERTUA</th><th>DATA TERBARU</th><th class="r">MELEWATI BATAS</th></tr></thead><tbody>'
       + (T.length ? T.map(t => {

@@ -627,12 +627,9 @@
       + '<div class="row"><label>Animasi<small>efek gerak halaman & grafik</small></label>' + opts('motion', [['on', 'Aktif'], ['off', 'Mati']], p.motion || 'on') + '</div></div>'
       + '<div class="sc"><h4>Data di perangkat ini</h4><p>Data PB terakhir disimpan lokal agar halaman cepat terbuka.</p>'
       + '<div class="row"><label>Cache data PB<small id="stCs">' + (cache ? Math.round(cache / 1024) + ' KB' : 'kosong') + '</small></label><button class="b s" id="stClr">Bersihkan</button></div>'
-      + '<div class="row"><label>Data terbaru<small>ambil ulang dari server</small></label><button class="b s" id="stRl">' + ic('refresh') + 'Muat ulang</button></div>'
-      + (adm() ? '<div class="row"><label>Download Master<small>semua rekap dalam satu Excel</small></label><button class="b p" id="stDl">' + ic('down') + 'Download</button></div>' : '') + '</div></div>';
+      + '</div></div>';
     QA('.opts', el).forEach(o => o.onclick = e => { const b = e.target.closest('button'); if (!b) return; QA('button', o).forEach(x => x.classList.toggle('on', x === b)); window.PBFX.setPref(o.dataset.pk, b.dataset.v); });
     Q('#stClr').onclick = () => { try { localStorage.removeItem('pb_data'); } catch (e) { /* abaikan */ } Q('#stCs').textContent = 'kosong'; say('Cache dibersihkan'); };
-    Q('#stRl').onclick = () => { const r = Q('#rl'); if (r) r.click(); };
-    const dl = Q('#stDl'); if (dl) dl.onclick = () => { const m = Q('#mst_dl'); if (m) m.click(); };
   }
 
   /* ---------------- Sedang Online (butuh migrasi-online.sql) ---------------- */
