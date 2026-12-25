@@ -1410,7 +1410,7 @@ function pbWarn(msg){
   ov.onclick=e=>{if(e.target===ov)ov.remove()};   /* klik area gelap juga menutup */
 }
 document.addEventListener('keydown',e=>{const w=e.key==='Escape'&&document.getElementById('pbWn');if(w)w.remove()});
-function failH(e){const m=(e&&e.message)||String(e);if(/JATAH:/.test(m)){pbWarn(m.replace(/^.*?JATAH:\s*/,''));setStat('Tidak tersimpan: melebihi batas','err');return}if(/TUTUP/.test(m)){if(D){D.open=false;applyAccess();toast('Input PB ditutup oleh administrator',true)}return}if(/SESSION/.test(m))showLogin('Sesi berakhir, silakan login kembali.');else toast(m,true);setStat('Gagal: '+m,'err')}
+function failH(e){const m=(e&&e.message)||String(e);if(/JATAH:/.test(m)){pbWarn(m.replace(/^.*?JATAH:\s*/,''));setStat('Tidak tersimpan: melebihi batas','err');return}if(/TUTUP/.test(m)){if(D){D.open=false;applyAccess();popTutup()}return}if(/SESSION/.test(m))showLogin('Sesi berakhir, silakan login kembali.');else toast(m,true);setStat('Gagal: '+m,'err')}
 function setStat(t,c){const s=$('#stat');s.textContent=t;s.className=c||''}
 const deb=(ms,fn)=>{let t;return()=>{clearTimeout(t);t=setTimeout(fn,ms)}};
 </script>
@@ -1476,12 +1476,41 @@ $('#nbSim').onclick=e=>{e.stopPropagation();showView('sim')};
 $('#nbC').onclick=e=>{e.stopPropagation();showView('cab')};
 /* Input PB: ditutup untuk non-admin saat status NONAKTIF; yang tampil langsung Jadwal Kirim */
 function inClosed(){return !!D&&!D.open&&!(D.user&&D.user.admin)}
-function hideInput(c){$('#nbL').style.display=c?'none':'';$('.nd').style.display=c?'none':''}
+/* Saat Input PB ditutup, menunya tetap terlihat (bergembok); diklik = muncul peringatan */
+const KUNCI_SEL='#nbL,#nbM,.nd';   /* PB Berjalan tetap bisa dibuka */
+/* PB Berjalan: user biasa hanya bisa mengedit bila revisi diaktifkan administrator (Setting > Aturan PB > Revisi & Riwayat) */
+let REVISI=false;
+function kunciRevisi(){return window.PBMODE==='run'&&!!D&&!(D.user&&D.user.admin)&&!REVISI}
+function cekRevisi(){
+  if(!TOKEN||!D||window.PBMODE!=='run'||(D.user&&D.user.admin))return;
+  run('getRevisi',[],r=>{const v=!!(r&&r.aktif);if(v!==REVISI){REVISI=v;if(window.PBMODE==='run'&&ROOT)render()}},()=>{});
+}
+function hideInput(c){document.body.classList.toggle('pb-kunci',!!c)}
+/* Judul & isi mengikuti pengumuman "saat ditutup" di Setting > Pengguna & Pengumuman; bila kosong pakai teks bawaan */
+function popTutup(btn){
+  let ov=document.getElementById('pbTp');
+  if(!ov){ov=document.createElement('div');ov.id='pbTp';document.body.appendChild(ov)}
+  ov.innerHTML='<div role="alertdialog" aria-modal="true" aria-labelledby="pbTpJ"><div class="tpi">🔒</div><b id="pbTpJ">Input PB sedang ditutup</b><p data-isi>Pengisian PB untuk saat ini sudah ditutup oleh administrator. Anda masih bisa melihat PB Berjalan, Jadwal Kirim, dan menu lainnya. Jika ada perubahan mendesak, silakan hubungi administrator.</p><p data-teks hidden></p><button type="button" class="b p">Mengerti</button></div>';
+  const ok=ov.querySelector('button');ok.onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};ok.focus();
+  run('getPublicStatus',[],r=>{
+    if(!r||!ov.isConnected||!D)return;
+    if(r.open){D.open=true;applyAccess();ov.remove();toast('Input PB dibuka kembali');if(btn)btn.click();return}   /* sudah dibuka lagi */
+    const st=r.status||{},t=String(r.teks||'').trim(),p=ov.querySelector('[data-teks]');
+    if(st.off_judul)ov.querySelector('#pbTpJ').textContent=st.off_judul;
+    if(st.off_isi)ov.querySelector('[data-isi]').textContent=st.off_isi;
+    if(t){p.textContent=t;p.hidden=false}
+  },()=>{});
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest(KUNCI_SEL);
+  if(!b||!inClosed())return;
+  e.preventDefault();e.stopImmediatePropagation();popTutup(e.target.closest('button,a')||b);
+},true);
 function applyAccess(){
   const c=inClosed();hideInput(c);
-  if(c&&(VIEW==='lap'||VIEW==='edit')){applyView('jdw');loadJadwal(false)}
+  if(c&&((VIEW==='lap'&&window.PBMODE!=='run')||VIEW==='edit')){$('#ovA').classList.remove('show');$('#ov').classList.remove('show');applyView('jdw');loadJadwal(false)}
 }
-function checkOpen(){if(TOKEN&&D&&window.PBMODE!=='run'&&!document.hidden&&!(D.user&&D.user.admin))run('getStatus',[],r=>{if(D&&D.open!==r.open){const was=inClosed();D.open=r.open;applyAccess();if(was&&r.open)toast('Input PB dibuka kembali');else if(!r.open)toast('Input PB ditutup oleh administrator',true)}},()=>{})}
+function checkOpen(){cekRevisi();if(TOKEN&&D&&!document.hidden&&!(D.user&&D.user.admin))run('getStatus',[],r=>{if(D&&D.open!==r.open){const was=inClosed(),isi=(VIEW==='lap'&&window.PBMODE!=='run')||VIEW==='edit';D.open=r.open;applyAccess();if(was&&r.open)toast('Input PB dibuka kembali');else if(!r.open){if(isi)popTutup();else toast('Input PB ditutup oleh administrator',true)}}},()=>{})}
 setInterval(checkOpen,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkOpen()});
 document.querySelectorAll('.ns a').forEach(a=>a.onclick=e=>{e.stopPropagation();showView(a.dataset.v)});
 </script>
@@ -1962,7 +1991,7 @@ function init(d,keep,lazy){
   updUpd();
   showApp(D.user);
   updWk();
-  updWeb();applyAccess();updNoBas();
+  updWeb();applyAccess();updNoBas();cekRevisi();
   {const ad=!!(D.user&&D.user.admin);$('#j_adm').style.display=ad?'':'none'}
   if(!$('#filters').children.length)buildFilters();
   {const cf=document.querySelector('.field[data-k=cab]');if(cf)cf.style.display=INFO_ADM()?'':'none';const bf=document.querySelector('.field[data-k=bas]');if(bf)bf.style.display=HIDE_BAS()?'none':''}   /* filter CABANG hanya untuk administrator */
@@ -2063,7 +2092,7 @@ function itemRow(r){
   const t=D.d.tk[r[1]],pc=r[9]*r[5],q=r[6],pz=r[20]||0;
   const man=r[11]?` <span class="mb" title="Manual: ${esc(r[12])}">${ic('plus','o')}</span><a class="del" data-id="${esc(r[11])}" title="Hapus data manual">${ic('trash','o')}</a>`:(r[15]>0?` <span class="mb" title="Sudah termasuk PB manual ${r[15]}${r[16]?' — '+esc(r[16]):''}">${ic('plus','o')}${r[15]}</span>`:'');
   const xr=r[18]===1;   /* baris tambahan: ada di sales/stock tapi tidak ada di toko per item */
-  return `<tr class="it${xr?' xr':''}" data-d="2" data-i="${r[13]}"${xr?' title="Tidak ada di daftar toko per item — hanya untuk melihat QPD & stock asli (PB final tidak bisa diedit)"':''}><td>${esc(t[0])}</td><td title="${esc(t[1])}">${esc(t[1])}${man}</td><td title="${esc(D.d.ds[r[2]])}">${esc(D.d.ds[r[2]])}</td><td class="r">${f1(q)}</td><td class="r${pz>0?' pzc':''}">${pz>0?`<sup class="pzt" title="Stock sudah termasuk tambahan PB minggu lalu (zona T & toko kirim mingguan): ${f0(r[19]||0)} ctn = ${f0(pz)} pcs${r[21]?' (kirim '+esc(fmtD(r[21]))+')':''}">+${f0(pz)}</sup> `:''}${f0(r[7])}</td><td class="r">${f0(q?r[7]/q:0)}</td><td class="r cf"><input class="pf${isSus(r)?' sus':''}${!r[11]&&r[8]>0?' pfr':''}${!r[11]&&r[9]&&r[9]!==r[8]?' ed':''}" type="number" min="0" step="1" placeholder="${!r[11]&&r[8]>0?r[8]:'-'}" title="${!r[11]?'Rekomendasi: '+r[8]:''}" value="${xr?'0':fq(r[9])}" data-i="${r[13]}"${xr?' disabled':''}></td><td class="r pc">${f0(pc)}</td><td class="r sp">${f0(r[7]+pc)}</td><td class="r sx kr">${(()=>{const k=kr(r);return k===null?'-':f0(k)})()}</td><td class="r da">${f0(q?(r[7]+pc)/q:0)}</td><td class="cz zn">${esc(D.d.zn[r[3]])}</td><td class="cz">${esc(D.d.jd[r[4]]?DL.jd[r[4]]:'')}</td></tr>`;
+  return `<tr class="it${xr?' xr':''}" data-d="2" data-i="${r[13]}"${xr?' title="Tidak ada di daftar toko per item — hanya untuk melihat QPD & stock asli (PB final tidak bisa diedit)"':''}><td>${esc(t[0])}</td><td title="${esc(t[1])}">${esc(t[1])}${man}</td><td title="${esc(D.d.ds[r[2]])}">${esc(D.d.ds[r[2]])}</td><td class="r">${f1(q)}</td><td class="r${pz>0?' pzc':''}">${pz>0?`<sup class="pzt" title="Stock sudah termasuk tambahan PB minggu lalu (zona T & toko kirim mingguan): ${f0(r[19]||0)} ctn = ${f0(pz)} pcs${r[21]?' (kirim '+esc(fmtD(r[21]))+')':''}">+${f0(pz)}</sup> `:''}${f0(r[7])}</td><td class="r">${f0(q?r[7]/q:0)}</td><td class="r cf"><input class="pf${isSus(r)?' sus':''}${!r[11]&&r[8]>0?' pfr':''}${!r[11]&&r[9]&&r[9]!==r[8]?' ed':''}" type="number" min="0" step="1" placeholder="${!r[11]&&r[8]>0?r[8]:'-'}" title="${!r[11]?'Rekomendasi: '+r[8]:''}" value="${xr?'0':fq(r[9])}" data-i="${r[13]}"${xr||kunciRevisi()?' disabled':''}></td><td class="r pc">${f0(pc)}</td><td class="r sp">${f0(r[7]+pc)}</td><td class="r sx kr">${(()=>{const k=kr(r);return k===null?'-':f0(k)})()}</td><td class="r da">${f0(q?(r[7]+pc)/q:0)}</td><td class="cz zn">${esc(D.d.zn[r[3]])}</td><td class="cz">${esc(D.d.jd[r[4]]?DL.jd[r[4]]:'')}</td></tr>`;
 }
 function trOf(n){return document.querySelector('tr.gh[data-n="'+n.id+'"]')}
 function openNode(n,tr){tr.insertAdjacentHTML('beforebegin',n.sk.map(itemRow).join(''));n.open=true;tr.classList.add('op')}
@@ -2123,7 +2152,7 @@ function render(){
   const FLAT=flatOn();   /* filter DSI_AKHIR aktif / 1 item dipilih: hanya baris item, tanpa baris subtotal per toko */
   if(FLAT)ROOT.sk.forEach(n=>n.open=true);
   ALLOPEN=ROOT.sk.every(n=>n.open);
-  const note='';   // keterangan baris merah dihilangkan; legenda hanya tampil bila ada tambahan PB minggu lalu (zona T & toko mingguan)
+  const note=kunciRevisi()?'<div class="note rvk">🔒 Hanya bisa dilihat. Revisi PB Berjalan belum diaktifkan administrator.</div>':'';   // keterangan baris merah dihilangkan; legenda hanya tampil bila ada tambahan PB minggu lalu (zona T & toko mingguan)
   $('#bDl').disabled=!CUR.length;
   if(!CUR.length){$('#out').innerHTML='<div class="card empty" style="margin-top:12px"><div class="e">'+ic('search','o')+'</div><div>Tidak ada data untuk filter ini.</div></div>';return}
   $('#out').innerHTML=note+`<div class="tw"><table id="tbl" class="${HZ?'hz':''}" style="width:100%;min-width:${tblW()}px"><thead><tr><th style="width:80px">KODE</th><th style="width:150px">TOKO</th><th style="width:170px">DESKRIPSI</th><th class="r" style="width:58px">QPD</th><th class="r" style="width:62px">STOCK</th><th class="r" style="width:66px">DSI_AWAL</th><th class="r cf" style="width:80px">PB_FINAL ${ic('pencil','o')}</th><th class="r" style="width:62px">PB_PCS</th><th class="r" style="width:76px">STOCK+PB</th><th class="r sx" style="width:80px" title="MAX(0, STOCK − QPD × hari dari tanggal Data Update sampai JADWAL_KIRIM) + PB_PCS">STK SAAT KIRIM</th><th class="r" style="width:70px">DSI_AKHIR</th><th class="cz zn" style="width:60px">ZONA</th><th class="cz" style="width:140px">JADWAL_KIRIM</th></tr></thead><tbody id="tb">${FLAT?ROOT.sk.map(n=>n.sk.map(itemRow).join('')).join(''):ROOT.sk.map(n=>(n.open?n.sk.map(itemRow).join(''):'')+hdr(n)).join('')}</tbody></table></div>`;

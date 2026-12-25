@@ -777,6 +777,11 @@
     async userReset(token, id, pw) { return rpcU('admin_reset_password', { p_id: id, p_password: pw || null }); },
     async userHapus(token, id) { return rpcU('admin_hapus_user', { p_id: id }); },
     async logout() { await sb.auth.signOut(); return true; },
+    async getRevisi() {   // saklar "revisi PB berjalan" milik administrator
+      const { data, error } = await sb.from('settings').select('value').eq('key', 'revisi_berjalan').maybeSingle();
+      if (error) throw error;
+      return { aktif: !!data && (data.value === true || data.value === 'true') };
+    },
     async getStatus() { return { open: await isOpen() }; },
     async getPublicStatus() {   // status Input PB + teks pengumuman admin untuk kartu Pengumuman di layar login (boleh dibaca sebelum login)
       const a = await sb.rpc('info_login');
