@@ -14,49 +14,66 @@
   const sbc = () => window.PBAPI && window.PBAPI.sb;
   const say = (m, err) => { try { if (typeof toast === 'function') toast(m, !!err); } catch (e) { /* abaikan */ } };
 
+  /* Menu Setting: dikelompokkan. Entri yang punya `tabs` menggabungkan beberapa pengaturan sejenis. */
   const PANES = [
-    { id: 'history', t: 'Riwayat PB', s: 'Revisi PB berjalan & simpan riwayat', ic: 'gear', admin: true },
-    { id: 'zona', t: 'Tonase Zona', s: 'Batas CTN & peringatan BAS', ic: 'gear', admin: true },
+    { grp: 'PB & Pengiriman' },
+    { id: 'jadwal', t: 'Jadwal & Zona', s: 'Geser, libur, area, toko', ic: 'cal', admin: true },
+    { id: 'aturan', t: 'Aturan PB', s: 'Tonase, jatah, revisi, riwayat', ic: 'scale', admin: true, tabs: [['zona', 'Tonase & Jatah'], ['history', 'Revisi & Riwayat']] },
+    { grp: 'Barang & PO' },
     { id: 'item', t: 'Item', s: 'PLU, CORE, DISC, aktif', ic: 'package', admin: true },
     { id: 'po', t: 'PO TAKAKI', s: 'Target DSI, kendaraan', ic: 'truck', admin: true },
     { id: 'titipan', t: 'PB Titipan', s: 'Kode, item, perhitungan', ic: 'parcel', admin: true },
-    { id: 'jadwal', t: 'Jadwal & Zona', s: 'Geser, hapus, libur, area', ic: 'cal', admin: true },
-    { id: 'akses', t: 'Akses & Pengguna', s: 'Buka/tutup, sesi', ic: 'lock', admin: true },
-    { id: 'user', t: 'Pengelola User', s: 'Setujui, area, reset password', ic: 'user', admin: true, badge: 'stBadgeU' },
-    { id: 'tampil', t: 'Tampilan & Data', s: 'Kepadatan, huruf, cache', ic: 'gear', admin: true },
-    { id: 'arsip', t: 'Bersihkan Arsip', s: 'Isi, umur, hapus data lama', ic: 'inbox', admin: true }
+    { grp: 'Sistem' },
+    { id: 'pengguna', t: 'Pengguna & Akses', s: 'Akun, buka/tutup, pengumuman', ic: 'users', admin: true, badge: 'stBadgeU', tabs: [['user', 'Pengelola User'], ['akses', 'Akses & Pengumuman']] },
+    { id: 'data', t: 'Tampilan & Data', s: 'Huruf, cache, bersihkan arsip', ic: 'sliders', admin: true, tabs: [['tampil', 'Tampilan & Cache'], ['arsip', 'Bersihkan Arsip']] }
   ];
-  const ST = { pane: null, kend: null, cfg: null, online: [], onlineErr: null, tmr: 0 };
+  const secOf = id => PANES.find(p => p.id === id || (p.tabs && p.tabs.some(t => t[0] === id)));
+  const ST = { pane: null, tab: {}, kend: null, cfg: null, online: [], onlineErr: null, tmr: 0 };
 
   /* ---------------- kerangka halaman ---------------- */
-  function allowed() { return PANES.filter(p => !p.admin || adm()); }
+  function allowed() { return PANES.filter(p => p.id && (!p.admin || adm())); }
+  function pick(id) {   // menerima id menu maupun id tab (nama lama: zona, history, user, akses, tampil, arsip)
+    const sec = secOf(id); if (!sec) return;
+    ST.pane = sec.id; if (sec.id !== id) ST.tab[sec.id] = id;
+  }
   function shell() {
     const v = Q('#vSetting'); if (!v) return;
     if (!adm()) { goView('lap'); return; }   // Setting hanya untuk administrator
     const list = allowed();
     if (!ST.pane || !list.some(p => p.id === ST.pane)) ST.pane = list[0].id;
-    v.innerHTML = '<div class="stg"><div class="stn" id="stNav">' + list.map(p =>
-      '<button data-p="' + p.id + '" class="' + (p.id === ST.pane ? 'on' : '') + '">' + ic(p.ic) + '<span>' + E(p.t) + '<small>' + E(p.s) + '</small></span>' + (p.badge ? '<span class="ba" id="' + (p.badge === true ? 'stBadge' : p.badge) + '" style="display:none"></span>' : '') + '</button>').join('')
-      + '</div><div class="stp" id="stPane"></div></div>';
+    v.innerHTML = '<div class="stg"><nav class="stn" id="stNav" aria-label="Menu setting">' + PANES.map(p => p.grp ? '<div class="stg-h">' + E(p.grp) + '</div>' :
+      '<button type="button" data-p="' + p.id + '" class="' + (p.id === ST.pane ? 'on' : '') + '"><span class="ni2">' + ic(p.ic) + '</span><span class="tx">' + E(p.t) + '<small>' + E(p.s) + '</small></span>' + (p.badge ? '<span class="ba" id="' + p.badge + '" style="display:none"></span>' : '') + '</button>').join('')
+      + '</nav><div class="stp" id="stPane"></div></div>';
     Q('#stNav').onclick = e => { const b = e.target.closest('button'); if (!b) return; open(b.dataset.p); };
     pane(); refreshPend();
   }
   function head(icon, t, s, extra) {
+    const sec = secOf(ST.pane);
+    if (sec && sec.tabs) return extra ? '<div class="sta">' + extra + '</div>' : '';   // judul sudah ada di atas tab
     return '<div class="sth"><span class="si">' + ic(icon) + '</span><div><b>' + E(t) + '</b><span>' + E(s) + '</span></div><span style="flex:1"></span>' + (extra || '') + '</div>';
   }
   function open(id) {
     leaveItem();
-    if (id) ST.pane = id;
+    if (id) pick(id);
     if (!Q('#stNav')) shell(); else {
       QA('#stNav button').forEach(b => b.classList.toggle('on', b.dataset.p === ST.pane));
       pane();
     }
   }
+  const RENDER = () => ({ history: paneHistory, zona: paneZona, item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, arsip: paneArsip });
   function pane() {
     clearInterval(ST.tmr); ST.tmr = 0;
     const el = Q('#stPane'); if (!el) return;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
-    ({ history: paneHistory, zona: paneZona, item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, arsip: paneArsip }[ST.pane] || paneTampil)(el);
+    const on = Q('#stNav button.on'), nav = Q('#stNav');
+    if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;   // HP: menu aktif tetap terlihat
+    const sec = secOf(ST.pane);
+    if (!sec.tabs) return RENDER()[sec.id](el);
+    const cur = ST.tab[sec.id] || sec.tabs[0][0];
+    el.innerHTML = '<div class="sth"><span class="si">' + ic(sec.ic) + '</span><div><b>' + E(sec.t) + '</b><span>' + E(sec.s) + '</span></div></div>'
+      + '<div class="stt" role="tablist">' + sec.tabs.map(t => '<button type="button" role="tab" data-t="' + t[0] + '" aria-selected="' + (t[0] === cur) + '" class="' + (t[0] === cur ? 'on' : '') + '">' + E(t[1]) + '</button>').join('') + '</div><div></div>';
+    Q('.stt', el).onclick = e => { const b = e.target.closest('button'); if (b) open(b.dataset.t); };
+    RENDER()[cur](el.lastElementChild);   // wadah baru tiap pindah tab, jadi muatan lama yang terlambat tidak menimpa
   }
 
   /* ---------------- Item (memakai pb-stokdcf.js) ---------------- */
@@ -259,7 +276,7 @@
     const rd1 = async k => { const r = await sbc().from('settings').select('value').eq('key', k).maybeSingle(); return r.data ? r.data.value : null; };
     let rev = false, mg = '';
     try { rev = (await rd1('revisi_berjalan')) === true || (await rd1('revisi_berjalan')) === 'true'; mg = String((await rd1('pb_minggu')) || ''); } catch (e) { /* bawaan */ }
-    if (ST.pane !== 'history') return;
+    if (!el.isConnected) return;
     el.innerHTML = head('gear', 'Riwayat PB', 'Revisi PB minggu berjalan dan penyimpanan riwayat')
       + '<div class="sc"><h4>Revisi PB minggu berjalan</h4><p>Bila aktif, pengguna bisa mengubah PB_FINAL minggu berjalan lewat menu <b>PB Berjalan</b>, hanya untuk baris dengan jadwal kirim hari ini atau setelahnya. Administrator selalu bisa.</p>'
       + '<label><input type="checkbox" id="hvRev"' + (rev ? ' checked' : '') + '> Aktifkan revisi PB berjalan untuk pengguna</label></div>'
@@ -298,7 +315,7 @@
 
   async function paneZona(el) {
     let v = {}; try { v = await window.zonaCfg.get(); } catch (e) { /* pakai bawaan */ }
-    if (ST.pane !== 'zona') return;
+    if (!el.isConnected) return;
     el.innerHTML = head('gear', 'Tonase Zona', 'Berlaku untuk semua pengguna')
       + '<div class="sc"><h4>Maksimal CTN per zona</h4><p>Zona di atas angka ini ditandai over tonase.</p><input type="number" id="zMax" min="1" step="1" value="' + (+v.max || 300) + '" style="width:120px;padding:6px 10px"> CTN'
       + '<h4 style="margin-top:14px">Peringatan untuk BAS</h4><label><input type="checkbox" id="zWarn"' + (v.warn === false ? '' : ' checked') + '> Tampilkan peringatan pengurangan PB di halaman Input PB</label>'
@@ -385,14 +402,12 @@
       + '<div class="row"><label>' + (u.jabatan === 'BAS' ? 'Area BAS' : 'Cabang') + '</label><b style="text-align:right">' + E(u.admin ? 'Semua cabang' : (window.PBU ? PBU.scope(u) : (u.cabs || []).join(', ')) || '-') + '</b></div>'
       + '<div class="row"><label>Password</label><button class="b s" id="stPw">Ganti password</button></div>'
       + '<div class="row"><label>Keluar</label><button class="b s" id="stOut">Keluar dari akun</button></div></div></div>'
-      + '<div class="sc" style="margin-top:14px"><h4>Pengumuman di halaman login</h4><p>Pesan tambahan yang tampil di kartu Pengumuman pada layar login, di bawah status Input PB. Contoh: <i>Input PB dibuka sampai Kamis 17.00.</i> Kosongkan lalu simpan untuk menghapusnya.</p><textarea class="in" id="stPg" rows="2" maxlength="200" placeholder="Tulis pengumuman…" style="width:100%;resize:vertical"></textarea><div class="row" style="border-top:0;margin-top:6px"><label><small id="stPgN">0/200</small></label><div style="display:flex;gap:8px"><button class="b s" id="stPgDel">Hapus</button><button class="b p" id="stPgSave">Simpan</button></div></div></div>'
-      + '<div class="snote" style="margin-top:14px"><b>Kelola pengguna.</b> Setujui pendaftaran, atur area BAS / cabang, reset password, dan nonaktifkan akun di <b>Pengelola User</b>. <button class="b s" id="stGoU" style="margin-left:6px">Buka Pengelola User</button></div>';
+      + '<div class="sc" style="margin-top:14px"><h4>Pengumuman di halaman login</h4><p>Pesan tambahan yang tampil di kartu Pengumuman pada layar login, di bawah status Input PB. Contoh: <i>Input PB dibuka sampai Kamis 17.00.</i> Kosongkan lalu simpan untuk menghapusnya.</p><textarea class="in" id="stPg" rows="2" maxlength="200" placeholder="Tulis pengumuman…" style="width:100%;resize:vertical"></textarea><div class="row" style="border-top:0;margin-top:6px"><label><small id="stPgN">0/200</small></label><div style="display:flex;gap:8px"><button class="b s" id="stPgDel">Hapus</button><button class="b p" id="stPgSave">Simpan</button></div></div></div>';
     const sync = () => { const dd = gD(), o = !!(dd && dd.open), b = Q('#stOpen'); if (!b) return; b.classList.toggle('on', o); b.setAttribute('aria-checked', o); Q('#stOpenS').textContent = o ? 'Aktif — pengguna bisa input PB' : 'Nonaktif — input PB ditutup'; };
     sync();
     Q('#stOpen').onclick = () => { const w = Q('#webT'); if (w) w.click(); setTimeout(sync, 700); setTimeout(sync, 1800); };
     Q('#stOut').onclick = () => { const l = Q('#lo'); if (l) l.click(); };
     Q('#stPw').onclick = () => { if (window.PBFX && PBFX.openPw) PBFX.openPw(); };
-    Q('#stGoU').onclick = () => open('user');
     /* pengumuman layar login (settings.pengumuman) — hanya administrator yang bisa menulis (dijaga RLS) */
     const pg = Q('#stPg'), pn = Q('#stPgN');
     const cnt = () => { pn.textContent = pg.value.length + '/200'; };
@@ -677,6 +692,6 @@
     setInterval(refreshPend, 60000); setTimeout(refreshPend, 6000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pingNow(); });
   }
-  window.PBSETTING = { syncWk, refreshPend, open: id => { if (!adm()) return; goView('setting'); ST.pane = id || ST.pane; shell(); }, shell };
+  window.PBSETTING = { syncWk, refreshPend, open: id => { if (!adm()) return; leaveItem(); goView('setting'); if (id) pick(id); shell(); }, shell };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

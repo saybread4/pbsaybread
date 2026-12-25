@@ -97,7 +97,11 @@ Menu di kanan Stock DCF, isi mengikuti Excel *EST. PO TAKAKI JATIM*. Satuan CTN;
 
 ## Tampilan v5 & halaman Setting
 - Navigasi: **sidebar** di komputer, **bottom-bar** di HP. Menu dikelompokkan: Operasional · Analisis · Stok & PO; **Setting** di bawah.
-- **Setting** (tombol di bawah sidebar): *Item* (dulu sub halaman Pengaturan Item di Stock DCF), *PO TAKAKI* (target DSI, ctn/pallet, tonase kendaraan), *Toko, Zona & Jadwal* (toko kirim mingguan + pintasan), *Akses & Pengguna* (buka/tutup Input PB, sesi), *Pengelola User*, *Tampilan & Data* (kepadatan tabel, ukuran huruf, animasi, cache lokal; tersimpan di browser), *Bersihkan Arsip* (admin), *Sedang Online* (admin).
+- **Setting** (tombol di bawah sidebar), dalam 3 kelompok:
+  - *PB & Pengiriman*: **Jadwal & Zona**; **Aturan PB** (tab *Tonase & Jatah* = dulu Tonase Zona, tab *Revisi & Riwayat* = dulu Riwayat PB).
+  - *Barang & PO*: **Item**; **PO TAKAKI**; **PB Titipan**.
+  - *Sistem*: **Pengguna & Akses** (tab *Pengelola User*, *Akses & Pengumuman*); **Tampilan & Data** (tab *Tampilan & Cache*, *Bersihkan Arsip*).
+  - Nama menu lama yang disebut di bagian lain dokumen ini sekarang berada di tab tersebut. *Sedang Online* ada di sidebar.
 - **Sedang Online** butuh `migrasi-online.sql`. Sebelum dijalankan, halaman menampilkan petunjuk dan tidak ada permintaan berulang ke database.
 - Font Inter diambil dari folder `fonts/` (tanpa CDN), sesuai CSP `font-src 'self'`.
 
