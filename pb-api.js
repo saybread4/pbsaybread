@@ -915,6 +915,7 @@
       await rpc('history_simpan_master', { p_minggu: minggu, p_file: f.b64 });
       return true;
     },
+    async excelJS() { return loadExcelJS(); },   // dipakai Riwayat PB untuk menggabung beberapa minggu
     async getHistoryMaster(minggu) {
       const b64 = await rpc('get_history_master', { p_minggu: minggu });
       if (!b64) return null;
