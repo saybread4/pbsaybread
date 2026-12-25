@@ -60,6 +60,11 @@ Toko yang dikirim tiap minggu tetapi zonanya berganti (mis. MINGGU 1 = YH/ZL, MI
 - Tambah toko: `update settings set value = value || '"KODE"'::jsonb where key = 'toko_mingguan';`
 - Logika ada di database: `pb_kirim_trg`, `arsip_pb_put`, `is_toko_mingguan`, `tgl_kirim_zona`, view `v_pb_zona_t`.
 
+## Tambah item sendiri di PB Manual
+**Jalankan `migrasi-item-tambahan.sql` sekali di Supabase SQL Editor**, lalu deploy file web.
+- Item default form diatur administrator di **Setting > Item > Item PB Manual**.
+- Semua user bisa menambah item lain (yang sudah terdaftar di tabel ITEM) lewat pilihan **+ Tambah item lain…** di form Tambah PB / Edit PB. Berlaku untuk input itu saja, tidak mengubah daftar default.
+
 ## Stock DCF
 Menu paling belakang di navigasi, tampil untuk semua user login. **User biasa hanya melihat**; unggah data, kolom CORE, kolom AKTIF (Data Exp Date) dan edit Rekap PO hanya untuk administrator (dijaga RLS di database). Satuan = CTN. Tiga sub halaman (kiri ke kanan):
 - **Data Exp Date**: unggah file Monitoring Stock Takaki (sheet `data ED`); tanggal dari sel B2 bisa diubah sebelum Simpan. Sisa hari simpan < 40 hari kuning tipis, < 30 hari merah tipis. Kolom AKTIF (dan urutan AKTIF di atas) hanya tampil untuk administrator.

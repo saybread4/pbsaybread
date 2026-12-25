@@ -849,6 +849,7 @@
     async addManual(token, o) { await rpc('add_manual', { o: o }); return true; },
     async delManual(token, id) { await rpc('del_manual', { p_id: String(id) }); return true; },
     async updateManualGroup(token, o) { await rpc('update_manual_group', { o: o }); return true; },
+    async daftarItem() { return rpc('daftar_item'); },     // migrasi-item-tambahan.sql
     async getItemAdmin() { return rpc('get_item_admin'); },
     async setManItems(token, list, news) { await rpc('set_man_items', { p_list: list || [], p_news: news || [] }); return true; },
     async getRekapCab(token, force) { return snap('rekap_cab', !!force, () => rpc('get_rekap_cab')); },

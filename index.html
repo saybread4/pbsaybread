@@ -1223,6 +1223,7 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
   <input type="hidden" id="a_ket" maxlength="200">
   <div class="dr hd" style="margin-top:12px"><span>DESKRIPSI</span><span class="r">PB_FINAL</span><span class="r">PB_PCS</span></div>
   <div id="a_list"></div>
+  <select class="in" id="a_pick" style="margin:6px 0" aria-label="Tambah item lain"></select>
   <div class="dr tf"><span>TOTAL</span><b id="a_tot">0</b><b id="a_pcs">0</b></div>
   <div class="bar" style="justify-content:flex-end"><button class="b s" id="a_x">Batal</button><button class="b s" id="a_rs">Kosongkan</button><button class="b p" id="a_ok">Simpan</button></div>
 </div></div>
@@ -1248,6 +1249,7 @@ setTimeout(function(){if(!window.__ok){var l=document.getElementById('lerr');if(
   <label>PB FINAL per DESKRIPSI (kosongkan untuk menghapus deskripsi dari data ini)</label>
   <div class="dr hd"><span>DESKRIPSI</span><span class="r">PB_FINAL</span><span class="r">PB_PCS</span></div>
   <div id="x_list"></div>
+  <select class="in" id="x_pick" style="margin:6px 0" aria-label="Tambah item lain"></select>
   <div class="dr tf"><span>TOTAL</span><b id="x_tot">0</b><b id="x_pcs">0</b></div>
   <div class="bar" style="justify-content:flex-end"><button class="b s" id="x_x">Batal</button><button class="b p" id="x_ok">Simpan perubahan</button></div>
 </div></div>
@@ -2294,6 +2296,32 @@ function upIn(sel){const el=$(sel);el.addEventListener('input',()=>{const a=el.s
 <script>
 window.__blk=16;
 /* ---------- PB Manual: Tambah PB ---------- */
+/* Tambah item di luar daftar default: pilihan dari item terdaftar (tabel ITEM). p = 'a' (Tambah) / 'x' (Edit) */
+let ITEMS=null;
+const rowsOf=p=>[...document.querySelectorAll('.'+p+'f')];
+const rowCls=p=>p==='a'?'m':'x';
+function paintPick(p){
+  const have=new Set(rowsOf(rowCls(p)).map(i=>nrm(i.dataset.ds))),sel=$('#'+p+'_pick');
+  sel.innerHTML='<option value="">'+(ITEMS?'+ Tambah item lain…':'Memuat daftar item…')+'</option>'+(ITEMS||[]).filter(x=>!have.has(nrm(x.ds))).map(x=>`<option value="${esc(x.ds)}">${esc(x.ds)}</option>`).join('');
+}
+function loadPick(p){
+  paintPick(p);
+  run('daftarItem',[TOKEN],r=>{
+    ITEMS=r||[];
+    if(D){D.frc=D.frc||{};ITEMS.forEach(x=>{if(x.frc)D.frc[nrm(x.ds)]=Number(x.frc)})}
+    paintPick(p);
+    const c=rowCls(p);sumTot('.'+c+'f','#'+p+'_tot','#'+p+'_pcs');
+  },e=>{paintPick(p);failH(e)});
+}
+['a','x'].forEach(p=>{
+  const c=rowCls(p),list=$('#'+p+'_list'),sum=()=>sumTot('.'+c+'f','#'+p+'_tot','#'+p+'_pcs');
+  $('#'+p+'_pick').onchange=e=>{
+    const ds=e.target.value;if(!ds)return;
+    list.insertAdjacentHTML('beforeend',`<div class="dr"><span>${esc(ds)} <button type="button" class="b s drx" title="Batal tambah item ini" style="padding:0 7px;margin-left:4px">×</button></span><input class="in ${c}f" type="number" min="0" step="1" data-ds="${esc(ds)}" placeholder="0"><span class="r pcs">-</span></div>`);
+    paintPick(p);sum();list.lastElementChild.querySelector('input').focus();
+  };
+  list.addEventListener('click',e=>{const b=e.target.closest('.drx');if(!b)return;b.closest('.dr').remove();paintPick(p);sum()});
+});
 function curCab(){const cabs=D.cabs||[];return cabs.length>1?$('#a_cab').value:(cabs[0]||'')}
 let ARID='';
 function initAdd(){
@@ -2304,6 +2332,7 @@ function initAdd(){
   $('#a_list').innerHTML=D.descs.map(x=>`<div class="dr"><span>${esc(x)}</span><input class="in mf" type="number" min="0" step="1" data-ds="${esc(x)}" placeholder="0"><span class="r pcs">-</span></div>`).join('');
   ['a_kode','a_toko','a_ket'].forEach(i=>$('#'+i).value='');
   sumTot('.mf','#a_tot','#a_pcs');
+  loadPick('a');
   fillBas('#a_bas',curCab(),'');$('#a_bas').dataset.baru='';
   fillZona('#a_zn','');
   KETM=false;KUSER=false;TK.val='';$('#a_kets').value='DI';aCheck();
@@ -2443,6 +2472,7 @@ function openEdit(g){
   $('#x_list').innerHTML=ds.map(x=>`<div class="dr"><span>${esc(x)}</span><input class="in xf" type="number" min="0" step="1" data-ds="${esc(x)}" placeholder="0" value="${x in qty?qty[x]:''}"><span class="r pcs">-</span></div>`).join('');
   $('#x_kode').value=g.kode;$('#x_toko').value=g.toko;$('#x_ket').value=g.ket;
   sumTot('.xf','#x_tot','#x_pcs');
+  loadPick('x');
   fillBas('#x_bas',g.cab,g.bas);$('#x_bas').dataset.baru='';
   fillZona('#x_zn',g.zona);
   $('#ov').classList.add('show');
