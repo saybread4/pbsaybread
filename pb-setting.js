@@ -24,7 +24,7 @@
     { id: 'po', t: 'PO TAKAKI', s: 'Target DSI, kendaraan', ic: 'truck', admin: true },
     { id: 'titipan', t: 'PB Titipan', s: 'Kode, item, perhitungan', ic: 'parcel', admin: true },
     { grp: 'Sistem' },
-    { id: 'pengguna', t: 'Pengguna & Akses', s: 'Akun, buka/tutup, pengumuman', ic: 'users', admin: true, badge: 'stBadgeU', tabs: [['user', 'Pengelola User'], ['akses', 'Akses & Pengumuman']] },
+    { id: 'user', t: 'Pengguna & Pengumuman', s: 'Akun, persetujuan, info login', ic: 'users', admin: true, badge: 'stBadgeU' },
     { id: 'data', t: 'Tampilan & Data', s: 'Huruf, cache, bersihkan arsip', ic: 'sliders', admin: true, tabs: [['tampil', 'Tampilan & Cache'], ['arsip', 'Bersihkan Arsip']] }
   ];
   const secOf = id => PANES.find(p => p.id === id || (p.tabs && p.tabs.some(t => t[0] === id)));
@@ -60,7 +60,7 @@
       pane();
     }
   }
-  const RENDER = () => ({ history: paneHistory, zona: paneZona, item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, akses: paneAkses, user: paneUser, tampil: paneTampil, arsip: paneArsip });
+  const RENDER = () => ({ history: paneHistory, zona: paneZona, item: paneItem, po: panePo, titipan: paneTitipan, jadwal: paneJadwal, user: paneUser, tampil: paneTampil, arsip: paneArsip });
   function pane() {
     clearInterval(ST.tmr); ST.tmr = 0;
     const el = Q('#stPane'); if (!el) return;
@@ -389,27 +389,9 @@
     const add = Q('#stTmAdd'); if (add) add.onclick = () => { const k = Q('#stTmK').value.trim().toUpperCase(); if (!k) return; if (list === null) { say('Daftar belum bisa dibaca', true); return; } if (list.includes(k)) { say('Sudah ada', true); return; } write(list.concat(k), 'Toko ' + k + ' ditambahkan'); Q('#stTmK').value = ''; };
   }
 
-  /* ---------------- Akses & Pengguna ---------------- */
-  function paneAkses(el) {
-    const d = gD(), u = (d && d.user) || {}, open = !!(d && d.open);
-    el.innerHTML = head('lock', 'Akses & Pengguna', 'Buka atau tutup Input PB dan lihat sesi Anda')
-      + '<div class="sgrid"><div class="sc"><h4>Input PB & PB Manual</h4><p>Bila dimatikan, pengguna biasa hanya bisa melihat Jadwal Kirim. Administrator tetap bisa masuk.</p>'
-      + '<div class="row"><label>Status<small id="stOpenS"></small></label><button class="sw2" id="stOpen" role="switch" aria-label="Input PB aktif"></button></div></div>'
-      + '<div class="sc"><h4>Sesi saya</h4><p>Akun yang sedang dipakai di perangkat ini.</p>'
-      + '<div class="row"><label>Nama</label><b>' + E(u.name || '-') + '</b></div>'
-      + (u.nik ? '<div class="row"><label>NIK</label><b>' + E(String(u.nik).toUpperCase()) + '</b></div>' : '')
-      + '<div class="row"><label>Jabatan</label><span class="sbadge">' + E(window.PBU ? PBU.jab(u) : (u.admin ? 'Administrator' : 'Pengguna')) + '</span></div>'
-      + '<div class="row"><label>' + (u.jabatan === 'BAS' ? 'Area BAS' : 'Cabang') + '</label><b style="text-align:right">' + E(u.admin ? 'Semua cabang' : (window.PBU ? PBU.scope(u) : (u.cabs || []).join(', ')) || '-') + '</b></div>'
-      + '<div class="row"><label>Password</label><button class="b s" id="stPw">Ganti password</button></div>'
-      + '<div class="row"><label>Keluar</label><button class="b s" id="stOut">Keluar dari akun</button></div></div></div>'
-      + '<div class="sc" style="margin-top:14px"><h4>Pengumuman di halaman login</h4><p>Pesan tambahan yang tampil di kartu Pengumuman pada layar login, di bawah status Input PB. Contoh: <i>Input PB dibuka sampai Kamis 17.00.</i> Kosongkan lalu simpan untuk menghapusnya.</p><textarea class="in" id="stPg" rows="2" maxlength="200" placeholder="Tulis pengumuman…" style="width:100%;resize:vertical"></textarea><div class="row" style="border-top:0;margin-top:6px"><label><small id="stPgN">0/200</small></label><div style="display:flex;gap:8px"><button class="b s" id="stPgDel">Hapus</button><button class="b p" id="stPgSave">Simpan</button></div></div></div>';
-    const sync = () => { const dd = gD(), o = !!(dd && dd.open), b = Q('#stOpen'); if (!b) return; b.classList.toggle('on', o); b.setAttribute('aria-checked', o); Q('#stOpenS').textContent = o ? 'Aktif — pengguna bisa input PB' : 'Nonaktif — input PB ditutup'; };
-    sync();
-    Q('#stOpen').onclick = () => { const w = Q('#webT'); if (w) w.click(); setTimeout(sync, 700); setTimeout(sync, 1800); };
-    Q('#stOut').onclick = () => { const l = Q('#lo'); if (l) l.click(); };
-    Q('#stPw').onclick = () => { if (window.PBFX && PBFX.openPw) PBFX.openPw(); };
-    /* pengumuman layar login (settings.pengumuman) — hanya administrator yang bisa menulis (dijaga RLS) */
-    const pg = Q('#stPg'), pn = Q('#stPgN');
+  /* ---------------- Pengumuman di layar login (settings.pengumuman), hanya administrator yang bisa menulis (dijaga RLS) ---------------- */
+  function pengumuman() {
+    const pg = Q('#stPg'), pn = Q('#stPgN'); if (!pg) return;
     const cnt = () => { pn.textContent = pg.value.length + '/200'; };
     pg.oninput = cnt;
     (async () => {
@@ -423,7 +405,6 @@
     Q('#stPgSave').onclick = () => savePg(pg.value.trim().slice(0, 200), pg.value.trim() ? 'Pengumuman disimpan' : 'Pengumuman dihapus');
     Q('#stPgDel').onclick = () => savePg('', 'Pengumuman dihapus');
   }
-
 
   /* ---------------- Pengelola User ---------------- */
   const JABL = { ADMIN: 'Administrator', BAS: 'BAS', TEAM8: 'Team 8', BAM: 'BAM' };
@@ -482,7 +463,7 @@
       return !q || (r.username + ' ' + (r.nama || '') + ' ' + scopeTxt(r)).toLowerCase().indexOf(q) >= 0;
     });
     const me_ = myId();
-    box.innerHTML = '<div class="sc"><div class="ufil" id="usF">' + F.map(f => '<button data-f="' + f[0] + '" class="' + (UX.filter === f[0] ? 'on ' : '') + ((f[0] === 'MENUNGGU' || f[0] === 'RESET') && cnt(f[0]) ? 'hot' : '') + '">' + f[1] + '<b>' + cnt(f[0]) + '</b></button>').join('') + '</div>'
+    box.innerHTML = '<div class="sc usl"><h4 style="margin-bottom:10px">Daftar pengguna</h4><div class="ufil" id="usF">' + F.map(f => '<button data-f="' + f[0] + '" class="' + (UX.filter === f[0] ? 'on ' : '') + ((f[0] === 'MENUNGGU' || f[0] === 'RESET') && cnt(f[0]) ? 'hot' : '') + '">' + f[1] + '<b>' + cnt(f[0]) + '</b></button>').join('') + '</div>'
       + '<input class="in" id="usQ" placeholder="Cari NIK, nama, cabang, atau BAS…" value="' + E(UX.q) + '" style="margin-bottom:6px">'
       + '<div class="ul" id="usL">' + (rows.length ? rows.map((r, i) => {
         const self = String(r.username).toLowerCase() === me_, st = r.status || (r.aktif ? 'AKTIF' : 'NONAKTIF');
@@ -590,9 +571,13 @@
     };
   }
   function paneUser(el) {
-    el.innerHTML = head('user', 'Pengelola User', 'Setujui pendaftaran, atur area BAS / cabang, reset password', '<button class="b s" id="usRl">' + ic('refresh') + 'Muat ulang</button>')
+    el.innerHTML = head('users', 'Pengguna & Pengumuman', 'Kelola akun dan pesan di halaman login', '<button class="b s" id="usRl">' + ic('refresh') + 'Muat ulang</button>')
+      + '<div class="sc pgm"><div class="pgm-h"><span class="si2">' + ic('megaphone') + '</span><div><h4>Pengumuman halaman login</h4><p>Tampil di bawah status Input PB. Contoh: <i>Input PB dibuka sampai Kamis 17.00.</i></p></div></div>'
+      + '<textarea class="in" id="stPg" rows="2" maxlength="200" placeholder="Tulis pengumuman…" style="width:100%;resize:vertical"></textarea>'
+      + '<div class="pgm-f"><small id="stPgN">0/200</small><div style="display:flex;gap:8px"><button class="b s" id="stPgDel">Hapus</button><button class="b p" id="stPgSave">Simpan</button></div></div></div>'
       + '<div id="usBox"><div class="card empty"><span class="spin"></span><div>Memuat…</div></div></div>';
     Q('#usRl').onclick = () => loadUsers(true);
+    pengumuman();
     loadUsers(true);
   }
 

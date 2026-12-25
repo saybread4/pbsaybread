@@ -100,7 +100,7 @@ Menu di kanan Stock DCF, isi mengikuti Excel *EST. PO TAKAKI JATIM*. Satuan CTN;
 - **Setting** (tombol di bawah sidebar), dalam 3 kelompok:
   - *PB & Pengiriman*: **Jadwal & Zona**; **Aturan PB** (tab *Tonase & Jatah* = dulu Tonase Zona, tab *Revisi & Riwayat* = dulu Riwayat PB).
   - *Barang & PO*: **Item**; **PO TAKAKI**; **PB Titipan**.
-  - *Sistem*: **Pengguna & Akses** (tab *Pengelola User*, *Akses & Pengumuman*); **Tampilan & Data** (tab *Tampilan & Cache*, *Bersihkan Arsip*).
+  - *Sistem*: **Pengguna & Pengumuman** (pengumuman halaman login + Pengelola User; saklar Input PB ada di bar atas, ganti password & keluar di menu nama pengguna); **Tampilan & Data** (tab *Tampilan & Cache*, *Bersihkan Arsip*).
   - Nama menu lama yang disebut di bagian lain dokumen ini sekarang berada di tab tersebut. *Sedang Online* ada di sidebar.
 - **Sedang Online** butuh `migrasi-online.sql`. Sebelum dijalankan, halaman menampilkan petunjuk dan tidak ada permintaan berulang ke database.
 - Font Inter diambil dari folder `fonts/` (tanpa CDN), sesuai CSP `font-src 'self'`.
@@ -136,7 +136,7 @@ Tombol **Kunci sidebar** (ikon pin, di dasar sidebar) membuat sidebar tetap terb
   | BAM | satu/lebih cabang | semua toko di cabang itu |
   | Administrator | - | semua cabang + menu Setting |
   Akun lama tanpa jabatan tetap bekerja per cabang seperti sebelumnya; atur jabatannya lewat Edit di Pengelola User.
-- **Ganti password**: menu nama pengguna (kiri bawah / kanan atas) atau Setting > Akses & Pengguna; wajib mengisi password lama.
+- **Ganti password**: menu nama pengguna (kiri bawah / kanan atas); wajib mengisi password lama.
 - **Lupa password**: di layar login user mengisi NIK, permintaannya muncul di Pengelola User (tanda *Minta reset password*). Administrator memberi **password sementara**; saat masuk, user wajib menggantinya.
 - **Setting > Pengelola User** (hanya administrator; lencana oranye di tombol Setting = jumlah pendaftar menunggu): Setujui / Tolak pendaftaran, **Edit area** (BAS boleh lebih dari satu, Team 8/BAM per cabang, ubah jabatan), **Reset password** (otomatis atau ditentukan sendiri; password sementara tampil sekali), Nonaktifkan / Aktifkan, Hapus (hanya akun non-aktif).
 - Keamanan: password baru **tidak disimpan** di tabel `users` (langsung ke Supabase Auth lalu kolomnya dikosongkan). Sisa password teks-biasa akun lama bisa dikosongkan dengan perintah opsional di akhir `migrasi-user.sql`. Akun admin yang lupa password dan satu-satunya admin direset lewat Supabase (Authentication) / SQL Editor.
@@ -162,7 +162,7 @@ Tombol **Kunci sidebar** (ikon pin, di dasar sidebar) membuat sidebar tetap terb
 ## Pengumuman di kartu login
 Sapaan "Selamat pagi" di kartu login diganti kartu **Pengumuman** yang mengikuti saklar *Input PB* milik administrator
 (hijau "Input PB sudah dibuka" / kuning "Input PB sedang ditutup"). Status diperbarui otomatis tiap 20 detik selama layar login terbuka.
-Administrator juga bisa menulis pesan sendiri (maks. 200 huruf, mis. "Input PB dibuka sampai Kamis 17.00") di **Setting > Akses & Pengguna > Pengumuman di halaman login**; pesan tampil di bawah status. Disimpan di `settings`, key `pengumuman`.
+Administrator juga bisa menulis pesan sendiri (maks. 200 huruf, mis. "Input PB dibuka sampai Kamis 17.00") di **Setting > Pengguna & Pengumuman**; pesan tampil di bawah status. Disimpan di `settings`, key `pengumuman`.
 **Jalankan `migrasi-pengumuman.sql` di Supabase dulu** (fungsi kecil `info_login()` yang hanya mengembalikan status Input PB + teks pengumuman; aman diulang).
 Sebelum SQL dijalankan, kartu otomatis memakai kalimat netral "Masuk untuk input & rekap PB".
 
