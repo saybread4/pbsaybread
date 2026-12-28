@@ -1969,12 +1969,27 @@ function loadData(keep,quiet,coba){
   });
 }
 function saveSel(){const o={};KEYS.forEach(k=>o[k]=[...SEL[k]].map(i=>D.d[k][i]).map(x=>k==='tk'?x[0]+SEP+x[1]:x));return o}
+/* item yang tidak dicentang AKTIF di Setting > Item: tidak diisi rekomendasi dan tidak bisa di-PB (dijaga juga di database) */
+let OFF=new Set(),OFFP=null;
+const offKey=x=>String(x||'').toUpperCase().replace(/\s+/g,' ').trim();
+const itemOff=r=>window.PBMODE!=='run'&&OFF.has(offKey(D.d.ds[r[2]]));
+function muatOff(){
+  OFFP=(async()=>{try{
+    const sb=window.PBAPI.sb,a=await sb.from('stokdcf_item').select('plu_dc,deskripsi').eq('aktif',false);if(a.error)return;
+    const set=new Set(a.data.map(i=>offKey(i.deskripsi))),plu=a.data.map(i=>String(i.plu_dc||'').trim()).filter(Boolean);
+    if(plu.length){const b=await sb.from('item').select('deskripsi').in('plu',plu);if(!b.error)b.data.forEach(i=>set.add(offKey(i.deskripsi)))}
+    const beda=set.size!==OFF.size||[...set].some(k=>!OFF.has(k));OFF=set;
+    if(beda&&D){REK=null;render()}
+  }catch(e){/* database tetap menolak item tidak aktif */}})();
+  return OFFP;
+}
 function init(d,keep,lazy){
   const old=keep&&D?saveSel():null;
   D=d;REKSRV=null;{const kb=$('#bKosong');if(kb)kb.style.display=INFO_ADM()?'':'none'}REK=null;MAN_DIRTY=true;INFO=null;JDW=null;CABD=null;PVD=null;SIM=null;SIMC={};STK=null;BADD=null;
   // simpan data terakhir di browser agar pembukaan halaman berikutnya instan (diperbarui diam-diam setelahnya)
   (window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:6000}):f=>setTimeout(f,2500))(()=>{try{const j=JSON.stringify(d);if(d.mode!=='run'&&j.length<2500000)localStorage.setItem('pb_data',j)}catch(e){}});
   D.rows.forEach((r,i)=>r[13]=i);
+  muatOff();
   KT={};KB={};KZ={};ZSC={};
   KEYS.forEach(k=>{
     DL[k]=D.d[k].map(x=>k==='tk'?(x[0]+' — '+x[1]):k==='jd'?fmtD(x):k==='bas'?BN(x):x);
@@ -2091,7 +2106,8 @@ function itemRow(r){
   const t=D.d.tk[r[1]],pc=r[9]*r[5],q=r[6],pz=r[20]||0;
   const man=r[11]?` <span class="mb" title="Manual: ${esc(r[12])}">${ic('plus','o')}</span><a class="del" data-id="${esc(r[11])}" title="Hapus data manual">${ic('trash','o')}</a>`:(r[15]>0?` <span class="mb" title="Sudah termasuk PB manual ${r[15]}${r[16]?' — '+esc(r[16]):''}">${ic('plus','o')}${r[15]}</span>`:'');
   const xr=r[18]===1;   /* baris tambahan: ada di sales/stock tapi tidak ada di toko per item */
-  return `<tr class="it${xr?' xr':''}" data-d="2" data-i="${r[13]}"${xr?' title="Tidak ada di daftar toko per item — hanya untuk melihat QPD & stock asli (PB final tidak bisa diedit)"':''}><td>${esc(t[0])}</td><td title="${esc(t[1])}">${esc(t[1])}${man}</td><td title="${esc(D.d.ds[r[2]])}">${esc(D.d.ds[r[2]])}</td><td class="r">${f1(q)}</td><td class="r${pz>0?' pzc':''}">${pz>0?`<sup class="pzt" title="Stock sudah termasuk tambahan PB minggu lalu (zona T & toko kirim mingguan): ${f0(r[19]||0)} ctn = ${f0(pz)} pcs${r[21]?' (kirim '+esc(fmtD(r[21]))+')':''}">+${f0(pz)}</sup> `:''}${f0(r[7])}</td><td class="r">${f0(q?r[7]/q:0)}</td><td class="r cf"><input class="pf${isSus(r)?' sus':''}${!r[11]&&r[8]>0?' pfr':''}${!r[11]&&r[9]&&r[9]!==r[8]?' ed':''}" type="number" min="0" step="1" placeholder="${!r[11]&&r[8]>0?r[8]:'-'}" title="${!r[11]?'Rekomendasi: '+r[8]:''}" value="${xr?'0':fq(r[9])}" data-i="${r[13]}"${xr||kunciRevisi()?' disabled':''}></td><td class="r pc">${f0(pc)}</td><td class="r sp">${f0(r[7]+pc)}</td><td class="r sx kr">${(()=>{const k=kr(r);return k===null?'-':f0(k)})()}</td><td class="r da">${f0(q?(r[7]+pc)/q:0)}</td><td class="cz zn">${esc(D.d.zn[r[3]])}</td><td class="cz">${esc(D.d.jd[r[4]]?DL.jd[r[4]]:'')}</td></tr>`;
+  const off=!xr&&itemOff(r),kunciOff=off&&!r[11]&&!r[9];   /* yang sudah terlanjur terisi tetap bisa dikosongkan */
+  return `<tr class="it${xr||off?' xr':''}" data-d="2" data-i="${r[13]}"${xr?' title="Tidak ada di daftar toko per item — hanya untuk melihat QPD & stock asli (PB final tidak bisa diedit)"':off?' title="Item tidak aktif (Setting > Item): tidak bisa di-PB"':''}><td>${esc(t[0])}</td><td title="${esc(t[1])}">${esc(t[1])}${man}</td><td title="${esc(D.d.ds[r[2]])}">${esc(D.d.ds[r[2]])}</td><td class="r">${f1(q)}</td><td class="r${pz>0?' pzc':''}">${pz>0?`<sup class="pzt" title="Stock sudah termasuk tambahan PB minggu lalu (zona T & toko kirim mingguan): ${f0(r[19]||0)} ctn = ${f0(pz)} pcs${r[21]?' (kirim '+esc(fmtD(r[21]))+')':''}">+${f0(pz)}</sup> `:''}${f0(r[7])}</td><td class="r">${f0(q?r[7]/q:0)}</td><td class="r cf"><input class="pf${isSus(r)?' sus':''}${!r[11]&&r[8]>0?' pfr':''}${!r[11]&&r[9]&&r[9]!==r[8]?' ed':''}" type="number" min="0" step="1" placeholder="${!off&&!r[11]&&r[8]>0?r[8]:'-'}" title="${off?'Item tidak aktif: hanya bisa dikurangi atau dikosongkan':!r[11]?'Rekomendasi: '+r[8]:''}" value="${xr?'0':fq(r[9])}" data-i="${r[13]}"${xr||kunciOff||kunciRevisi()?' disabled':''}></td><td class="r pc">${f0(pc)}</td><td class="r sp">${f0(r[7]+pc)}</td><td class="r sx kr">${(()=>{const k=kr(r);return k===null?'-':f0(k)})()}</td><td class="r da">${f0(q?(r[7]+pc)/q:0)}</td><td class="cz zn">${esc(D.d.zn[r[3]])}</td><td class="cz">${esc(D.d.jd[r[4]]?DL.jd[r[4]]:'')}</td></tr>`;
 }
 function trOf(n){return document.querySelector('tr.gh[data-n="'+n.id+'"]')}
 function openNode(n,tr){tr.insertAdjacentHTML('beforebegin',n.sk.map(itemRow).join(''));n.open=true;tr.classList.add('op')}
@@ -2175,8 +2191,9 @@ function openAll(){
     setStat('');
   },30);
 }
-$('#bFill').onclick=()=>{
-  const t=CUR.filter(r=>!r[11]&&r[9]===0&&r[8]>0&&!(r[15]>0));
+$('#bFill').onclick=async()=>{
+  await (OFFP||muatOff());
+  const t=CUR.filter(r=>!r[11]&&r[9]===0&&r[8]>0&&!(r[15]>0)&&!itemOff(r));
   if(!t.length)return toast('Tidak ada baris kosong yang punya rekomendasi');
   pbConfirm('Isi PB_FINAL dengan PB_REKOM untuk '+t.length+' baris yang masih kosong (sesuai filter yang tampil)?',()=>{
   let batas=0;   /* baris yang dipotong / dilewati karena jatah */
@@ -2222,6 +2239,7 @@ function onEdit(inp){
   if(nv>r[9]&&window.PBMODE!=='run'){const e=jatahRow(r);if(e){const lain=jatahPakai(e)-r[9];if(lain+nv>e.batas){
     inp.value=fq(r[9]);
     pbWarn((e.tipe==='zona'?'Batas total zona '+e.zn:'Jatah zona '+e.zn+' untuk '+BN(D.d.bas[r[0]]))+': '+f0(e.batas)+' ctn.\nBaris ini maksimal '+f0(Math.max(r[9],e.batas-lain))+' ctn (Anda mengisi '+f0(nv)+').');return}}}
+  if(nv>r[9]&&itemOff(r)){inp.value=fq(r[9]);toast('Item tidak aktif, tidak bisa di-PB',true);return}
   const delta=nv-r[9];r[9]=nv;inp.value=fq(nv);REK=null;r[17]=(manual||!restore)?1:0;
   inp.classList.toggle('ed',!manual&&nv>0&&nv!==r[8]);inp.classList.toggle('sus',isSus(r));
   const tr=inp.closest('tr'),pc=nv*r[5],q=r[6];
