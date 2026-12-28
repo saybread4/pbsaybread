@@ -173,7 +173,15 @@
   /* ---------------- jatah PB per BAS per zona ---------------- */
   const jk = v => String(v == null ? '' : v).replace(/^\d+\s*-\s*/, '').trim().toUpperCase();
   async function paneJatah(el, max) {
-    const d = gD(), box = Q('#zJt', el); if (!box || !d) return;
+    const box = Q('#zJt', el); if (!box) return;
+    /* selalu data PB minggu depan (minggu Input PB). Data yang sedang dimuat halaman lain bisa milik PB Berjalan */
+    box.innerHTML = '<span class="note">Memuat data minggu Input PB…</span>';
+    let d;
+    try { d = await new Promise((ok, no) => run('getData', [TOKEN], ok, no)); }
+    catch (e) { box.innerHTML = '<div class="snote">Gagal memuat data: ' + E((e && e.message) || e) + '</div>'; return; }
+    if (!box.isConnected || !d || !d.rows) return;
+    const hari = (s, tahun) => new Date(s + 'T00:00:00Z').toLocaleDateString('id-ID', Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, tahun ? { year: 'numeric' } : {}));
+    const minggu = d.tgt && d.tgt[0] ? '<div class="snote" style="margin:0 0 8px">Zona yang tampil: <b>minggu kirim ' + E(hari(d.tgt[0]) + ' – ' + hari(d.tgt[1], true)) + '</b> (minggu Input PB). Jatah tersimpan per cabang dan zona, jadi dipakai lagi setiap zona itu terjadwal.</div>' : '';
     let J = {};
     try { J = await window.zonaCfg.jatah(); } catch (e) { box.innerHTML = '<div class="snote">Gagal membaca jatah: ' + E(e.message) + '</div>'; return; }
     const Z = new Map();   // "CAB|ZONA" -> Map(BAS -> {rk: total PB_REKOM, tk: kode toko})
@@ -203,7 +211,7 @@
       try { const r = await ask('getOutbound', [TOKEN, false, 'next']); L = (r && r.zones || []).filter(z => !z.del).map(z => ({ cab: z.nama || z.cab, jd: z.jd, zn: z.zn, pb: +z.pb })); }
       catch (e) { L = (await ask('getZonaCab', []) || []).map(z => ({ cab: z.cab, jd: z.jd, zn: z.zn, pb: +z.pb })); }
       L = L.filter(o => o.pb > 0);
-      const F = await ask('getData', []);   // PB input terbaru, sama dengan halaman Input PB
+      const F = d;   // PB input sama dengan halaman Input PB
       Z.forEach((v, k) => {
         const [c, zn] = k.split('|'), cabs = c.split(' + ');
         gabungZona(L.filter(o => jk(o.zn) === zn && cabs.includes(jk(o.cab)))).forEach(o => {
@@ -225,7 +233,7 @@
     [...Z.keys()].sort().forEach(k => { const c = k.split('|')[0]; if (!C.has(c)) C.set(c, []); C.get(c).push(k); });
     let sel = [...Z.keys()].sort((a, b) => over(b) - over(a) || a.localeCompare(b))[0];   // buka zona paling over
 
-    box.innerHTML = (gagal ? '<div class="snote">PB per zona gagal dimuat: ' + E(gagal) + '</div>' : '')
+    box.innerHTML = minggu + (gagal ? '<div class="snote">PB per zona gagal dimuat: ' + E(gagal) + '</div>' : '')
       + '<div id="jZ"></div><div id="jL" style="margin:8px 0"></div>'
       + '<button type="button" class="b s" id="jAuto">Usulkan otomatis</button> <button type="button" class="b" id="jSave">Simpan jatah</button> <button type="button" class="b s" id="jDel">Hapus jatah zona ini</button> <span id="jMsg"></span>';
 
