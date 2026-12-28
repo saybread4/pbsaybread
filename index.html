@@ -2405,6 +2405,16 @@ function ensureInfo(){
 const stInfo=c=>{const m=infoMap()[c];return (D.stores||{})[c]||(D.tokoBaru||{})[c]||(KZ[c]?[tokoOf(c),'',KB[c]||'',KZ[c]]:null)||(m&&m[1]?[m[0],'','',m[1]]:null)};
 const zoneStores=z=>{const k=nrm(z);return ZSC[k]||(ZSC[k]=[...new Set(Object.keys(D.stores||{}).concat(Object.keys(D.tokoBaru||{}),Object.keys(KZ),Object.keys(infoMap())))].filter(c=>{const i=stInfo(c);return i&&nrm(i[3])===k}).sort())};
 const TK={opts:[],val:'',dis:true};
+/* toko tujuan: SEMUA toko pada zona terpilih, termasuk di luar area BAS (data akun BAS hanya berisi tokonya sendiri) */
+let TZ=[];
+function muatTujuan(){
+  window.PBAPI.sb.rpc('toko_tujuan').then(r=>{if(r.error||!Array.isArray(r.data))return;TZ=r.data;if($('#ovA').classList.contains('show'))aCheck()},()=>{});
+}
+function tujuanZona(z){
+  const m=new Map(zoneStores(z).map(c=>[c,String((stInfo(c)||[])[0]||'')]));
+  TZ.forEach(t=>{if(nrm(t.zona)===nrm(z)&&!m.get(t.kode))m.set(t.kode,String(t.toko||''))});
+  return [...m].map(x=>({k:x[0],t:x[1]})).sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);
+}
 function tkBuild(){
   const w=$('#a_tkw');
   w.innerHTML='<button type="button" class="in zsb"><span class="zt"></span><span>'+ic('chev','r')+'</span></button><div class="zsp"><input class="in zss" placeholder="Cari kode / toko…" autocomplete="off"><div class="zsl"></div></div>';
@@ -2426,7 +2436,7 @@ function aCheck(){
   const same=!!(s&&own&&z&&nrm(own)===nrm(z)),ks=$('#a_kets');
   ks.querySelector('[value=SESUAI]').disabled=!same;
   if(!KUSER)ks.value=same?'SESUAI':'DI';else if(!same&&ks.value==='SESUAI')ks.value='DI';
-  TK.opts=z?zoneStores(z).map(c=>({k:c,t:String((stInfo(c)||[])[0]||'')})):[];
+  TK.opts=z?tujuanZona(z):[];
   if(TK.val&&!TK.opts.some(o=>o.k===TK.val))TK.val='';
   TK.dis=!z||ks.value==='SESUAI';TK.why=!z?'— pilih zona dulu —':(ks.value==='DI'?'— pilih toko tujuan (wajib) —':'');TK.show();
   if(!KETM){const x=TK.opts.find(o=>o.k===TK.val);$('#a_ket').value=ks.value==='SESUAI'?'TURUN SESUAI TOKO':(x?'TURUN DI TOKO '+x.k+' - '+x.t:'')}
@@ -2436,7 +2446,7 @@ $('#a_ket').addEventListener('input',()=>{KETM=true});
 $('#a_cab').onchange=()=>{fillBas('#a_bas',curCab(),'');fillZona('#a_zn','');KETM=false;aCheck()};
 $('#a_kode').oninput=()=>{pickKode('#a_kode','#a_bas','#a_toko','#a_zn','#a_cab');KETM=false;aCheck()};
 $('#a_rs').onclick=()=>initAdd();
-$('#m_add').onclick=()=>{ensureInfo();initAdd();$('#ovA').classList.add('show')};
+$('#m_add').onclick=()=>{ensureInfo();muatTujuan();initAdd();$('#ovA').classList.add('show')};
 $('#a_x').onclick=()=>$('#ovA').classList.remove('show');
 $('#ovA').addEventListener('mousedown',e=>{if(e.target===$('#ovA'))$('#ovA').classList.remove('show')});
 $('#a_ok').onclick=()=>{
